@@ -41,17 +41,21 @@ namespace Assets_Editor
                     {
                         ShowList item = (ShowList)ItemListView.Items[i];
                         if (MainWindow.LegacyClient)
-                            item.Image = Utils.ResizeForUI(LegacyAppearance.GetObjectImage(MainWindow.appearances.Object[(int)item.Id - 100], MainWindow.MainSprStorage));
+                            item.Image = Utils.BitmapToBitmapImage(LegacyAppearance.GetObjectImage(MainWindow.appearances.Object[(int)item.Id - 100], MainWindow.SprLists));
                         else
                         {
                             Appearance obj = MainWindow.appearances.Object.FirstOrDefault(o => o.Id == item.Id);
-                            item.Image = Utils.ResizeForUI(MainWindow.getSpriteStream((int)obj.FrameGroup[0].SpriteInfo.SpriteId[0]));
+                            item.Image = Utils.BitmapToBitmapImage(MainWindow.SprLists[(int)obj.FrameGroup[0].SpriteInfo.SpriteId[0]]);
                         }
                     }
                     else
                     {
                         ShowList item = (ShowList)ItemListView.Items[i];
                         item.Image = null;
+                        if(item.Storyboard != null)
+                        {
+                            item.Storyboard.Stop();
+                        }
                     }
                 }
             }
@@ -193,16 +197,10 @@ namespace Assets_Editor
                 if (A_FlagTopeffect.IsChecked == true && item.Flags.HasTop != true)
                     continue;
 
-                if (A_FlagWearout.IsChecked == true && item.Flags.HasWearout != true)
-                    continue;
-
                 if (A_FlagAnimated.IsChecked == true && item.FrameGroup[0].SpriteInfo.PatternFrames == 1)
                     continue;
 
-                if (A_FlagWingsOffset.IsChecked == true && (item.Flags.WingsOffset == null))
-                    continue;
-
-                ItemListView.Items.Add(new ShowList() { Id = item.Id});
+                    ItemListView.Items.Add(new ShowList() { Id = item.Id});
             }
         }
     }

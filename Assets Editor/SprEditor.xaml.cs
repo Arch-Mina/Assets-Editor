@@ -1,24 +1,22 @@
-﻿using Efundies;
-using MaterialDesignThemes.Wpf;
+﻿using MaterialDesignThemes.Wpf;
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Windows;
+using System.Windows.Input;
+
+using System.Windows.Media.Imaging;
+using System.Drawing;
+using System.Windows.Media;
+using Image = System.Windows.Controls.Image;
+using Color = System.Windows.Media.Color;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Drawing;
-using System.Drawing.Imaging;
-using System.IO;
-using System.Linq;
-using System.Runtime.InteropServices;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using static Assets_Editor.MainWindow;
-using Color = System.Windows.Media.Color;
-using Image = System.Windows.Controls.Image;
+using System.Runtime.InteropServices;
+using Efundies;
+using System.Linq;
 
 namespace Assets_Editor
 {
@@ -32,27 +30,16 @@ namespace Assets_Editor
         {
             InitializeComponent();
             _editor = editor;
-            TSpriteType.ItemsSource = DatEditor.SpriteSizes
-
-            .Select(s => {
-                string label = $"Width: {s.Width} | Height: {s.Height} ({s.Width / 32}x{s.Height / 32}";
-
-                if (s.Width > 64 || s.Height > 64) {
-                    label += " , OTClient";
-                }
-
-                label += ")";
-
-                return label;
-            })
-            .ToList();
+            // DigiEditor: popula o combo de tamanho com os 36 tipos (index == spritetype)
+            TSpriteType.ItemsSource = SpriteSizes.Labels();
+            TSpriteType.SelectedIndex = 0;
         }
         private int SpriteWidth = 32;
         private int SpriteHeight = 32;
+        private int SprSheetWidth = 384;
+        private int SprSheetHeight = 384;
         private int SprType = 0;
         private bool EmptyTiles = true;
-        private int focusedIndex = 0;
-        private BitmapSource emptyBitmapSource;
         public static ObservableCollection<ShowList> CustomSheetsList = new ObservableCollection<ShowList>();
         private Catalog CurrentSheet = null;
         private void CreateNewSheetImg(int sprType, bool modify)
@@ -62,22 +49,22 @@ namespace Assets_Editor
                 CurrentSheet = null;
 
             SprType = sprType;
-            var sprLayout = DatEditor.GetSpriteLayout(sprType);
-            SpriteWidth = sprLayout.SpriteSizeX;
-            SpriteHeight = sprLayout.SpriteSizeY;
+            // DigiEditor: tamanho da celula pela tabela completa (0-35, ate 384x384)
+            SpriteWidth = SpriteSizes.Width(sprType);
+            SpriteHeight = SpriteSizes.Height(sprType);
 
-            SheetWrap.Children.Clear();
-
-            int sprMaxW = DatEditor.SprSheetWidth;
-            int sprMaxH = DatEditor.SprSheetHeight;
+            List<Image> images = Utils.GetLogicalChildCollection<Image>(SheetWrap);
+            foreach (Image child in images)
+            {
+                SheetWrap.Children.Remove(child);
+            }
 
             int stride = SpriteWidth * (96 / 8);
-            emptyBitmapSource = BitmapSource.Create(SpriteWidth, SpriteHeight, 96, 96, PixelFormats.Indexed8,
-                new BitmapPalette(new List<Color> { Color.FromArgb(255, 255, 0, 255) }), new byte[SpriteHeight * stride], stride);
-            int count = (sprMaxW / SpriteWidth * sprMaxH / SpriteHeight);
+            BitmapSource image = BitmapSource.Create(SpriteWidth, SpriteHeight, 96, 96, PixelFormats.Indexed8, new BitmapPalette(new List<Color> { Colors.White }), new byte[SpriteHeight * stride], stride);
+            int count = (SprSheetWidth / SpriteWidth * SprSheetHeight / SpriteHeight);
             for (int i = 0; i < count; i++)
             {
-                Border border = new Border
+                Image img = new Image
                 {
                     Width = SpriteWidth,
                     Height = SpriteHeight,
@@ -85,269 +72,86 @@ namespace Assets_Editor
                     VerticalAlignment = VerticalAlignment.Center,
                     AllowDrop = true
                 };
-                border.Margin = new Thickness(1, 1, 0, 0);
-                border.MouseEnter += Border_MouseEnter;
-                border.MouseLeave += Border_MouseLeave;
-                border.MouseDown += Border_MouseDown;
-                border.DragEnter += Border_DragEnter;
-                border.DragLeave += Border_DragLeave;
-                border.Drop += Border_Drop;
-                border.Tag = i;
-                Image img = new Image
-                {
-                    Width = SpriteWidth,
-                    Height = SpriteHeight,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center,
-                };
-                
-                img.Source = emptyBitmapSource;
+                img.DragOver += Img_DragOverSheet;
+                img.Drop += Img_Drop;
+                img.MouseRightButtonDown += Img_ClearCell; // DigiEditor: clique-direito limpa a celula
+                img.Source = image;
                 img.Tag = i;
-                
-                border.Child = img;
-                RenderOptions.SetBitmapScalingMode(border, BitmapScalingMode.NearestNeighbor);
-                SheetWrap.Children.Add(border);
+                img.Margin = new Thickness(1, 1, 0, 0);
+                RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.NearestNeighbor);
+                SheetWrap.Children.Add(img);
             }
-            SheetWrap.Width = sprMaxW + 1 + (sprMaxW / SpriteWidth);
-            SheetWrap.Height = sprMaxH + 1 + (sprMaxH / SpriteHeight);
+            SheetWrap.Width = SprSheetWidth + 1 + (SprSheetWidth / SpriteWidth);
+            SheetWrap.Height = SprSheetHeight + 1 + (SprSheetHeight / SpriteHeight);
         }
 
-        private void Border_MouseDown(object sender, MouseButtonEventArgs e)
+        private void Img_Drop(object sender, DragEventArgs e)
         {
-            if (sender is not Border targetBorder) return;
-            if (e.LeftButton == MouseButtonState.Pressed)
-            {
-                DragDrop.DoDragDrop(targetBorder, targetBorder, DragDropEffects.Move);
-            }
-            
-        }
-
-        private void Border_MouseEnter(object sender, MouseEventArgs e)
-        {
-            if (sender is not Border targetBorder) return;
-            focusedIndex = (int)targetBorder.Tag;
-            ApplyBorderFocus(targetBorder);
-        }
-
-        private void Border_MouseLeave(object sender, MouseEventArgs e)
-        {
-            if (sender is not Border targetBorder) return;
-            RemoveBorderFocus(targetBorder);
-        }
-
-        private void Border_DragEnter(object sender, DragEventArgs e)
-        {
-            if (sender is not Border targetBorder) return;
             if (e.Data.GetDataPresent(DataFormats.FileDrop))
             {
                 string[] files = (string[])e.Data.GetData(DataFormats.FileDrop);
-                if (files == null) return;
-            
-                int targetIndex = (int)targetBorder.Tag;
-                for (int i = 0; i < files.Length; i++)
+                BitmapImage sourceBitmap = new BitmapImage(new Uri(files[0]));
+                List<Image> images = Utils.GetLogicalChildCollection<Image>(SheetWrap);
+                if (Math.Ceiling(sourceBitmap.Width) >= SprSheetWidth && Math.Ceiling(sourceBitmap.Height) >= SprSheetHeight)
                 {
-                    if (targetIndex + i < SheetWrap.Children.Count)
+                    Bitmap original = Utils.ConvertBackgroundToMagenta(new Bitmap(@files[0]), true);
+                    int sprCount = 0;
+                    int xCols = SprSheetWidth / SpriteWidth;   // DigiEditor: geral (384/cell)
+                    int yCols = SprSheetHeight / SpriteHeight;
+                    for (int x = 0; x < yCols; x++)
                     {
-                        if (SheetWrap.Children[targetIndex + i] is Border border)
+                        for (int y = 0; y < xCols; y++)
                         {
-                            ApplyBorderFocus(border);
-                        }
-                    }
-                }
-            }
-            else if (e.Data.GetData(e.Data.GetFormats()[0]) is Border border)
-            {
-                ApplyBorderDragging(targetBorder);
-                ApplyBorderDragging(border);
-            }
-        }
-
-        private void Border_DragLeave(object sender, DragEventArgs e)
-        {
-            ClearBorders();
-        }
-
-        private void ApplyBorderFocus(Border border)
-        {
-            border.BorderBrush = new SolidColorBrush(Colors.Blue);
-            border.BorderThickness = new Thickness(3);
-        }
-        
-        private void ApplyBorderDragging(Border border)
-        {
-            border.BorderBrush = new SolidColorBrush(Colors.DarkGreen);
-            border.BorderThickness = new Thickness(3);
-        }
-
-        private void RemoveBorderFocus(Border border)
-        {
-            border.BorderBrush = new SolidColorBrush(Colors.Transparent);
-            border.BorderThickness = new Thickness(0);
-        }
-
-        private void ClearBorders()
-        {
-            foreach (var child in SheetWrap.Children)
-            {
-                if (child is Border border)
-                {
-                    RemoveBorderFocus(border);
-                }
-            }
-        }
-        
-        private void OnPaste(object sender, ExecutedRoutedEventArgs e)
-        {
-            if (Clipboard.ContainsFileDropList())
-            {
-                var files = Clipboard.GetFileDropList();
-                MakeFilesAsSprites(files.Cast<string>().ToArray(), focusedIndex, null);
-                EmptyTiles = false;
-            }
-        }
-        
-        private void OnDelete(object sender, ExecutedRoutedEventArgs e)
-        {
-            List<Image> images = Utils.GetLogicalChildCollection<Image>(SheetWrap);
-            if (focusedIndex >= 0 && focusedIndex < images.Count)
-            {
-                images[focusedIndex].Source = emptyBitmapSource;
-            }
-        }
-
-        private void Border_Drop(object sender, DragEventArgs e)
-        {
-            if (e.Data.GetDataPresent(DataFormats.FileDrop))
-            {
-                var targetSpriteIndex = 0;
-                if (sender is Border border)
-                {
-                    targetSpriteIndex = (int)border.Tag;
-                }
-                
-                string[] files = (string[])e.Data.GetData(DataFormats.FileDrop);
-                MakeFilesAsSprites(files, targetSpriteIndex, e);
-                
-                EmptyTiles = false;
-                ClearBorders();
-            } else if (e.Data.GetData(e.Data.GetFormats()[0]) is Border sourceBorder)
-            {
-                if (sender is Border targetBorder)
-                {
-                    var sourceImage = Utils.GetLogicalChildCollection<Image>(sourceBorder)[0];
-                    var targetImage = Utils.GetLogicalChildCollection<Image>(targetBorder)[0];
-                    (targetImage.Source, sourceImage.Source) = (sourceImage.Source, targetImage.Source);
-                }
-                EmptyTiles = false;
-                ClearBorders();
-            }
-        }
-
-        private void MakeFilesAsSprites(string[] files, int targetImageIndex, DragEventArgs e) {
-            BitmapImage sourceBitmap = new(new Uri(files[0]));
-            List<Image> images = Utils.GetLogicalChildCollection<Image>(SheetWrap);
-            // use PixelWidth/PixelHeight (actual pixel dimensions) instead of Width/Height (DIPs affected by DPI metadata)
-            if (sourceBitmap.PixelWidth >= DatEditor.SprSheetWidth &&
-                sourceBitmap.PixelHeight >= DatEditor.SprSheetHeight) {
-                // load original image and preserve alpha when present
-                Bitmap loaded = new(files[0]);
-                bool hasAlpha = (loaded.PixelFormat & System.Drawing.Imaging.PixelFormat.Alpha) != 0
-                                || loaded.PixelFormat == System.Drawing.Imaging.PixelFormat.Format32bppArgb
-                                || loaded.PixelFormat == System.Drawing.Imaging.PixelFormat.Format32bppPArgb
-                                || loaded.PixelFormat == System.Drawing.Imaging.PixelFormat.Format64bppArgb;
-
-                Bitmap original;
-                if (hasAlpha) {
-                    // ensure we operate on a 32bpp ARGB copy to avoid losing alpha on operations
-                    original = new Bitmap(loaded.Width, loaded.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-                    using Graphics g = Graphics.FromImage(original);
-                    g.Clear(System.Drawing.Color.Transparent);
-                    g.DrawImage(loaded, 0, 0, loaded.Width, loaded.Height);
-                } else {
-                    // keep legacy magenta background behaviour for images with no alpha
-                    original = Utils.ConvertBackgroundToMagenta(new(files[0]), true);
-                }
-
-                int sprCount = targetImageIndex;
-                int xCols = DatEditor.SprSheetWidth / SpriteWidth;
-                int yCols = DatEditor.SprSheetHeight / SpriteHeight;
-                for (int x = 0; x < yCols; x++) {
-                    for (int y = 0; y < xCols; y++) {
-                        Rectangle rect = new(y * SpriteWidth, x * SpriteHeight, SpriteWidth, SpriteHeight);
-                        Bitmap crop = original.Clone(rect, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-                        if (sprCount < images.Count) {
+                            Rectangle rect = new Rectangle(y * SpriteWidth, x * SpriteHeight, SpriteWidth, SpriteHeight);
+                            Bitmap crop = original.Clone(rect, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
                             images[sprCount].Source = Utils.BitmapToBitmapImage(crop);
+                            sprCount++;
                         }
-
-                        crop.Dispose();
-                        sprCount++;
                     }
+
                 }
-
-                original.Dispose();
-                loaded.Dispose();
-            } else {
-                if (files.Length > 1) {
-                    for (int i = 0; i < files.Length; i++) {
-                        Bitmap loaded = new(files[i]);
-                        bool hasAlpha = (loaded.PixelFormat & System.Drawing.Imaging.PixelFormat.Alpha) != 0
-                                        || loaded.PixelFormat == System.Drawing.Imaging.PixelFormat.Format32bppArgb
-                                        || loaded.PixelFormat == System.Drawing.Imaging.PixelFormat.Format32bppPArgb
-                                        || loaded.PixelFormat == System.Drawing.Imaging.PixelFormat.Format64bppArgb;
-
-                        Bitmap toUse;
-                        if (hasAlpha) {
-                            toUse = new(loaded.Width, loaded.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-                            using Graphics g = Graphics.FromImage(toUse);
-                            g.Clear(System.Drawing.Color.Transparent);
-                            g.DrawImage(loaded, 0, 0, loaded.Width, loaded.Height);
-                        } else {
-                            toUse = Utils.ConvertBackgroundToMagenta(new Bitmap(files[i]), true);
+                else
+                {
+                    if (files.Length > 1)
+                    {
+                        for (int i = 0; i < files.Length; i++)
+                        {
+                            Bitmap original = Utils.ConvertBackgroundToMagenta(new Bitmap(@files[i]), true);
+                            images[i].Source = Utils.BitmapToBitmapImage(original);
                         }
-
-                        if (targetImageIndex + i < images.Count) {
-                            images[targetImageIndex + i].Source = Utils.BitmapToBitmapImage(toUse);
-                        }
-
-                        toUse.Dispose();
-                        loaded.Dispose();
                     }
-                } else {
-                    Bitmap loaded = new(files[0]);
-                    bool hasAlpha = (loaded.PixelFormat & System.Drawing.Imaging.PixelFormat.Alpha) != 0
-                                    || loaded.PixelFormat == System.Drawing.Imaging.PixelFormat.Format32bppArgb
-                                    || loaded.PixelFormat == System.Drawing.Imaging.PixelFormat.Format32bppPArgb
-                                    || loaded.PixelFormat == System.Drawing.Imaging.PixelFormat.Format64bppArgb;
-
-                    Bitmap toUse = hasAlpha
-                        ? new Bitmap(loaded.Width, loaded.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb)
-                        : Utils.ConvertBackgroundToMagenta(new Bitmap(files[0]), true);
-
-                    if (hasAlpha) {
-                        using Graphics g = Graphics.FromImage(toUse);
-                        g.Clear(System.Drawing.Color.Transparent);
-                        g.DrawImage(loaded, 0, 0, loaded.Width, loaded.Height);
-                    }
-
-                    // try to get the target Image control more reliably
-                    Image? targetImg;
-                    if (e?.Source is Border b && Utils.GetLogicalChildCollection<Image>(b).Count > 0)
-                        targetImg = Utils.GetLogicalChildCollection<Image>(b)[0];
-                    else if (e?.OriginalSource is Image oi)
-                        targetImg = oi;
                     else
-                        targetImg = Utils.GetLogicalChildCollection<Image>(SheetWrap).ElementAtOrDefault(targetImageIndex);
-
-                    if (targetImg != null) {
-                        targetImg.Source = Utils.BitmapToBitmapImage(toUse);
+                    {
+                        Bitmap original = Utils.ConvertBackgroundToMagenta(new Bitmap(@files[0]), true);
+                        Image img = e.Source as Image;
+                        img.Source = Utils.BitmapToBitmapImage(original);
                     }
-
-                    toUse.Dispose();
-                    loaded.Dispose();
                 }
+                EmptyTiles = false;
             }
         }
 
+        private void Img_DragOverSheet(object sender, DragEventArgs e)
+        {
+            e.Effects = DragDropEffects.Copy;
+        }
+
+        // DigiEditor: limpa a celula (clique-direito). Pinta de magenta, que o
+        // GetBitmapFromTiles converte pra transparente no export -> "apaga" o sprite
+        // daquela celula, sem mexer em ids (seguro). Vale so no sheet em ediçao.
+        private void Img_ClearCell(object sender, MouseButtonEventArgs e)
+        {
+            if (sender is Image img)
+            {
+                Bitmap blank = new Bitmap(SpriteWidth, SpriteHeight);
+                using (Graphics g = Graphics.FromImage(blank))
+                    g.Clear(System.Drawing.Color.FromArgb(255, 255, 0, 255)); // magenta = transparente
+                img.Source = Utils.BitmapToBitmapImage(blank);
+                blank.Dispose();
+                EmptyTiles = false; // marca o sheet como modificado (permite salvar)
+                e.Handled = true;
+            }
+        }
         private void NewSheetDialogHost_OnDialogClosing(object sender, DialogClosingEventArgs eventArgs)
         {
             if (!Equals(eventArgs.Parameter, true)) return;
@@ -357,16 +161,14 @@ namespace Assets_Editor
                 CreateNewSheetImg(TSpriteType.SelectedIndex, false);
             }
         }
+        
 
-
-        // this function is used by bulk export to pngs feature
-        // may require refactoring for larger spritesheets support
         private Bitmap GetBitmapFromTiles(List<Image> images)
         {
-            Bitmap targetImg = new(DatEditor.SprSheetWidth, DatEditor.SprSheetHeight, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            Bitmap targetImg = new Bitmap(SprSheetWidth, SprSheetHeight, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
             int sprCount = 0;
-            int xCols = DatEditor.SprSheetWidth / SpriteWidth;
-            int yCols = DatEditor.SprSheetHeight / SpriteHeight;
+            int xCols = SprSheetWidth / SpriteWidth;   // DigiEditor: geral (384/cell)
+            int yCols = SprSheetHeight / SpriteHeight;
 
             for (int x = 0; x < yCols; x++)
             {
@@ -407,13 +209,12 @@ namespace Assets_Editor
             List<Image> images = Utils.GetLogicalChildCollection<Image>(SheetWrap);
             if(images.Count == 0)
             {
-                SprStatusBar.MessageQueue?.Enqueue($"Current sheet is empty.", null, null, null, false, true, TimeSpan.FromSeconds(3));
+                SprStatusBar.MessageQueue.Enqueue($"Current sheet is empty.", null, null, null, false, true, TimeSpan.FromSeconds(3));
                 return;
             }
-            SaveFileDialog saveFileDialog = new()
+            SaveFileDialog saveFileDialog = new SaveFileDialog
             {
-                Filter = "Bitmap Image (.bmp)|*.bmp|Gif Image (.gif)|*.gif|JPEG Image (.jpeg)|*.jpeg|Png Image (.png)|*.png|Lzma Archive (.lzma)|*.lzma",
-                ClientGuid = Globals.GUID_SprEditor_save
+                Filter = "Bitmap Image (.bmp)|*.bmp|Gif Image (.gif)|*.gif|JPEG Image (.jpeg)|*.jpeg|Png Image (.png)|*.png|Lzma Archive (.lzma)|*.lzma"
             };
             if (saveFileDialog.ShowDialog() == true)
             {
@@ -423,20 +224,20 @@ namespace Assets_Editor
                 switch (saveFileDialog.FilterIndex)
                 {
                     case 1:
-                        targetImg.Save(saveFileDialog.FileName, ImageFormat.Bmp);
+                        targetImg.Save(saveFileDialog.FileName, System.Drawing.Imaging.ImageFormat.Bmp);
                         break;
                     case 2:
-                        targetImg.Save(saveFileDialog.FileName, ImageFormat.Gif);
+                        targetImg.Save(saveFileDialog.FileName, System.Drawing.Imaging.ImageFormat.Gif);
                         break;
                     case 3:
-                        targetImg.Save(saveFileDialog.FileName, ImageFormat.Jpeg);
+                        targetImg.Save(saveFileDialog.FileName, System.Drawing.Imaging.ImageFormat.Jpeg);
                         break;
                     case 4:
-                        targetImg.Save(saveFileDialog.FileName, ImageFormat.Png);
+                        targetImg.Save(saveFileDialog.FileName, System.Drawing.Imaging.ImageFormat.Png);
                         break;
                     case 5:
                         {
-                            FileInfo fileInfo = new(saveFileDialog.FileName);
+                            FileInfo fileInfo = new FileInfo(saveFileDialog.FileName);
                             string dirPath = fileInfo.DirectoryName;
                             LZMA.ExportLzmaFile(targetImg, ref dirPath);
                             break;
@@ -458,7 +259,7 @@ namespace Assets_Editor
                     File = "",
                     SpriteType = SprType,
                     FirstSpriteid = AllSprList.Count,
-                    LastSpriteid = AllSprList.Count + images.Count - 1,
+                    LastSpriteid = AllSprList.Count + images.Count,
                     Area = 0
                 };
 
@@ -518,56 +319,96 @@ namespace Assets_Editor
 
                 SprEditor.CustomSheetsList.Add(new ShowList() { Id = (uint)sprInfo.FirstSpriteid, Image = Utils.BitmapToBitmapImage(targetImg), Name = sprInfo.File });
 
+                bool wasUpdate = CurrentSheet != null; // DigiEditor: msg clara + reset do estado de ediçao
                 if (CurrentSheet == null)
                 {
-                    for (int i = sprInfo.FirstSpriteid; i <= sprInfo.LastSpriteid; i++)
+                    for (int i = sprInfo.FirstSpriteid; i < sprInfo.LastSpriteid; i++)
                     {
                         AllSprList.Add(new ShowList() { Id = (uint)i });
                     }
                 }
-                SprStatusBar.MessageQueue?.Enqueue($"New sheet saved.", null, null, null, false, true, TimeSpan.FromSeconds(3));
-                CollectionViewSource.GetDefaultView(_editor.SprListView.ItemsSource).Refresh();
+                CurrentSheet = null; // ediçao concluida (evita reusar estado stale num proximo save)
+                SprStatusBar.MessageQueue.Enqueue(wasUpdate ? $"Sheet {sprInfo.FirstSpriteid} updated in place." : $"New sheet created (ids {sprInfo.FirstSpriteid}+).", null, null, null, false, true, TimeSpan.FromSeconds(3));
+                _editor.SprListView.ItemsSource = null;
+                _editor.SprListView.ItemsSource = MainWindow.AllSprList;
             }
             else
-                SprStatusBar.MessageQueue?.Enqueue($"Create a new sheet to import.", null, null, null, false, true, TimeSpan.FromSeconds(3));
+                SprStatusBar.MessageQueue.Enqueue($"Create a new sheet to import.", null, null, null, false, true, TimeSpan.FromSeconds(3));
         }
 
         private void EditSheet_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             if (SheetsList.SelectedIndex > -1)
-            {               
+            {
                 ShowList showList = (ShowList)SheetsList.SelectedItem;
-                if (showList == null)
+                CurrentSheet = MainWindow.catalog.Find(x => x.File == showList.Name);
+                if (CurrentSheet == null || showList.Image == null)
+                {
+                    SprStatusBar.MessageQueue.Enqueue($"Could not load this sheet.", null, null, null, false, true, TimeSpan.FromSeconds(3));
                     return;
-                EditSheetFor(showList);
+                }
+                CreateNewSheetImg(CurrentSheet.SpriteType, true);
+                EmptyTiles = false;
+                List<Image> images = Utils.GetLogicalChildCollection<Image>(SheetWrap);
+                Bitmap original = Utils.BitmapImageToBitmap((BitmapImage)showList.Image);
+
+                int sprCount = 0;
+                int xCols = SprSheetWidth / SpriteWidth;   // DigiEditor: geral (384/cell)
+                int yCols = SprSheetHeight / SpriteHeight;
+                for (int x = 0; x < yCols; x++)
+                {
+                    for (int y = 0; y < xCols; y++)
+                    {
+                        Rectangle rect = new Rectangle(y * SpriteWidth, x * SpriteHeight, SpriteWidth, SpriteHeight);
+                        Bitmap crop = new Bitmap(SpriteWidth, SpriteHeight);
+                        crop = original.Clone(rect, crop.PixelFormat);
+                        images[sprCount].Source = Utils.BitmapToBitmapImage(crop);
+                        sprCount++;
+                    }
+                }
+                SprStatusBar.MessageQueue.Enqueue($"Editing sheet {CurrentSheet.FirstSpriteid}. Save updates it in place.", null, null, null, false, true, TimeSpan.FromSeconds(3));
+            }
+            else
+            {
+                SprStatusBar.MessageQueue.Enqueue($"Select a sheet in the list first (or Search one).", null, null, null, false, true, TimeSpan.FromSeconds(3));
             }
         }
 
-        private void EditSheetFor(ShowList showList)
+        // DigiEditor: remove a ULTIMA sprite sheet (a de maior FirstSpriteid) e reduz
+        // o contador de sprites. So a ultima e segura: tirar uma do meio renumeraria
+        // todos os ids seguintes e quebraria as referencias dos objetos.
+        private void DeleteSheet_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            CurrentSheet = MainWindow.catalog.Find(x => x.File == showList.Name);
-            CreateNewSheetImg(CurrentSheet.SpriteType, true);
-            EmptyTiles = false;
-            List<Image> images = Utils.GetLogicalChildCollection<Image>(SheetWrap);
-            Bitmap? original = Utils.BitmapImageToBitmap((BitmapImage)showList.Image);
-            if (original == null) {
+            if (SheetsList.SelectedIndex < 0)
+            {
+                SprStatusBar.MessageQueue.Enqueue($"Select a sheet first.", null, null, null, false, true, TimeSpan.FromSeconds(3));
                 return;
             }
-
-            int sprCount = 0;
-            int xCols = DatEditor.SprSheetWidth / SpriteWidth;
-            int yCols = DatEditor.SprSheetHeight / SpriteHeight;
-            for (int x = 0; x < yCols; x++)
+            ShowList sel = (ShowList)SheetsList.SelectedItem;
+            Catalog sheet = MainWindow.catalog.Find(x => x.Type == "sprite" && x.File == sel.Name);
+            if (sheet == null)
             {
-                for (int y = 0; y < xCols; y++)
-                {
-                    Rectangle rect = new(y * SpriteWidth, x * SpriteHeight, SpriteWidth, SpriteHeight);
-                    Bitmap crop = new(SpriteWidth, SpriteHeight);
-                    crop = original.Clone(rect, crop.PixelFormat);
-                    images[sprCount].Source = Utils.BitmapToBitmapImage(crop);
-                    sprCount++;
-                }
+                SprStatusBar.MessageQueue.Enqueue($"Sheet not found in catalog.", null, null, null, false, true, TimeSpan.FromSeconds(3));
+                return;
             }
+            int maxFirst = MainWindow.catalog.Where(c => c.Type == "sprite").Max(c => c.FirstSpriteid);
+            if (sheet.FirstSpriteid != maxFirst)
+            {
+                SprStatusBar.MessageQueue.Enqueue($"Only the LAST sheet can be removed (removing an earlier one renumbers all sprite ids).", null, null, null, false, true, TimeSpan.FromSeconds(5));
+                return;
+            }
+            int first = sheet.FirstSpriteid;
+            // remove os sprites deste sheet (todos com id >= first estao no fim)
+            foreach (var k in MainWindow.SprLists.Keys.Where(k => k >= first).ToList())
+                MainWindow.SprLists.TryRemove(k, out _);
+            for (int i = MainWindow.AllSprList.Count - 1; i >= 0; i--)
+                if (MainWindow.AllSprList[i].Id >= first)
+                    MainWindow.AllSprList.RemoveAt(i);
+            MainWindow.catalog.Remove(sheet);
+            SprEditor.CustomSheetsList.Remove(sel);
+            _editor.SprListView.ItemsSource = null;
+            _editor.SprListView.ItemsSource = MainWindow.AllSprList;
+            SprStatusBar.MessageQueue.Enqueue($"Sheet removed. Sprite count is now {MainWindow.AllSprList.Count}. Run Compile to persist.", null, null, null, false, true, TimeSpan.FromSeconds(5));
         }
 
         private void CreateNewSheet_Click(object sender, RoutedEventArgs e)
@@ -586,10 +427,10 @@ namespace Assets_Editor
 
         private void SearchSpr_Click(object sender, RoutedEventArgs e)
         {
-
+            SheetsList.ItemsSource = SprEditor.CustomSheetsList;
             foreach (var catalog in MainWindow.catalog)
             {
-                if (A_SearchSprId.Value >= catalog.FirstSpriteid && A_SearchSprId.Value <= catalog.LastSpriteid)
+                if (catalog.Type == "sprite" && A_SearchSprId.Value >= catalog.FirstSpriteid && A_SearchSprId.Value <= catalog.LastSpriteid)
                 {
                     string _sprPath = String.Format("{0}{1}", MainWindow._assetsPath, catalog.File);
                     if (File.Exists(_sprPath))
@@ -603,76 +444,18 @@ namespace Assets_Editor
                             {
                                 g.Clear(System.Drawing.Color.FromArgb(255, 255, 0, 255));
                                 g.DrawImage(SheetM, 0, 0);
-
                             }
-
-                            SprEditor.CustomSheetsList.Add(new ShowList() { Id = (uint)catalog.FirstSpriteid, Image = Utils.BitmapToBitmapImage(transparentBitmap), Name = catalog.File });
+                            foundEntry = new ShowList() { Id = (uint)catalog.FirstSpriteid, Image = Utils.BitmapToBitmapImage(transparentBitmap), Name = catalog.File };
+                            SprEditor.CustomSheetsList.Add(foundEntry);
                         }
-                        
+                        // DigiEditor: JA SELECIONA a sheet encontrada, pra o Edit funcionar
+                        // sem precisar clicar a linha (senao o save saia como sheet nova).
+                        SheetsList.SelectedItem = foundEntry;
+                        SheetsList.ScrollIntoView(foundEntry);
+                        SprStatusBar.MessageQueue.Enqueue($"Sheet {foundEntry.Id} selected. Click Edit to load it.", null, null, null, false, true, TimeSpan.FromSeconds(3));
                     }
+                    break;
                 }
-            }
-            SheetsList.ItemsSource = SprEditor.CustomSheetsList;
-
-        }
-
-        public void OpenForSpriteId(int spriteId)
-        {
-            foreach (var catalog in MainWindow.catalog)
-            {
-                if (spriteId >= catalog.FirstSpriteid && spriteId <= catalog.LastSpriteid)
-                {
-                    string _sprPath = String.Format("{0}{1}", MainWindow._assetsPath, catalog.File);
-                    if (File.Exists(_sprPath))
-                    {
-                        ShowList? foundEntry = CustomSheetsList.FirstOrDefault(showList => showList.Id == (uint)catalog.FirstSpriteid);
-                        if (foundEntry == null)
-                        {
-                            using System.Drawing.Bitmap SheetM = LZMA.DecompressFileLZMA(_sprPath);
-                            using Bitmap transparentBitmap = new(SheetM.Width, SheetM.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-                            using (Graphics g = Graphics.FromImage(transparentBitmap))
-                            {
-                                // draw on a transparent background
-                                g.Clear(System.Drawing.Color.Transparent);
-                                g.DrawImage(SheetM, 0, 0);
-                            }
-
-                            // convert magenta (255,0,255,255) -> transparent using LockBits (fast)
-                            var rect = new Rectangle(0, 0, transparentBitmap.Width, transparentBitmap.Height);
-                            var bmpData = transparentBitmap.LockBits(rect, ImageLockMode.ReadWrite, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-                            int bytes = Math.Abs(bmpData.Stride) * bmpData.Height;
-                            byte[] pixels = new byte[bytes];
-                            Marshal.Copy(bmpData.Scan0, pixels, 0, bytes);
-
-                            for (int i = 0; i < bytes; i += 4) {
-                                byte b = pixels[i];
-                                byte gC = pixels[i + 1];
-                                byte r = pixels[i + 2];
-                                byte a = pixels[i + 3];
-
-                                if (r == 255 && gC == 0 && b == 255 && a == 255) {
-                                    // set alpha to 0 -> fully transparent (keep colors if needed)
-                                    pixels[i + 3] = 0;
-                                }
-                            }
-
-                            Marshal.Copy(pixels, 0, bmpData.Scan0, bytes);
-                            transparentBitmap.UnlockBits(bmpData);
-
-                            CustomSheetsList.Add(new ShowList() { Id = (uint)catalog.FirstSpriteid, Image = Utils.BitmapToBitmapImage(transparentBitmap), Name = catalog.File });
-                        }
-
-                    }
-                }
-            }
-            SheetsList.ItemsSource = SprEditor.CustomSheetsList;
-            SheetsList.SelectedIndex = 0;
-            if (SheetsList.SelectedIndex > -1)
-            {
-                ShowList showList = (ShowList)SheetsList.SelectedItem;
-                if (showList == null)
-                    return;
-                EditSheetFor(showList);
             }
         }
     }

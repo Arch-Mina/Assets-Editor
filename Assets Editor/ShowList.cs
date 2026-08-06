@@ -1,10 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Timers;
-using System.Windows;
+using System.Text;
 using System.Windows.Media;
-using System.Windows.Threading;
+using System.Windows.Media.Animation;
 
 namespace Assets_Editor
 {
@@ -12,147 +11,88 @@ namespace Assets_Editor
     {
         private uint id;
         private uint cid;
-        private String name;
-
-        private List<ImageSource> images;
+        // DigiEditor: sprite a exibir no tile (objetos = 1o sprite do objeto).
+        // Usado pelo template em grade das listas (bind + SpriteIdToImageConverter).
+        public uint SpriteId { get; set; }
         private ImageSource image;
-        private Timer animationTimer;
-        private int currentFrameIndex;
-        private const double frameInterval = 100;
-        private bool exported;
+        private int pos;
+        private String name;
+        private Storyboard storyboard = null;
         public uint Id
         {
-            get => id;
+            get { return id; }
             set
             {
                 if (id != value)
                 {
                     id = value;
-                    NotifyPropertyChanged(nameof(Id));
+                    NotifyPropertyChanged("Id");
                 }
             }
         }
         public uint Cid
         {
-            get => cid;
+            get { return cid; }
             set
             {
                 if (cid != value)
                 {
                     cid = value;
-                    NotifyPropertyChanged(nameof(Cid));
-                }
-            }
-        }
-        public List<ImageSource> Images
-        {
-            get => images;
-            set
-            {
-                if (images != value)
-                {
-                    images = value;
-                    NotifyPropertyChanged(nameof(Images));
-                    ResetAnimation();
+                    NotifyPropertyChanged("Cid");
                 }
             }
         }
         public ImageSource Image
         {
-            get => image;
+            get { return image; }
             set
             {
                 if (image != value)
                 {
                     image = value;
-                    NotifyPropertyChanged(nameof(image));
+                    NotifyPropertyChanged("Image");
                 }
             }
         }
-        public bool Exported
+        public int Pos
         {
-            get => exported;
+            get { return pos; }
             set
             {
-                if (exported != value)
+                if (pos != value)
                 {
-                    exported = value;
-                    NotifyPropertyChanged(nameof(exported));
+                    pos = value;
+                    NotifyPropertyChanged("Pos");
                 }
             }
         }
         public String Name
         {
-            get => name;
+            get { return name; }
             set
             {
                 if (name != value)
                 {
                     name = value;
-                    NotifyPropertyChanged(nameof(Name));
+                    NotifyPropertyChanged("Name");
+                }
+            }
+        }
+        public Storyboard Storyboard
+        {
+            get { return storyboard; }
+            set
+            {
+                if (storyboard != value)
+                {
+                    storyboard = value;
+                    NotifyPropertyChanged("Storyboard");
                 }
             }
         }
         public event PropertyChangedEventHandler PropertyChanged;
 
-        public ShowList()
-        {
-            images = new List<ImageSource>();
-            animationTimer = new Timer(frameInterval);
-            animationTimer.Elapsed += OnAnimationTick;
-            animationTimer.AutoReset = true;
-        }
-
-
-        private void OnAnimationTick(object sender, ElapsedEventArgs e)
-        {
-            // ensure images exist
-            if (Images == null || Images.Count == 0)
-                return;
-
-            // ensure dispatcher is accessible
-            var dispatcher = Application.Current?.Dispatcher;
-            if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
-                return;
-
-            // try to animate
-            try {
-                dispatcher.Invoke(() => {
-                    Image = Images[currentFrameIndex];
-                    currentFrameIndex = (currentFrameIndex + 1) % Images.Count;
-                }, DispatcherPriority.Render);
-            } catch {
-                // task was cancelled because the user closed the program
-                // nothing to do here
-            }
-        }
-
-        public void StartAnimation()
-        {
-            if (Images != null && Images.Count > 0)
-            {
-                currentFrameIndex = 0;
-                Image = Images[currentFrameIndex];
-                animationTimer.Start();
-            }
-        }
-        public void StopAnimation()
-        {
-            animationTimer.Stop();
-            currentFrameIndex = 0;
-            if (Images != null && Images.Count > 0)
-            {
-                Image = Images[currentFrameIndex];
-            }
-        }
-
-        private void ResetAnimation()
-        {
-            StopAnimation();
-            StartAnimation();
-        }
-
-        protected void NotifyPropertyChanged(string propName)
+        public void NotifyPropertyChanged(string propName)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propName));
         }

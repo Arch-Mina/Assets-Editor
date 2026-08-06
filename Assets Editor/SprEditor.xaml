@@ -5,12 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Assets_Editor" xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls" xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit" xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
-        Title="SprEditor" Height="640" Width="700"
-        Style="{StaticResource MaterialDesignWindow}">
-    <Window.CommandBindings>
-        <CommandBinding Command="Paste" Executed="OnPaste"/>
-        <CommandBinding Command="Delete" Executed="OnDelete"/>
-    </Window.CommandBindings>
+        Title="SprEditor" Height="640" Width="700">
     <Window.Resources>
         <local:ArithmeticConverter x:Key="ArithmeticConverter" />
         <local:NullableColorToBrushConverter x:Key="NullableColorToBrushConverter" />
@@ -22,6 +17,7 @@
             <materialDesign:DialogHost.DialogContent>
                 <StackPanel Margin="16">
                     <TextBlock Text="Choose New Sheet Size"/>
+                    <!-- DigiEditor: itens preenchidos por codigo (SpriteSizes.Labels), index == spritetype (0-35) -->
                     <ComboBox x:Name="TSpriteType" BorderThickness="1,1,1,1" SelectedIndex="0" Padding="6,1,5,3" Margin="0,10,0,10"/>
                     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center">
                         <Button Click="CreateNewSheet_Click" Content="Create" Width="100" Margin="0,0,20,0"/>
@@ -41,6 +37,19 @@
             <StackPanel Grid.Row="0" Grid.Column="0">
                 <GroupBox Header="Current Sheet Viewer" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,0,10,0">
                     <WrapPanel x:Name="SheetWrap" ScrollViewer.VerticalScrollBarVisibility="Disabled" Background="#FFEAEAEA" Width="400" Height="400"/>
+                    <xctk:MagnifierManager.Magnifier>
+                        <xctk:Magnifier
+                               Background="White"
+                               Radius="80"
+                               ZoomFactor="0.3"
+                               FrameType="Circle"
+                               BorderBrush="#FFC72035"
+                               BorderThickness="2"
+                               Width="160"
+                               Height="160"
+                               IsUsingZoomOnMouseWheel="True"
+                               ZoomFactorOnMouseWheel="0.1"/>
+                    </xctk:MagnifierManager.Magnifier>
                 </GroupBox>
                 <Border BorderThickness="1" BorderBrush="#FF673AB7" Height="30" Margin="10,10,10,0" >
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -65,7 +74,7 @@
                         <StackPanel Orientation="Vertical">
                             <Label Content="Search Sprite Sheet" HorizontalAlignment="Center" VerticalAlignment="Top"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Height="25">
-                                <xctk:IntegerUpDown x:Name="A_SearchSprId" Width="120" Minimum="1" Background="{DynamicResource MaterialDesignLightSeparatorBackground}"/>
+                                <xctk:IntegerUpDown x:Name="A_SearchSprId" Width="120" Minimum="1"/>
                                 <Button x:Name="SearchSpr" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Create New Sheet" materialDesign:RippleAssist.IsDisabled="True" HorizontalAlignment="Left" VerticalAlignment="Center" Click="SearchSpr_Click">
                                     <materialDesign:PackIcon Kind="ImageSearch" Width="25" Height="25"/>
                                 </Button>
@@ -114,6 +123,10 @@
                             </Button>
                             <Button x:Name="EditSheet" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Edit Sheet" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="EditSheet_PreviewMouseLeftButtonDown" HorizontalAlignment="Left" VerticalAlignment="Center">
                                 <materialDesign:PackIcon Kind="ImageEdit" Width="25" Height="25"/>
+                            </Button>
+                            <!-- DigiEditor: remover sheet (so a ULTIMA, pra nao renumerar ids) -->
+                            <Button x:Name="DeleteSheet" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Delete Sheet (only the last one)" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="DeleteSheet_PreviewMouseLeftButtonDown" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <materialDesign:PackIcon Kind="ImageRemove" Width="25" Height="25"/>
                             </Button>
                         </StackPanel>
                     </Border>

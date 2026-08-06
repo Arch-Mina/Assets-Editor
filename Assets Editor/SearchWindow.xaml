@@ -7,8 +7,7 @@
         xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit" 
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
-        Title="SearchWindow" Height="860" Width="600"
-        Style="{StaticResource MaterialDesignWindow}">
+        Title="SearchWindow" Height="860" Width="600">
     <Grid HorizontalAlignment="Center" VerticalAlignment="Stretch">
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
@@ -41,7 +40,7 @@
             </ListView>
         </Border>
         <StackPanel Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" Width="320" VerticalAlignment="Stretch" Margin="20,5,0,10">
-            <GroupBox Header="AppearanceFlags" HorizontalAlignment="Stretch" Width="320" VerticalAlignment="Stretch">
+            <GroupBox Header="AppearanceFlags" Background="#FFEAEAEA" HorizontalAlignment="Stretch" Width="320" VerticalAlignment="Stretch">
                 <WrapPanel >
                     <CheckBox x:Name="A_FlagGround" Content="Ground" Margin="0,5,0,0" Width="140"/>
                     <CheckBox x:Name="A_FlagClip" Content="Clip" Margin="0,5,0,0" Width="140"/>
@@ -83,8 +82,6 @@
                     <CheckBox x:Name="A_FlagUnwrap" Content="Unwrap" Margin="0,5,0,0" Width="140"/>
                     <CheckBox x:Name="A_FlagTopeffect" Content="Top Effect" Margin="0,5,0,0" Width="140"/>
                     <CheckBox x:Name="A_FlagAnimated" Content="Animated" Margin="0,5,0,0" Width="140"/>
-                    <CheckBox x:Name="A_FlagWearout" Content="Show Charges" Margin="0,5,0,0" Width="140"/>
-                    <CheckBox x:Name="A_FlagWingsOffset" Content="Wings Offset" Margin="0,5,0,0" Width="140"/>
                 </WrapPanel>
             </GroupBox>
             <Button x:Name="SearchItem" Content="Search" Width="100" ToolTip="Save" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="SearchItem_PreviewMouseLeftButtonDown" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,20,0,0"/>

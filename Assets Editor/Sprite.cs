@@ -1,10 +1,14 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Assets_Editor
@@ -14,11 +18,11 @@ namespace Assets_Editor
 
         public Sprite()
         {
-            ID = 0;
-            Size = 0;
-            CompressedPixels = null;
-            Transparent = false;
-            MemoryStream = new MemoryStream();
+            this.ID = 0;
+            this.Size = 0;
+            this.CompressedPixels = null;
+            this.Transparent = false;
+            this.MemoryStream = new MemoryStream();
         }
 
         public const byte DefaultSize = 32;
@@ -33,11 +37,11 @@ namespace Assets_Editor
 
         private static byte[] BlankRGBSprite = new byte[RGBPixelsDataSize];
         private static byte[] BlankARGBSprite = new byte[ARGBPixelsDataSize];
-        private static readonly Rectangle Rect = new(0, 0, DefaultSize, DefaultSize);
+        private static readonly Rectangle Rect = new Rectangle(0, 0, DefaultSize, DefaultSize);
 
         public byte[] GetPixels()
         {
-            if (CompressedPixels == null || CompressedPixels.Length != Size)
+            if (this.CompressedPixels == null || this.CompressedPixels.Length != this.Size)
             {
                 return BlankARGBSprite;
             }
@@ -47,14 +51,14 @@ namespace Assets_Editor
             int pos = 0;
             int transparentPixels = 0;
             int coloredPixels = 0;
-            int length = CompressedPixels.Length;
-            byte bitPerPixel = (byte)(Transparent ? 4 : 3);
+            int length = this.CompressedPixels.Length;
+            byte bitPerPixel = (byte)(this.Transparent ? 4 : 3);
             byte[] pixels = new byte[ARGBPixelsDataSize];
 
             for (read = 0; read < length; read += 4 + (bitPerPixel * coloredPixels))
             {
-                transparentPixels = CompressedPixels[pos++] | CompressedPixels[pos++] << 8;
-                coloredPixels = CompressedPixels[pos++] | CompressedPixels[pos++] << 8;
+                transparentPixels = this.CompressedPixels[pos++] | this.CompressedPixels[pos++] << 8;
+                coloredPixels = this.CompressedPixels[pos++] | this.CompressedPixels[pos++] << 8;
 
                 if (write + (transparentPixels * 4) <= pixels.Length)
                 {
@@ -71,14 +75,14 @@ namespace Assets_Editor
                     // Log an error message or handle the issue as appropriate
                 }
 
-                if (write + (coloredPixels * 4) <= pixels.Length && pos + (coloredPixels * (Transparent ? 4 : 3)) <= CompressedPixels.Length)
+                if (write + (coloredPixels * 4) <= pixels.Length && pos + (coloredPixels * (this.Transparent ? 4 : 3)) <= this.CompressedPixels.Length)
                 {
                     for (int i = 0; i < coloredPixels; i++)
                     {
-                        byte red = CompressedPixels[pos++];
-                        byte green = CompressedPixels[pos++];
-                        byte blue = CompressedPixels[pos++];
-                        byte alpha = Transparent ? CompressedPixels[pos++] : (byte)0xFF;
+                        byte red = this.CompressedPixels[pos++];
+                        byte green = this.CompressedPixels[pos++];
+                        byte blue = this.CompressedPixels[pos++];
+                        byte alpha = this.Transparent ? this.CompressedPixels[pos++] : (byte)0xFF;
 
                         pixels[write++] = blue;
                         pixels[write++] = green;
@@ -107,7 +111,7 @@ namespace Assets_Editor
         public Bitmap GetBitmap()
         {
             Bitmap bitmap = new Bitmap(DefaultSize, DefaultSize, PixelFormat.Format32bppArgb);
-            byte[] pixels = GetPixels();
+            byte[] pixels = this.GetPixels();
 
             if (pixels != null)
             {
@@ -159,7 +163,7 @@ namespace Assets_Editor
 
             byte[] compressedPixels;
 
-            using (BinaryWriter writer = new(new MemoryStream()))
+            using (BinaryWriter writer = new BinaryWriter(new MemoryStream()))
             {
                 int read = 0;
                 int alphaCount = 0;
@@ -439,38 +443,32 @@ namespace Assets_Editor
             return pixels;
         }
 
-        public static async Task CompileSpritesAsync(string file, SpriteStorage spriteStorage, bool transparency, uint signature, IProgress<int> progress, bool extended = true)
+        public static void CompileSprites(string file, ConcurrentDictionary<int, MemoryStream> sprites, bool transparency, uint version)
         {
-            await Task.Run(() =>
+
+            using (BinaryWriter writer = new BinaryWriter(new FileStream(file, FileMode.Create)))
             {
-                int percentageComplete = 0;
-                int currentPercentage = 0;
-                int FullProgress = spriteStorage.SprLists.Count;
-                string tempFile = file + ".tmp";
-                using BinaryWriter writer = new(new FileStream(tempFile, FileMode.Create));
-                uint totalPics = (uint)spriteStorage.SprLists.Count - 1; ;
+                uint count = (uint)sprites.Count - 1; ;
+                bool transparent = transparency;
 
-                
-                writer.Write(signature);
+                writer.Write(version);
 
-                if (extended) {
-                    writer.Write(totalPics);
-                } else {
-                    writer.Write(Convert.ToUInt16(totalPics));
-                }
+                writer.Write(count);
 
-                byte headSize = extended ? (byte)8 : (byte)6;
+                byte headSize = 8;
                 int addressPosition = headSize;
-                int address = (int)((totalPics * 4) + headSize);
+                int address = (int)((count * 4) + headSize);
                 byte[] bytes = null;
 
-                for (uint id = 1; id <= totalPics; id++) {
+                for (uint id = 1; id <= count; id++)
+                {
 
                     writer.Seek(addressPosition, SeekOrigin.Begin);
 
-                    bytes = CompressBitmap(new Bitmap(spriteStorage.getSpriteStream((uint)id)), transparency);
+                    bytes = CompressBitmap(new Bitmap(sprites[(int)id]), transparent);
 
-                    if (bytes.Length > 0) {
+                    if (bytes.Length > 0)
+                    {
                         // write address
                         writer.Write((uint)address);
                         writer.Seek(address, SeekOrigin.Begin);
@@ -483,134 +481,118 @@ namespace Assets_Editor
                         // write sprite data size
                         writer.Write((short)bytes.Length);
 
-                        if (bytes.Length > 0) {
+                        if (bytes.Length > 0)
+                        {
                             writer.Write(bytes);
                         }
-                    } else {
+                    }
+                    else
+                    {
                         writer.Write((uint)0);
                         writer.Seek(address, SeekOrigin.Begin);
                     }
                     address = (int)writer.BaseStream.Position;
                     addressPosition += 4;
-
-                    percentageComplete = (int)(id * 100 / FullProgress);
-                    if (percentageComplete > currentPercentage) {
-                        progress?.Report(percentageComplete);
-                        currentPercentage = percentageComplete;
-                    }
                 }
-
                 writer.Close();
-                File.Move(tempFile, file, overwrite: true);
-                if (File.Exists(tempFile)) {
-                    try {
-                        File.Delete(tempFile);
-                    } catch {
-                    }
-                }
-            });
-        }
-    }
+            }
 
-    public class SpriteStorage
+        }
+
+    }
+    public class SpriteLoader
     {
-        public string SprPath { get; set; }
+        public SpriteLoader()
+        {
+            Signature = 0;
+            Transparency = false;
+        }
+
         public uint Signature;
         public bool Transparency;
-        public IProgress<int>? ProgressListener { get; set; }
-        public Dictionary<uint, Sprite> Sprites { get; set; }
-        public ConcurrentDictionary<int, MemoryStream> SprLists { get; set; }
 
-        public SpriteStorage()
+        public bool ReadSprites(string filename, ref Dictionary<uint, Sprite> sprites, IProgress<int> reportProgress = null)
         {
-            Sprites = new Dictionary<uint, Sprite>();
-            SprLists = new ConcurrentDictionary<int, MemoryStream>();
-            Transparency = false;
-            Sprite blankSpr = new Sprite
-            {
-                ID = 0,
-                CompressedPixels = Array.Empty<byte>(),
-            };
-            using Bitmap _bmp = blankSpr.GetBitmap();
-            _bmp.Save(blankSpr.MemoryStream, ImageFormat.Png);
-            blankSpr.CompressedPixels = null;
-            Sprites[0] = blankSpr;
-            SprLists[0] = blankSpr.MemoryStream;
-        }
-        public SpriteStorage(string path, bool transparency, IProgress<int>? progressListener = null)
-        {
-            SprPath = path;
-            Sprites = [];
-            SprLists = [];
-            Transparency = transparency;
-            ProgressListener = progressListener;
-        }
-        public void LoadSprites() {
             Sprite.CreateBlankSprite();
-            using FileStream fileStream = new(SprPath, FileMode.Open, FileAccess.Read);
-            using BinaryReader reader = new(fileStream);
+            using FileStream fileStream = new FileStream(filename, FileMode.Open);
+            using BinaryReader reader = new BinaryReader(fileStream);
 
             Signature = reader.ReadUInt32();
 
-            bool isExtended = MainWindow.GetCurrentPreset()?.Extended ?? false;
-            uint totalPics = isExtended ? reader.ReadUInt32() : reader.ReadUInt16();
+            uint totalPics = reader.ReadUInt32();
 
-            List<(uint Index, uint Id)> spriteIndexes = new(Convert.ToInt32(totalPics));
-            Sprite blankSpr = new() {
+            List<(uint Index, uint Id)> spriteIndexes = new List<(uint Index, uint Id)>(Convert.ToInt32(totalPics));
+            for (uint i = 0; i < totalPics; ++i)
+            {
+                uint index = reader.ReadUInt32();
+                spriteIndexes.Add((index, i + 1));
+            }
+
+            Sprite blankSpr = new Sprite
+            {
                 ID = 0,
-                CompressedPixels = [],
+                Size = 0,
+                CompressedPixels = Array.Empty<byte>(),
+                Transparent = Transparency
             };
             using Bitmap _bmp = blankSpr.GetBitmap();
             _bmp.Save(blankSpr.MemoryStream, ImageFormat.Png);
             blankSpr.CompressedPixels = null;
-            Sprites[0] = blankSpr;
-            SprLists[0] = blankSpr.MemoryStream;
+            sprites[0] = blankSpr;
+
+            var options = new ParallelOptions()
+            {
+                MaxDegreeOfParallelism = Environment.ProcessorCount - 1
+            };
+
+            Dictionary<uint, Sprite> localSprites = sprites;
+            object lockObject = new object();
+            int completedTasks = 0;
             int lastReportedProgress = -1;
-            for (uint i = 0; i < totalPics; ++i) {
-                Sprite sprite = new() {
-                    ID = i + 1,
+            object progressLock = new object();
+            Parallel.ForEach(spriteIndexes, options, spriteData =>
+            {
+                uint index = spriteData.Index + 3;
+                ushort size;
+                byte[] compressedPixels;
+
+                lock (reader)
+                {
+                    reader.BaseStream.Seek(index, SeekOrigin.Begin);
+                    size = reader.ReadUInt16();
+                    compressedPixels = reader.ReadBytes(size);
+                }
+
+                Sprite sprite = new Sprite
+                {
+                    ID = spriteData.Id,
+                    Size = size,
+                    CompressedPixels = compressedPixels,
                     Transparent = Transparency
                 };
-                Sprites[sprite.ID] = sprite;
-                SprLists[(int)sprite.ID] = sprite.MemoryStream;
-                int progress = (int)(i * 100 / totalPics);
-                if (progress != lastReportedProgress && ProgressListener != null) {
-                    ProgressListener.Report(progress);
-                    lastReportedProgress = progress;
-                }
-            }
-        }
 
-        public MemoryStream getSpriteStream(uint id)
-        {
-            if (SprLists[(int)id] != null && SprLists[(int)id].Length > 0)
-            {
-                return SprLists[(int)id];
-            }
-
-            bool isExtended = MainWindow.GetCurrentPreset()?.Extended ?? false;
-
-            Sprite sprite = Sprites[id];
-            using (FileStream fileStream = new(SprPath, FileMode.Open, FileAccess.Read))
-            {
-                using BinaryReader reader = new(fileStream);
-                reader.BaseStream.Seek((isExtended ? 8 : 6) + (id - 1) * 4, SeekOrigin.Begin);
-                uint index = reader.ReadUInt32() + 3;
-                reader.BaseStream.Seek(index, SeekOrigin.Begin);
-                sprite.Size = reader.ReadUInt16();
-                sprite.CompressedPixels = reader.ReadBytes((ushort)sprite.Size);
-            }
-
-            using (Bitmap bmp = sprite.GetBitmap())
-            {
+                using Bitmap bmp = sprite.GetBitmap();
                 bmp.Save(sprite.MemoryStream, ImageFormat.Png);
-            }
-            sprite.CompressedPixels = null;
-            SprLists[(int)sprite.ID] = sprite.MemoryStream;
+                sprite.CompressedPixels = null;
 
-            return SprLists[(int)sprite.ID];
+                lock (lockObject)
+                {
+                    localSprites[spriteData.Id] = sprite;
+                }
+                lock (progressLock)
+                {
+                    completedTasks++;
+                    int progress = (int)(completedTasks * 100 / totalPics);
+                    if (progress != lastReportedProgress && reportProgress != null)
+                    {
+                        reportProgress.Report(progress);
+                        lastReportedProgress = progress;
+                    }
+                }
+            });
+
+            return true;
         }
 
     }
-
 }

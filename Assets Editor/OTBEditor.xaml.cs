@@ -3,8 +3,10 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Tibia.Protobuf.Appearances;
 using static Assets_Editor.OTB;
 
@@ -32,10 +34,9 @@ namespace Assets_Editor
         private uint ClientVersion;
         private void OpenOTBButton_Click(object sender, RoutedEventArgs e)
         {
-            OpenFileDialog openFileDialog = new() {
-                Filter = "OTB Files (*.otb)|*.otb",
-                ClientGuid = Globals.GUID_OtbEditor_load
-            };
+
+            OpenFileDialog openFileDialog = new OpenFileDialog();
+            openFileDialog.Filter = "OTB Files (*.otb)|*.otb";
             if (openFileDialog.ShowDialog() == true)
             {
                 appearanceByClientId.Clear();
@@ -122,17 +123,14 @@ namespace Assets_Editor
                         if (_legacy)
                         {
                             ShowList item = (ShowList)ItemListView.Items[i];
-                            if (appearanceByClientId.ContainsKey(item.Cid))
-                            {
-                                item.Image = Utils.ResizeForUI(LegacyAppearance.GetObjectImage(appearanceByClientId[item.Cid], MainWindow.MainSprStorage));
-                            }
+                            item.Image = Utils.BitmapToBitmapImage(LegacyAppearance.GetObjectImage(appearanceByClientId[item.Cid], MainWindow.SprLists));
                         }
                         else
                         {
                             ShowList item = (ShowList)ItemListView.Items[i];
                             if (appearanceByClientId.ContainsKey(item.Cid))
                             {
-                                item.Image = Utils.ResizeForUI(MainWindow.getSpriteStream((int)appearanceByClientId[item.Cid].FrameGroup[0].SpriteInfo.SpriteId[0]));
+                                item.Image = Utils.BitmapToBitmapImage(MainWindow.SprLists[(int)appearanceByClientId[item.Cid].FrameGroup[0].SpriteInfo.SpriteId[0]]);
                             }
                         }
 
@@ -181,9 +179,9 @@ namespace Assets_Editor
                         OTBItems.Add(item);
                         ItemListView.Items.Add(new ShowList() { Id = item.ServerId, Cid = item.ClientId });
                         if (_legacy)
-                            NewItemListView.Items.Add(new ShowList() { Id = item.ServerId, Cid = item.ClientId, Image = Utils.BitmapToBitmapImage(LegacyAppearance.GetObjectImage(appearanceByClientId[item.ClientId], MainWindow.MainSprStorage)) });
+                            NewItemListView.Items.Add(new ShowList() { Id = item.ServerId, Cid = item.ClientId, Image = Utils.BitmapToBitmapImage(LegacyAppearance.GetObjectImage(appearanceByClientId[item.ClientId], MainWindow.SprLists)) });
                         else
-                            NewItemListView.Items.Add(new ShowList() { Id = item.ServerId, Cid = item.ClientId, Image = Utils.BitmapToBitmapImage(MainWindow.getSpriteStream((int)appearanceByClientId[item.ClientId].FrameGroup[0].SpriteInfo.SpriteId[0])) });
+                            NewItemListView.Items.Add(new ShowList() { Id = item.ServerId, Cid = item.ClientId, Image = Utils.BitmapToBitmapImage(MainWindow.SprLists[(int)appearanceByClientId[item.ClientId].FrameGroup[0].SpriteInfo.SpriteId[0]]) });
                         lastServerId++;
                         newItemCounter++;
                     }
@@ -197,18 +195,13 @@ namespace Assets_Editor
             NewItemListView.Items.Clear();
             foreach (ServerItem item in OTBItems)
             {
-                if (!appearanceByClientId.ContainsKey(item.ClientId))
-                {
-                    continue;
-                }
-
                 ServerItem citem = new ServerItem(appearanceByClientId[item.ClientId]);
                 if (!Utils.ByteArrayCompare(item.SpriteHash,citem.SpriteHash))
                 {
                     if (_legacy)
-                        NewItemListView.Items.Add(new ShowList() { Id = item.ServerId, Cid = item.ClientId, Image = Utils.BitmapToBitmapImage(LegacyAppearance.GetObjectImage(appearanceByClientId[item.ClientId], MainWindow.MainSprStorage)) });
+                        NewItemListView.Items.Add(new ShowList() { Id = item.ServerId, Cid = item.ClientId, Image = Utils.BitmapToBitmapImage(LegacyAppearance.GetObjectImage(appearanceByClientId[item.ClientId], MainWindow.SprLists)) });
                     else
-                        NewItemListView.Items.Add(new ShowList() { Id = item.ServerId, Cid = item.ClientId, Image = Utils.BitmapToBitmapImage(MainWindow.getSpriteStream((int)appearanceByClientId[item.ClientId].FrameGroup[0].SpriteInfo.SpriteId[0])) });
+                        NewItemListView.Items.Add(new ShowList() { Id = item.ServerId, Cid = item.ClientId, Image = Utils.BitmapToBitmapImage(MainWindow.SprLists[(int)appearanceByClientId[item.ClientId].FrameGroup[0].SpriteInfo.SpriteId[0]]) });
                 }
             }
 
@@ -221,11 +214,9 @@ namespace Assets_Editor
         {
             if (!OTBLoaded)
                 return;
-            SaveFileDialog dialog = new() {
-                Filter = "OTB files (*.otb)|*.otb",
-                Title = "Save OTB File",
-                ClientGuid = Globals.GUID_OtbEditor_save
-            };
+            SaveFileDialog dialog = new SaveFileDialog();
+            dialog.Filter = "OTB files (*.otb)|*.otb";
+            dialog.Title = "Save OTB File";
 
             if (dialog.ShowDialog() == true)
             {
@@ -248,7 +239,7 @@ namespace Assets_Editor
                 }
                 catch (UnauthorizedAccessException exception)
                 {
-                    ErrorManager.ShowError(exception.Message);
+                    MessageBox.Show(exception.Message);
                 }
             }
         }
