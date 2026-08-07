@@ -64,13 +64,14 @@ namespace Assets_Editor
 
         private void ItemListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            _editor.ObjectMenu.SelectedIndex = 1;
+            // DigiEditor: so mexe no editor quando ha um item REAL selecionado.
+            // Antes rodava tambem no load (lista vazia -> SelectedIndex 0->-1), o que
+            // deixava a janela em branco.
             ShowList showList = (ShowList)ItemListView.SelectedItem;
-
-            if (showList != null)
-            {
-                _editor.ObjListView.SelectedItem = (_editor.ObjListView.Items as IEnumerable).OfType<ShowList>().FirstOrDefault(item => item.Id == showList.Id);
-            }
+            if (showList == null)
+                return;
+            _editor.ObjectMenu.SelectedIndex = 1;
+            _editor.ObjListView.SelectedItem = (_editor.ObjListView.Items as IEnumerable).OfType<ShowList>().FirstOrDefault(item => item.Id == showList.Id);
         }
 
         private void SearchItem_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)

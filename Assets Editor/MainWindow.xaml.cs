@@ -41,6 +41,7 @@ namespace Assets_Editor
             worker.ProgressChanged += Worker_ProgressChanged;
             worker.DoWork += Worker_DoWork;
             worker.RunWorkerCompleted += Worker_Completed;
+            this.Loaded += MainWindow_Loaded; // DigiEditor: auto-load dos assets do projeto
         }
 
         public class Catalog
@@ -188,6 +189,22 @@ namespace Assets_Editor
             return false;
         }
 
+        // DigiEditor: no boot, carrega os assets do projeto automaticamente (sem
+        // precisar navegar toda vez). Guardado por try/catch pra nunca travar o boot.
+        private void MainWindow_Loaded(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var cfg = ProjectConfig.Current;
+                if (cfg.AutoLoadOnStartup && !string.IsNullOrEmpty(cfg.ClientAssetsPath)
+                    && File.Exists(System.IO.Path.Combine(cfg.ClientAssetsPath, "catalog-content.json")))
+                {
+                    if (ApplyAssetsPath(cfg.ClientAssetsPath) && LoadAssets.IsEnabled && worker.IsBusy != true)
+                        worker.RunWorkerAsync(); // carrega os sprites e abre o editor
+                }
+            }
+            catch { }
+        }
         private void Worker_DoWork(object sender, DoWorkEventArgs e)
         {
             if (LegacyClient == false)

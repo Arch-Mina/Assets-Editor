@@ -1311,7 +1311,27 @@ namespace Assets_Editor
             var output = File.Create(MainWindow._datPath);
             MainWindow.appearances.WriteTo(output);
             output.Close();
-            StatusBar.MessageQueue.Enqueue($"Compiled.", null, null, null, false, true, TimeSpan.FromSeconds(2));
+
+            // DigiEditor: espelha o appearances pro server (mata a copia manual).
+            string serverApp = ProjectConfig.Current.ServerAppearancesPath;
+            string mirror = "";
+            if (!string.IsNullOrWhiteSpace(serverApp))
+            {
+                try
+                {
+                    string dir = System.IO.Path.GetDirectoryName(serverApp);
+                    if (dir != null && Directory.Exists(dir))
+                    {
+                        File.Copy(MainWindow._datPath, serverApp, true);
+                        mirror = " + espelhado pro server";
+                    }
+                }
+                catch (Exception ex)
+                {
+                    mirror = " (falha ao espelhar pro server: " + ex.Message + ")";
+                }
+            }
+            StatusBar.MessageQueue.Enqueue($"Compiled{mirror}.", null, null, null, false, true, TimeSpan.FromSeconds(3));
         }
         private void NumberValidationTextBox(object sender, TextCompositionEventArgs e)
         {
