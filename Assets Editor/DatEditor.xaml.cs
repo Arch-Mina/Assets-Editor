@@ -306,6 +306,14 @@ namespace Assets_Editor
             }
 
             ObjListView.SelectedIndex = 0;
+
+            // A one-row list can remain selected when ItemsSource changes, so WPF
+            // may not raise SelectionChanged for the new object type. Refresh the
+            // visible thumbnails after the new view has generated its containers.
+            ObjListView.Dispatcher.BeginInvoke(new Action(() => {
+                if (ObjListView.Items.Count > 0)
+                    ObjListView_ScrollChanged(ObjListView, null!);
+            }), System.Windows.Threading.DispatcherPriority.Loaded);
         }
 
         private void SprListView_ScrollChanged(object sender, ScrollChangedEventArgs e)
