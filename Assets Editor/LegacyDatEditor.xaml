@@ -402,7 +402,7 @@
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0">
                                             <Label Content="Zoom:" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                             <Slider x:Name="ZoomSlider"
-                                                    Minimum="0.5"
+                                                    Minimum="1"
                                                     Maximum="4"
                                                     Value="1"
                                                     TickFrequency="0.1"

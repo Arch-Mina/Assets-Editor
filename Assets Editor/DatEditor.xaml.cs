@@ -865,8 +865,9 @@ namespace Assets_Editor
                     gridWidth = (int)spriteInfo.PatternHeight;
                     gridHeight = (int)spriteInfo.PatternWidth;
                 }
-                int imgWidth = (int)Utils.ResizeForUI(MainWindow.getSpriteStream((int)spriteInfo.SpriteId[0])).Width;
-                int imgHeight = (int)Utils.ResizeForUI(MainWindow.getSpriteStream((int)spriteInfo.SpriteId[0])).Height;
+                BitmapImage firstSpriteImage = Utils.BitmapToBitmapImage(MainWindow.getSpriteStream((int)spriteInfo.SpriteId[0]));
+                int imgWidth = (int)firstSpriteImage.Width;
+                int imgHeight = (int)firstSpriteImage.Height;
 
                 for (int i = 0; i < gridWidth; i++)
                 {
@@ -892,7 +893,7 @@ namespace Assets_Editor
                         int addon = spriteInfo.PatternWidth > 1 ? (int)SprAddonSlider.Value : 0;
                         int index = GetSpriteIndex(frameGroup, layer, (int)Math.Min(CurrentSprDir, spriteInfo.PatternWidth - 1), addon, mount, (int)SprFramesSlider.Value);
                         int spriteId = (int)spriteInfo.SpriteId[index];
-                        SetImageInGrid(SpriteViewerGrid, gridWidth, gridHeight, Utils.ResizeForUI(MainWindow.getSpriteStream(spriteId)), 1, spriteId, index);
+                        SetImageInGrid(SpriteViewerGrid, gridWidth, gridHeight, Utils.BitmapToBitmapImage(MainWindow.getSpriteStream(spriteId)), 1, spriteId, index);
                     }
                     else
                     {
@@ -950,7 +951,7 @@ namespace Assets_Editor
 
                         baseBitmap.Save(memoryStream, System.Drawing.Imaging.ImageFormat.Png);
 
-                        SetImageInGrid(SpriteViewerGrid, gridWidth, gridHeight, Utils.ResizeForUI(memoryStream), 1, 0, 0);
+                        SetImageInGrid(SpriteViewerGrid, gridWidth, gridHeight, Utils.BitmapToBitmapImage(memoryStream), 1, 0, 0);
                     }
                 }
                 else
@@ -964,7 +965,7 @@ namespace Assets_Editor
                         {
                             int index = GetSpriteIndex(frameGroup, layer, pw, ph, mount, (int)SprFramesSlider.Value);
                             int spriteId = (int)spriteInfo.SpriteId[index];
-                            SetImageInGrid(SpriteViewerGrid, gridWidth, gridHeight, Utils.ResizeForUI(MainWindow.getSpriteStream(spriteId)), counter, spriteId, index);
+                            SetImageInGrid(SpriteViewerGrid, gridWidth, gridHeight, Utils.BitmapToBitmapImage(MainWindow.getSpriteStream(spriteId)), counter, spriteId, index);
                             counter++;
                         }
                     }
@@ -1048,7 +1049,7 @@ namespace Assets_Editor
                     if (i == 0)
                     {
                         var img = (Image)SpriteViewerGrid.Children[0];
-                        img.Source = dataItem.Image;
+                        img.Source = Utils.BitmapToBitmapImage(MainWindow.getSpriteStream((int)dataItem.Id));
                         img.ToolTip = dataItem.Id.ToString();
                     }
 
@@ -1070,7 +1071,7 @@ namespace Assets_Editor
                     if (gridIndex >= gridSize) break;
 
                     var img = (Image)SpriteViewerGrid.Children[gridIndex];
-                    img.Source = dataItem.Image;
+                    img.Source = Utils.BitmapToBitmapImage(MainWindow.getSpriteStream((int)dataItem.Id));
                     img.ToolTip = dataItem.Id.ToString();
                     CurrentObjectAppearance.FrameGroup[(int)SprGroupSlider.Value].SpriteInfo.SpriteId[(int)img.Tag] =
                         dataItem.Id;
