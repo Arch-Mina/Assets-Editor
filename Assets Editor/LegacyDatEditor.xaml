@@ -449,7 +449,13 @@
                                             <ToggleButton x:Name="SprBlendLayers" Style="{StaticResource MaterialDesignFlatPrimaryToggleButton}" Width="35" Height="35" ToolTip="Blend Layers" Margin="0 -5 5 0" Checked="SprOutfitChanged" Unchecked="SprOutfitChanged">
                                                 <materialDesign:PackIcon Width="20" Height="20" Kind="LinkVariant" />
                                             </ToggleButton>
-                                            <CheckBox x:Name="SprFullAddons" materialDesign:CheckBoxAssist.CheckBoxSize="30" ToolTip="Show Full Addons" Margin="0 0 5 0" Checked="SprOutfitChanged" Unchecked="SprOutfitChanged"/>
+                                            <CheckBox x:Name="SprCombineAddons" materialDesign:CheckBoxAssist.CheckBoxSize="30" ToolTip="Combine addons from 0 through the selected addon" Margin="0 0 5 0" Checked="SprOutfitChanged" Unchecked="SprOutfitChanged">
+                                                <TextBlock TextAlignment="Center">
+                                                    <Run Text="Combine"/>
+                                                    <LineBreak/>
+                                                    <Run Text="Addons"/>
+                                                </TextBlock>
+                                            </CheckBox>
                                             <xctk:ColorPicker x:Name="SprLayerHeadPicker" VerticalAlignment="Center" DisplayColorTooltip="False" ShowDropDownButton="False" ShowStandardColors="False" ShowTabHeaders="False" MaxDropDownWidth="420" SelectedColor="Gray" Width="23" SelectedColorChanged="SprLayerPicker_SelectedColorChanged"/>
                                             <xctk:ColorPicker x:Name="SprLayerBodyPicker" VerticalAlignment="Center" DisplayColorTooltip="False" ShowDropDownButton="False" ShowStandardColors="False" ShowTabHeaders="False" MaxDropDownWidth="420" SelectedColor="Gray" Width="23" SelectedColorChanged="SprLayerPicker_SelectedColorChanged"/>
                                             <xctk:ColorPicker x:Name="SprLayerLegsPicker" VerticalAlignment="Center" DisplayColorTooltip="False" ShowDropDownButton="False" ShowStandardColors="False" ShowTabHeaders="False" MaxDropDownWidth="420" SelectedColor="Gray" Width="23" SelectedColorChanged="SprLayerPicker_SelectedColorChanged"/>
@@ -458,8 +464,15 @@
                                             <Button ToolTip="Copy Xml" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ContentCopy}" Width="35" Height="30" VerticalAlignment="Center" Margin="5 0 0 0" Click="OutfitXml"/>
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                            <Label x:Name="SprFramesSliderCounter" HorizontalAlignment="Left" Margin="20,0,0,0" VerticalAlignment="Top" HorizontalContentAlignment="Left" Content="{Binding Value, ElementName=SprFramesSlider, Converter={StaticResource ArithmeticConverter}, ConverterParameter=1}"/>
-                                            <Slider x:Name="SprFramesSlider" Width="170" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="SprFramesSlider_ValueChanged" Margin="35,5,0,0" SmallChange="1" VerticalAlignment="Top" HorizontalAlignment="Left"/>
+											<Label x:Name="SprFramesSliderCounter" HorizontalAlignment="Left"
+												   Margin="10,0,0,0" VerticalAlignment="Top"
+												   MinWidth="40" HorizontalContentAlignment="Left"
+												   Content="{Binding Value, ElementName=SprFramesSlider, Converter={StaticResource ArithmeticConverter}, ConverterParameter=1}"/>
+                                            <Slider x:Name="SprFramesSlider" Width="170" IsSnapToTickEnabled="True"
+													TickFrequency="1" ValueChanged="SprFramesSlider_ValueChanged"
+													Margin="10,5,0,0" SmallChange="1" VerticalAlignment="Top"
+													HorizontalAlignment="Left"/>
+                                            <Button x:Name="SprAnimationPlayPauseButton" Content="Play" IsEnabled="False" Width="80" Height="26" Margin="10,0,0,0" Click="SprAnimationPlayPause_Click"/>
                                         </StackPanel>
                                         <xctk:ColorPicker x:Name="SprBackgroundPicker" VerticalAlignment="Top" AdvancedTabHeader="False" ShowTabHeaders="False" MaxDropDownWidth="510" SelectedColor="Gray" Width="200" Margin="0,15,0,10"/>
                                     </StackPanel>
