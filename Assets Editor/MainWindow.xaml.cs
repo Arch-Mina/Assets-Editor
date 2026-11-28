@@ -146,6 +146,15 @@ public partial class MainWindow : Window
         }
         public string Type { get; set; }
         public string File { get; set; }
+        [Newtonsoft.Json.JsonIgnore]
+        internal byte[] PendingSheetData { get; set; }
+
+        public Bitmap LoadSpriteSheet()
+        {
+            return PendingSheetData is { } data
+                ? LZMA.DecompressSpriteSheet(new MemoryStream(data, writable: false))
+                : LZMA.DecompressFileLZMA(Path.Combine(_assetsPath, File));
+        }
         [DefaultValue(int.MinValue)]
         public int SpriteType { get; set; }
         [DefaultValue(int.MinValue)]
@@ -763,10 +772,8 @@ public partial class MainWindow : Window
 
         if (CatalogInfo != null)
         {
-            string _sprPath = String.Format("{0}{1}", _assetsPath, CatalogInfo.File);
-            Bitmap SheetM = LZMA.DecompressFileLZMA(_sprPath);
+            using Bitmap SheetM = CatalogInfo.LoadSpriteSheet();
             GenerateTileSetImageList(SheetM, CatalogInfo);
-            SheetM.Dispose();
         }
 
         if (SprLists[spriteId] == null)
