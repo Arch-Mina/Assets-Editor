@@ -162,6 +162,9 @@ namespace Assets_Editor
         private bool isUpdatingFrame = false;
         private uint blankSpr = 0;
         private bool isObjectLoaded = false;
+        private readonly System.Windows.Threading.DispatcherTimer animationPreviewTimer = new();
+        private int animationPreviewDirection = 1;
+        private bool isAdvancingAnimationPreview;
         private Appearances exportObjects = new();
         private uint exportSprCounter = 0;
         private int importSprCounter = 0;
@@ -201,6 +204,7 @@ namespace Assets_Editor
 
         protected override void OnClosed(EventArgs e)
         {
+            StopAnimationPreview();
             base.OnClosed(e);
             Application.Current.Shutdown();
         }
@@ -211,6 +215,7 @@ namespace Assets_Editor
         public DatEditor()
         {
             InitializeComponent();
+            animationPreviewTimer.Tick += AnimationPreviewTimer_Tick;
             C_LegacyProfile.ItemsSource = LegacyAssetExportProfiles.All;
             C_LegacyProfile.DisplayMemberPath = nameof(LegacyAssetExportProfile.DisplayName);
             C_LegacyProfile.SelectedValuePath = nameof(LegacyAssetExportProfile.Id);
@@ -483,6 +488,7 @@ namespace Assets_Editor
             {
                 return;
             }
+            StopAnimationPreview();
             CurrentObjectAppearance = ObjectAppearance.Clone();
             LoadCurrentObjectAppearances();
 
@@ -500,6 +506,7 @@ namespace Assets_Editor
 
         private void ChangeGroupType(int group)
         {
+            StopAnimationPreview();
             isObjectLoaded = false;
             A_SprGroups.Value = CurrentObjectAppearance.FrameGroup.Count;
 
@@ -841,6 +848,119 @@ namespace Assets_Editor
                 return;
 
             InternalUpdateThingPreview();
+            if (animationPreviewTimer.IsEnabled && !isAdvancingAnimationPreview)
+                RestartAnimationPreviewTimer();
+        }
+
+        private SpriteAnimation GetCurrentAnimationPreview()
+        {
+            if (CurrentObjectAppearance == null)
+                return null;
+
+            int groupIndex = (int)SprGroupSlider.Value;
+            if (groupIndex < 0 || groupIndex >= CurrentObjectAppearance.FrameGroup.Count)
+                return null;
+
+            return CurrentObjectAppearance.FrameGroup[groupIndex].SpriteInfo.Animation;
+        }
+
+        private void UpdateAnimationPreviewAvailability(SpriteAnimation animation)
+        {
+            bool canPlay = animation != null && animation.SpritePhase.Count > 1;
+            SprAnimationPlayPauseButton.IsEnabled = canPlay;
+            if (!canPlay)
+                StopAnimationPreview();
+        }
+
+        private void SprAnimationPlayPause_Click(object sender, RoutedEventArgs e)
+        {
+            if (animationPreviewTimer.IsEnabled)
+            {
+                animationPreviewTimer.Stop();
+                SprAnimationPlayPauseButton.Content = "Play";
+                return;
+            }
+
+            var animation = GetCurrentAnimationPreview();
+            if (animation == null || animation.SpritePhase.Count < 2)
+                return;
+
+            if (SprFramesSlider.Value < 0 || SprFramesSlider.Value >= animation.SpritePhase.Count)
+                SprFramesSlider.Value = 0;
+
+            SprAnimationPlayPauseButton.Content = "Pause";
+            RestartAnimationPreviewTimer();
+        }
+
+        private void StopAnimationPreview()
+        {
+            animationPreviewTimer.Stop();
+            animationPreviewDirection = 1;
+            SprAnimationPlayPauseButton.Content = "Play";
+        }
+
+        private void RestartAnimationPreviewTimer()
+        {
+            var animation = GetCurrentAnimationPreview();
+            if (animation == null || animation.SpritePhase.Count < 2)
+            {
+                StopAnimationPreview();
+                return;
+            }
+
+            int frameIndex = Math.Clamp((int)SprFramesSlider.Value, 0, animation.SpritePhase.Count - 1);
+            var phase = animation.SpritePhase[frameIndex];
+            long minimumDuration = phase.HasDurationMin
+                ? phase.DurationMin
+                : phase.HasDurationMax ? phase.DurationMax : 30;
+            long maximumDuration = phase.HasDurationMax ? phase.DurationMax : minimumDuration;
+            if (maximumDuration < minimumDuration)
+                (minimumDuration, maximumDuration) = (maximumDuration, minimumDuration);
+
+            long duration = Random.Shared.NextInt64(minimumDuration, maximumDuration + 1);
+            if (SprGroupSlider.Value > 0)
+                duration = Math.Max(1, duration / 3);
+            animationPreviewTimer.Stop();
+            animationPreviewTimer.Interval = TimeSpan.FromMilliseconds(Math.Max(1, duration));
+            animationPreviewTimer.Start();
+        }
+
+        private void AnimationPreviewTimer_Tick(object sender, EventArgs e)
+        {
+            var animation = GetCurrentAnimationPreview();
+            if (animation == null || animation.SpritePhase.Count < 2)
+            {
+                StopAnimationPreview();
+                return;
+            }
+
+            int frameCount = animation.SpritePhase.Count;
+            int currentFrame = Math.Clamp((int)SprFramesSlider.Value, 0, frameCount - 1);
+            int nextFrame;
+            if (animation.HasLoopType && animation.LoopType == ANIMATION_LOOP_TYPE.Pingpong)
+            {
+                if (animationPreviewDirection > 0 && currentFrame == frameCount - 1)
+                    animationPreviewDirection = -1;
+                else if (animationPreviewDirection < 0 && currentFrame == 0)
+                    animationPreviewDirection = 1;
+
+                nextFrame = currentFrame + animationPreviewDirection;
+            }
+            else
+            {
+                nextFrame = (currentFrame + 1) % frameCount;
+            }
+
+            isAdvancingAnimationPreview = true;
+            try
+            {
+                SprFramesSlider.Value = nextFrame;
+            }
+            finally
+            {
+                isAdvancingAnimationPreview = false;
+            }
+            RestartAnimationPreviewTimer();
         }
 
         private void InternalUpdateThingPreview()
@@ -849,10 +969,15 @@ namespace Assets_Editor
             {
                 FrameGroup frameGroup = CurrentObjectAppearance.FrameGroup[(int)SprGroupSlider.Value];
                 var spriteInfo = frameGroup.SpriteInfo;
-                if (frameGroup.SpriteInfo.Animation != null)
+                var animation = spriteInfo.Animation;
+                UpdateAnimationPreviewAvailability(animation);
+                int selectedFrame = animation != null && animation.SpritePhase.Count > 0
+                    ? Math.Clamp((int)SprFramesSlider.Value, 0, animation.SpritePhase.Count - 1)
+                    : 0;
+                if (animation != null && selectedFrame < animation.SpritePhase.Count)
                 {
-                    SprPhaseMin.Value = (int)spriteInfo.Animation.SpritePhase[(int)SprFramesSlider.Value].DurationMin;
-                    SprPhaseMax.Value = (int)spriteInfo.Animation.SpritePhase[(int)SprFramesSlider.Value].DurationMax;
+                    SprPhaseMin.Value = (int)animation.SpritePhase[selectedFrame].DurationMin;
+                    SprPhaseMax.Value = (int)animation.SpritePhase[selectedFrame].DurationMax;
                 }
 
                 SpriteViewerGrid.Children.Clear();
@@ -865,8 +990,9 @@ namespace Assets_Editor
                     gridWidth = (int)spriteInfo.PatternHeight;
                     gridHeight = (int)spriteInfo.PatternWidth;
                 }
-                int imgWidth = (int)Utils.ResizeForUI(MainWindow.getSpriteStream((int)spriteInfo.SpriteId[0])).Width;
-                int imgHeight = (int)Utils.ResizeForUI(MainWindow.getSpriteStream((int)spriteInfo.SpriteId[0])).Height;
+                BitmapImage firstSpriteImage = Utils.BitmapToBitmapImage(MainWindow.getSpriteStream((int)spriteInfo.SpriteId[0]));
+                int imgWidth = firstSpriteImage.PixelWidth;
+                int imgHeight = firstSpriteImage.PixelHeight;
 
                 for (int i = 0; i < gridWidth; i++)
                 {
@@ -885,73 +1011,61 @@ namespace Assets_Editor
 
                 if (IsOutfitsMenuOpened())
                 {
-                    if ((bool)SprBlendLayers.IsChecked == false)
+                    int directionCount = Math.Max(1, (int)spriteInfo.PatternWidth);
+                    int direction = Math.Clamp(CurrentSprDir, 0, directionCount - 1);
+                    int addonCount = Math.Max(1, (int)spriteInfo.PatternHeight);
+                    int selectedAddon = addonCount > 1
+                        ? Math.Clamp((int)SprAddonSlider.Value, 0, addonCount - 1)
+                        : 0;
+                    int firstAddon = SprCombineAddons.IsChecked == true ? 0 : selectedAddon;
+                    int mountCount = Math.Max(1, (int)spriteInfo.PatternDepth);
+                    int mount = SprMount.IsChecked == true ? mountCount - 1 : 0;
+                    bool blendLayers = SprBlendLayers.IsChecked == true;
+                    int layer = blendLayers || SprBlendLayer.IsChecked != true
+                        ? 0
+                        : Math.Max(0, (int)spriteInfo.Layers - 1);
+
+                    int spriteIndex = GetSpriteIndex(frameGroup, layer, direction, firstAddon, mount, selectedFrame);
+                    int spriteId = (int)spriteInfo.SpriteId[spriteIndex];
+                    using System.Drawing.Bitmap previewBitmap = new(MainWindow.getSpriteStream(spriteId));
+
+                    if (blendLayers && spriteInfo.Layers > 1)
                     {
-                        int layer = SprBlendLayer.IsChecked == true ? (int)spriteInfo.Layers - 1 : 0;
-                        int mount = SprMount.IsChecked == true ? (int)spriteInfo.PatternDepth - 1 : 0;
-                        int addon = spriteInfo.PatternWidth > 1 ? (int)SprAddonSlider.Value : 0;
-                        int index = GetSpriteIndex(frameGroup, layer, (int)Math.Min(CurrentSprDir, spriteInfo.PatternWidth - 1), addon, mount, (int)SprFramesSlider.Value);
-                        int spriteId = (int)spriteInfo.SpriteId[index];
-                        SetImageInGrid(SpriteViewerGrid, gridWidth, gridHeight, Utils.ResizeForUI(MainWindow.getSpriteStream(spriteId)), 1, spriteId, index);
+                        int layerIndex = GetSpriteIndex(frameGroup, 1, direction, firstAddon, mount, selectedFrame);
+                        int layerSpriteId = (int)spriteInfo.SpriteId[layerIndex];
+                        using System.Drawing.Bitmap layerBitmap = new(MainWindow.getSpriteStream(layerSpriteId));
+                        Utils.ColorizeOutfit(layerBitmap, previewBitmap, SprLayerHeadPicker.SelectedColor.Value,
+                            SprLayerBodyPicker.SelectedColor.Value, SprLayerLegsPicker.SelectedColor.Value,
+                            SprLayerFeetPicker.SelectedColor.Value);
                     }
-                    else
+
+                    using (System.Drawing.Graphics graphics = System.Drawing.Graphics.FromImage(previewBitmap))
                     {
-                        int baseIndex = GetSpriteIndex(frameGroup, 0, (int)Math.Min(CurrentSprDir, spriteInfo.PatternWidth - 1), 0, 0, (int)SprFramesSlider.Value);
-                        int baseSpriteId = (int)spriteInfo.SpriteId[baseIndex];
-                        System.Drawing.Bitmap baseBitmap = new(MainWindow.getSpriteStream(baseSpriteId));
-
-                        if (spriteInfo.Layers > 1)
+                        graphics.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceOver;
+                        for (int addon = firstAddon + 1; addon <= selectedAddon; addon++)
                         {
-                            int baseLayerIndex = GetSpriteIndex(frameGroup, 1, (int)Math.Min(CurrentSprDir, spriteInfo.PatternWidth - 1), 0, 0, (int)SprFramesSlider.Value);
-                            int baseLayerSpriteId = (int)spriteInfo.SpriteId[baseLayerIndex];
-                            System.Drawing.Bitmap baseLayerBitmap = new(MainWindow.getSpriteStream(baseLayerSpriteId));
+                            int addonIndex = GetSpriteIndex(frameGroup, layer, direction, addon, mount, selectedFrame);
+                            int addonSpriteId = (int)spriteInfo.SpriteId[addonIndex];
+                            using System.Drawing.Bitmap addonBitmap = new(MainWindow.getSpriteStream(addonSpriteId));
 
-                            Utils.ColorizeOutfit(
-                                baseLayerBitmap,
-                                baseBitmap,
-                                SprLayerHeadPicker.SelectedColor.Value,
-                                SprLayerBodyPicker.SelectedColor.Value,
-                                SprLayerLegsPicker.SelectedColor.Value,
-                                SprLayerFeetPicker.SelectedColor.Value
-                            );
-                        }
-                        using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(baseBitmap))
-                        {
-                            g.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceOver;
-
-                            if ((bool)SprFullAddons.IsChecked)
+                            if (blendLayers && spriteInfo.Layers > 1)
                             {
-                                for (int x = 1; x <= (int)SprAddonSlider.Maximum; x++)
-                                {
-                                    int addonIndex = GetSpriteIndex(frameGroup, 0, (int)Math.Min(CurrentSprDir, spriteInfo.PatternWidth - 1), x, 0, (int)SprFramesSlider.Value);
-                                    int addonSpriteId = (int)spriteInfo.SpriteId[addonIndex];
-                                    System.Drawing.Bitmap addonBitmap = new(MainWindow.getSpriteStream(addonSpriteId));
-
-                                    int addonLayerIndex = GetSpriteIndex(frameGroup, 1, (int)Math.Min(CurrentSprDir, spriteInfo.PatternWidth - 1), x, 0, (int)SprFramesSlider.Value);
-                                    int addonLayerSpriteId = (int)spriteInfo.SpriteId[addonLayerIndex];
-                                    System.Drawing.Bitmap addonLayerBitmap = new(MainWindow.getSpriteStream(addonLayerSpriteId));
-
-                                    Utils.ColorizeOutfit(
-                                        addonLayerBitmap,
-                                        addonBitmap,
-                                        SprLayerHeadPicker.SelectedColor.Value,
-                                        SprLayerBodyPicker.SelectedColor.Value,
-                                        SprLayerLegsPicker.SelectedColor.Value,
-                                        SprLayerFeetPicker.SelectedColor.Value
-                                    );
-
-                                    g.DrawImage(addonBitmap, new System.Drawing.Point(0, 0));
-                                }
+                                int addonLayerIndex = GetSpriteIndex(frameGroup, 1, direction, addon, mount, selectedFrame);
+                                int addonLayerSpriteId = (int)spriteInfo.SpriteId[addonLayerIndex];
+                                using System.Drawing.Bitmap addonLayerBitmap = new(MainWindow.getSpriteStream(addonLayerSpriteId));
+                                Utils.ColorizeOutfit(addonLayerBitmap, addonBitmap, SprLayerHeadPicker.SelectedColor.Value,
+                                    SprLayerBodyPicker.SelectedColor.Value, SprLayerLegsPicker.SelectedColor.Value,
+                                    SprLayerFeetPicker.SelectedColor.Value);
                             }
 
+                            graphics.DrawImageUnscaled(addonBitmap, 0, 0);
                         }
-
-                        MemoryStream memoryStream = new MemoryStream();
-
-                        baseBitmap.Save(memoryStream, System.Drawing.Imaging.ImageFormat.Png);
-
-                        SetImageInGrid(SpriteViewerGrid, gridWidth, gridHeight, Utils.ResizeForUI(memoryStream), 1, 0, 0);
                     }
+
+                    using MemoryStream memoryStream = new();
+                    previewBitmap.Save(memoryStream, System.Drawing.Imaging.ImageFormat.Png);
+                    SetImageInGrid(SpriteViewerGrid, gridWidth, gridHeight,
+                        Utils.BitmapToBitmapImage(memoryStream), 1, spriteId, spriteIndex);
                 }
                 else
                 {
@@ -962,9 +1076,9 @@ namespace Assets_Editor
                     {
                         for (int pw = 0; pw < spriteInfo.PatternWidth; pw++)
                         {
-                            int index = GetSpriteIndex(frameGroup, layer, pw, ph, mount, (int)SprFramesSlider.Value);
+                            int index = GetSpriteIndex(frameGroup, layer, pw, ph, mount, selectedFrame);
                             int spriteId = (int)spriteInfo.SpriteId[index];
-                            SetImageInGrid(SpriteViewerGrid, gridWidth, gridHeight, Utils.ResizeForUI(MainWindow.getSpriteStream(spriteId)), counter, spriteId, index);
+                            SetImageInGrid(SpriteViewerGrid, gridWidth, gridHeight, Utils.BitmapToBitmapImage(MainWindow.getSpriteStream(spriteId)), counter, spriteId, index);
                             counter++;
                         }
                     }
@@ -1009,8 +1123,8 @@ namespace Assets_Editor
             if (existingImage == null)
             {
                 existingImage = new() {
-                    Width = image.Width,
-                    Height = image.Height
+                    Width = image.PixelWidth,
+                    Height = image.PixelHeight
                 };
                 AllowDrop = true;
                 Grid.SetRow(existingImage, row);
@@ -1048,7 +1162,7 @@ namespace Assets_Editor
                     if (i == 0)
                     {
                         var img = (Image)SpriteViewerGrid.Children[0];
-                        img.Source = dataItem.Image;
+                        img.Source = Utils.BitmapToBitmapImage(MainWindow.getSpriteStream((int)dataItem.Id));
                         img.ToolTip = dataItem.Id.ToString();
                     }
 
@@ -1070,7 +1184,7 @@ namespace Assets_Editor
                     if (gridIndex >= gridSize) break;
 
                     var img = (Image)SpriteViewerGrid.Children[gridIndex];
-                    img.Source = dataItem.Image;
+                    img.Source = Utils.BitmapToBitmapImage(MainWindow.getSpriteStream((int)dataItem.Id));
                     img.ToolTip = dataItem.Id.ToString();
                     CurrentObjectAppearance.FrameGroup[(int)SprGroupSlider.Value].SpriteInfo.SpriteId[(int)img.Tag] =
                         dataItem.Id;
