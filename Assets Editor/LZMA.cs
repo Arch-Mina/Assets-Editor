@@ -23,10 +23,15 @@ namespace Assets_Editor
         };
         public static System.Drawing.Bitmap DecompressFileLZMA(string file)
         {
+            return DecompressSpriteSheet(File.OpenRead(file));
+        }
+
+        public static System.Drawing.Bitmap DecompressSpriteSheet(Stream compressed)
+        {
             using MemoryStream spriteBuffer = new MemoryStream();
 
             Decoder decoder = new Decoder();
-            using BinaryReader reader = new BinaryReader(File.OpenRead(file));
+            using BinaryReader reader = new BinaryReader(compressed);
             /*
   				CIP's header, 32 bytes
 				
@@ -54,7 +59,7 @@ namespace Assets_Editor
                 base.Write7BitEncodedInt(i);
             }
         }
-        public static void CompressFileLZMA(MemoryStream inFile, string outFile)
+        private static void CompressFileLZMA(MemoryStream inFile, Stream outStream)
         {
             int dictionary = 33554432;
             int posStateBits = 2;
@@ -77,7 +82,6 @@ namespace Assets_Editor
                 eos
             };
             byte[] TibiaHeader = { 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 };
-            using FileStream outStream = new FileStream(outFile, FileMode.Create);
             outStream.Write(TibiaHeader);
             SevenZip.Compression.LZMA.Encoder encoder = new SevenZip.Compression.LZMA.Encoder();
             encoder.SetCoderProperties(propIDs, properties);
@@ -106,7 +110,6 @@ namespace Assets_Editor
             outStream.Write(tmp.ToArray(), 0, (int)tmp.Length);
 
             outStream.Position = 0;
-            outStream.Close();
         }
 
 
@@ -185,13 +188,20 @@ namespace Assets_Editor
 
         public static void ExportLzmaFile(Bitmap targetImg, ref string filename)
         {
-            Bitmap targetBmp = targetImg.Clone(new Rectangle(0, 0, targetImg.Width, targetImg.Height), System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            byte[] data = EncodeSpriteSheet(targetImg, out string sheetName);
+            File.WriteAllBytes(Path.Combine(filename, sheetName), data);
+            filename = sheetName;
+        }
 
-            MemoryStream ms = new MemoryStream();
+        public static byte[] EncodeSpriteSheet(Bitmap targetImg, out string filename)
+        {
+            using Bitmap targetBmp = targetImg.Clone(new Rectangle(0, 0, targetImg.Width, targetImg.Height), System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+
+            using MemoryStream ms = new MemoryStream();
             targetBmp.Save(ms, System.Drawing.Imaging.ImageFormat.Bmp);
             ms.Position = 0xA;
             int bmpData = ms.ReadByte();
-            MemoryStream outFile = new MemoryStream();
+            using MemoryStream outFile = new MemoryStream();
             //BITMAPV$HEADER
             outFile.WriteByte(0x42);                                    //Magic value identifying bitmap file
             outFile.WriteByte(0x4D);                                    //Magic value identifying bitmap file
@@ -240,9 +250,10 @@ namespace Assets_Editor
                 hash += theByte.ToString("x2");
             }
             outFile.Position = 0;
-            string fullpath = filename + "\\sprites-" + hash + ".bmp.lzma";
             filename = "sprites-" + hash + ".bmp.lzma";
-            LZMA.CompressFileLZMA(outFile, fullpath);
+            using MemoryStream compressed = new MemoryStream();
+            CompressFileLZMA(outFile, compressed);
+            return compressed.ToArray();
         }
     }
 }

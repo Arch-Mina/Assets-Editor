@@ -1987,6 +1987,40 @@ namespace Assets_Editor
                 return;
             }
 
+            try
+            {
+                foreach (var sheet in MainWindow.catalog)
+                {
+                    if (sheet.PendingSheetData is not { } data)
+                        continue;
+
+                    string targetPath = Path.Combine(MainWindow._assetsPath, sheet.File);
+                    string stagedPath = Path.Combine(MainWindow._assetsPath, Path.GetRandomFileName());
+                    var stagedFile = new FileStream(stagedPath, FileMode.CreateNew);
+                    try
+                    {
+                        using (stagedFile)
+                        {
+                            stagedFile.Write(data);
+                            stagedFile.Flush(flushToDisk: true);
+                        }
+                        File.Move(stagedPath, targetPath);
+                    }
+                    finally
+                    {
+                        File.Delete(stagedPath);
+                    }
+                    sheet.PendingSheetData = null;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                string message = $"Could not save the sprite sheets. {ex.Message}";
+                MainWindow.Log(message);
+                ErrorManager.ShowError(message);
+                return;
+            }
+
             using (StreamWriter file = File.CreateText(MainWindow._assetsPath + "\\catalog-content.json"))
             {
                 JsonSerializer serializer = new JsonSerializer
@@ -2844,10 +2878,8 @@ namespace Assets_Editor
             oTBEditor.Show();
         }
 
-        private List<MainWindow.Catalog> CreateSpriteSheetsAndSaveAsPng(List<MemoryStream> spriteStreams, string outputDirectory)
+        private List<MainWindow.Catalog> CreateImportSpriteSheets(List<MemoryStream> spriteStreams)
         {
-            Directory.CreateDirectory(outputDirectory);
-
             var spriteInfos = spriteStreams.Select((stream, index) =>
             {
                 stream.Position = 0;
@@ -2864,7 +2896,7 @@ namespace Assets_Editor
                 if (matchingSprites.Count == 0) continue;
 
                 var spriteType = SpriteSizes.IndexOf(size);
-                var spriteSheetResults = ProcessSpriteGroup(matchingSprites, size, outputDirectory, spriteType, reservedSpriteSheetFiles);
+                var spriteSheetResults = ProcessSpriteGroup(matchingSprites, size, spriteType, reservedSpriteSheetFiles);
                 catalogs.AddRange(spriteSheetResults);
             }
 
@@ -2882,7 +2914,7 @@ namespace Assets_Editor
 
         private static string ReserveUniqueSpriteSheetFileName(string fileName, HashSet<string> reservedSpriteSheetFiles)
         {
-            if (reservedSpriteSheetFiles.Add(fileName))
+            if (!File.Exists(Path.Combine(MainWindow._assetsPath, fileName)) && reservedSpriteSheetFiles.Add(fileName))
             {
                 return fileName;
             }
@@ -2891,7 +2923,6 @@ namespace Assets_Editor
             string fileNameStem = fileName.EndsWith(spriteSheetExtension, StringComparison.OrdinalIgnoreCase)
                 ? fileName[..^spriteSheetExtension.Length]
                 : Path.GetFileNameWithoutExtension(fileName);
-            string sourcePath = Path.Combine(MainWindow._assetsPath, fileName);
             int duplicateIndex = 1;
 
             while (true)
@@ -2905,14 +2936,13 @@ namespace Assets_Editor
                     continue;
                 }
 
-                File.Copy(sourcePath, candidatePath, false);
                 reservedSpriteSheetFiles.Add(candidate);
-                MainWindow.Log($"Spritesheet file name collision for '{fileName}'. Stored the duplicate as '{candidate}'.");
+                MainWindow.Log($"Spritesheet file name collision for '{fileName}'. Using '{candidate}'.");
                 return candidate;
             }
         }
 
-        private List<MainWindow.Catalog> ProcessSpriteGroup(List<ImportSpriteInfo> spriteInfos, System.Drawing.Size spriteSize, string outputDirectory, int spriteType, HashSet<string> reservedSpriteSheetFiles)
+        private List<MainWindow.Catalog> ProcessSpriteGroup(List<ImportSpriteInfo> spriteInfos, System.Drawing.Size spriteSize, int spriteType, HashSet<string> reservedSpriteSheetFiles)
         {
             int spritesPerRow = SprSheetWidth / spriteSize.Width;
             int spritesPerColumn = SprSheetHeight / spriteSize.Height;
@@ -2921,26 +2951,22 @@ namespace Assets_Editor
             var catalogs = new List<MainWindow.Catalog>();
             System.Drawing.Bitmap currentSheet = null;
             System.Drawing.Graphics graphics = null;
-            int sheetNumber = 0;
             int currentSpriteIndex = 0; // Counter for sprites in the current sheet
 
             Action finalizeSheet = () =>
             {
                 if (currentSheet != null && graphics != null && currentSpriteIndex > 0) // Make sure the sheet has sprites
                 {
-                    string fileName = MainWindow._assetsPath;
-                    LZMA.ExportLzmaFile(currentSheet, ref fileName);
-                    fileName = ReserveUniqueSpriteSheetFileName(fileName, reservedSpriteSheetFiles);
-                    catalogs.Add(new MainWindow.Catalog
+                    var sheet = new MainWindow.Catalog
                     {
                         Type = "sprite",
-                        File = fileName,
                         SpriteType = spriteType,
                         FirstSpriteid = importSprCounter - currentSpriteIndex,
                         LastSpriteid = importSprCounter - 1,
                         Area = 0
-                    });
-                    sheetNumber++;
+                    };
+                    StageSpriteSheet(sheet, currentSheet, reservedSpriteSheetFiles);
+                    catalogs.Add(sheet);
                 }
 
                 if (currentSheet != null)
@@ -3028,8 +3054,7 @@ namespace Assets_Editor
                 }
             }
 
-            var outputDirectory = Path.GetDirectoryName(fileName);
-            List<MainWindow.Catalog> catalogList = CreateSpriteSheetsAndSaveAsPng(spriteStreams, outputDirectory);
+            List<MainWindow.Catalog> catalogList = CreateImportSpriteSheets(spriteStreams);
             int counter = 0;
             foreach (Appearance appearance in appearances.Outfit)
             {
@@ -3287,9 +3312,7 @@ namespace Assets_Editor
                 return;
             }
 
-            // Create sheets, write files and register new catalog entries & sprites
-            var outputDirectory = Path.GetDirectoryName(fileName) ?? Directory.GetCurrentDirectory();
-            var catalogList = CreateSpriteSheetsAndSaveAsPng(spriteStreams, outputDirectory);
+            var catalogList = CreateImportSpriteSheets(spriteStreams);
 
             // build quick lookup from (frameGroupIndex, frameStart) -> originalStreamIndex
             var remapLookup = new Dictionary<(int fgIndex, int frameStart), int>(appendedStreamIndices.Count);
@@ -3521,8 +3544,6 @@ namespace Assets_Editor
 
             bool hasErrors = false;
             pendingOBDImports.Clear();
-            bool isOBDImport = false;
-            string? obdOutputDirectory = null;
 
             // process each selected file independently, but keep importSprCounter across files
             foreach (var filePath in openFileDialog.FileNames)
@@ -3548,11 +3569,6 @@ namespace Assets_Editor
                     }
                     else if (ext == ".obd")
                     {
-                        if (obdOutputDirectory == null)
-                        {
-                            obdOutputDirectory = Path.GetDirectoryName(filePath) ?? Directory.GetCurrentDirectory();
-                        }
-                        isOBDImport = true;
                         InternalImportOBD(filePath, deferProcessing: true);
                         success = true;
                     }
@@ -3582,7 +3598,7 @@ namespace Assets_Editor
             }
 
             // Process all OBD sprite sheets after importing all files
-            if (isOBDImport && pendingOBDImports.Count > 0 && obdOutputDirectory != null)
+            if (pendingOBDImports.Count > 0)
             {
                 // Collect all sprite streams
                 var allSpriteStreams = new List<MemoryStream>();
@@ -3600,7 +3616,7 @@ namespace Assets_Editor
                 }
 
                 // Process all sprite sheets at once
-                var catalogList = CreateSpriteSheetsAndSaveAsPng(allSpriteStreams, obdOutputDirectory);
+                var catalogList = CreateImportSpriteSheets(allSpriteStreams);
 
                 // Register catalogs
                 foreach (var cat in catalogList)
@@ -4140,23 +4156,37 @@ namespace Assets_Editor
             {
                 MainWindow.Catalog catalog = catalogEntry.Key;
                 Dictionary<uint, byte> spriteAlphaValues = catalogEntry.Value;
-                reservedSpriteSheetFiles.Remove(catalog.File);
+                if (!MainWindow.catalog.Contains(catalog))
+                    continue;
 
-                string _sprPath = String.Format("{0}{1}", MainWindow._assetsPath, catalog.File);
-
-                System.Drawing.Bitmap bmpImage = LZMA.DecompressFileLZMA(_sprPath);
-
+                using var bmpImage = catalog.LoadSpriteSheet();
                 ChangeSpritesAlpha(bmpImage, spriteAlphaValues, catalog.SpriteType, catalog.FirstSpriteid);
-
-                string dirPath = MainWindow._assetsPath;
-                LZMA.ExportLzmaFile(bmpImage, ref dirPath);
-                dirPath = ReserveUniqueSpriteSheetFileName(dirPath, reservedSpriteSheetFiles);
-
-                catalog.File = dirPath;
-
-                bmpImage.Dispose();
+                reservedSpriteSheetFiles.Remove(catalog.File);
+                StageSpriteSheet(catalog, bmpImage, reservedSpriteSheetFiles);
             }
             MainWindow.Log("All sprite modifications have been processed.");
+        }
+
+        internal static void StageSpriteSheet(MainWindow.Catalog sheet, System.Drawing.Bitmap bitmap)
+        {
+            StageSpriteSheet(sheet, bitmap, CreateReservedSpriteSheetFileNames());
+        }
+
+        private static void StageSpriteSheet(MainWindow.Catalog sheet, System.Drawing.Bitmap bitmap, HashSet<string> reservedSpriteSheetFiles)
+        {
+            byte[] data = LZMA.EncodeSpriteSheet(bitmap, out string name);
+            if (!string.IsNullOrEmpty(sheet.File))
+            {
+                byte[] currentData = sheet.PendingSheetData ?? File.ReadAllBytes(Path.Combine(MainWindow._assetsPath, sheet.File));
+                if (data.AsSpan().SequenceEqual(currentData))
+                {
+                    reservedSpriteSheetFiles.Add(sheet.File);
+                    return;
+                }
+            }
+
+            sheet.File = ReserveUniqueSpriteSheetFileName(name, reservedSpriteSheetFiles);
+            sheet.PendingSheetData = data;
         }
 
         public MainWindow.Catalog GetSheetData(uint sprId)

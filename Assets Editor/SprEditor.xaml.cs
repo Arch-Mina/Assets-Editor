@@ -499,11 +499,8 @@ namespace Assets_Editor
                     SprLists[sprInfo.FirstSpriteid + counter] = stream;
                     counter++;
                 }
-                Bitmap targetImg = GetBitmapFromTiles(images);
-                string dirPath = _assetsPath;
-                LZMA.ExportLzmaFile(targetImg, ref dirPath);
-
-                sprInfo.File = dirPath;
+                using Bitmap targetImg = GetBitmapFromTiles(images);
+                DatEditor.StageSpriteSheet(sprInfo, targetImg);
                 if (CurrentSheet != null)
                     MainWindow.catalog.Remove(CurrentSheet);
 
@@ -525,7 +522,7 @@ namespace Assets_Editor
                         AllSprList.Add(new ShowList() { Id = (uint)i });
                     }
                 }
-                SprStatusBar.MessageQueue?.Enqueue($"New sheet saved.", null, null, null, false, true, TimeSpan.FromSeconds(3));
+                SprStatusBar.MessageQueue?.Enqueue($"Sheet ready to compile.", null, null, null, false, true, TimeSpan.FromSeconds(3));
                 CollectionViewSource.GetDefaultView(_editor.SprListView.ItemsSource).Refresh();
             }
             else
@@ -592,12 +589,12 @@ namespace Assets_Editor
                 if (A_SearchSprId.Value >= catalog.FirstSpriteid && A_SearchSprId.Value <= catalog.LastSpriteid)
                 {
                     string _sprPath = String.Format("{0}{1}", MainWindow._assetsPath, catalog.File);
-                    if (File.Exists(_sprPath))
+                    if (catalog.PendingSheetData != null || File.Exists(_sprPath))
                     {
                         ShowList foundEntry = SprEditor.CustomSheetsList.FirstOrDefault(showList => showList.Id == (uint)catalog.FirstSpriteid);
                         if (foundEntry == null)
                         {
-                            using System.Drawing.Bitmap SheetM = LZMA.DecompressFileLZMA(_sprPath);
+                            using System.Drawing.Bitmap SheetM = catalog.LoadSpriteSheet();
                             using Bitmap transparentBitmap = new Bitmap(SheetM.Width, SheetM.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
                             using (Graphics g = Graphics.FromImage(transparentBitmap))
                             {
@@ -623,12 +620,12 @@ namespace Assets_Editor
                 if (spriteId >= catalog.FirstSpriteid && spriteId <= catalog.LastSpriteid)
                 {
                     string _sprPath = String.Format("{0}{1}", MainWindow._assetsPath, catalog.File);
-                    if (File.Exists(_sprPath))
+                    if (catalog.PendingSheetData != null || File.Exists(_sprPath))
                     {
                         ShowList? foundEntry = CustomSheetsList.FirstOrDefault(showList => showList.Id == (uint)catalog.FirstSpriteid);
                         if (foundEntry == null)
                         {
-                            using System.Drawing.Bitmap SheetM = LZMA.DecompressFileLZMA(_sprPath);
+                            using System.Drawing.Bitmap SheetM = catalog.LoadSpriteSheet();
                             using Bitmap transparentBitmap = new(SheetM.Width, SheetM.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
                             using (Graphics g = Graphics.FromImage(transparentBitmap))
                             {
