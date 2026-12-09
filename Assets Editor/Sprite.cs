@@ -443,70 +443,81 @@ namespace Assets_Editor
         {
             await Task.Run(() =>
             {
-                int percentageComplete = 0;
-                int currentPercentage = 0;
-                int FullProgress = spriteStorage.SprLists.Count;
-                string tempFile = file + ".tmp";
-                using BinaryWriter writer = new(new FileStream(tempFile, FileMode.Create));
-                uint totalPics = (uint)spriteStorage.SprLists.Count - 1; ;
+                const long MaxSprLength = (long)uint.MaxValue + 1;
+                uint spriteCount = (uint)Math.Max(0, spriteStorage.SprLists.Count - 1);
+                if (!extended && spriteCount > ushort.MaxValue)
+                    throw new IOException($"The standard SPR format supports at most {ushort.MaxValue} sprites. This export has {spriteCount}.");
 
-                
-                writer.Write(signature);
+                long tablePosition = extended ? 8 : 6;
+                long dataPosition = tablePosition + spriteCount * 4L;
+                if (dataPosition > MaxSprLength)
+                    throw new IOException("The sprite address table exceeds the SPR format's 4 GiB limit.");
 
-                if (extended) {
-                    writer.Write(totalPics);
-                } else {
-                    writer.Write(Convert.ToUInt16(totalPics));
-                }
+                string outputPath = Path.GetFullPath(file);
+                string tempFile = Path.Combine(Path.GetDirectoryName(outputPath)!, Path.GetRandomFileName());
+                var stream = new FileStream(tempFile, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                try
+                {
+                    using (stream)
+                    using (var writer = new BinaryWriter(stream))
+                    {
+                        writer.Write(signature);
+                        if (extended)
+                            writer.Write(spriteCount);
+                        else
+                            writer.Write((ushort)spriteCount);
 
-                byte headSize = extended ? (byte)8 : (byte)6;
-                int addressPosition = headSize;
-                int address = (int)((totalPics * 4) + headSize);
-                byte[] bytes = null;
+                        int lastProgress = 0;
+                        for (uint id = 1; id <= spriteCount; id++)
+                        {
+                            using var bitmap = new Bitmap(spriteStorage.getSpriteStream(id));
+                            byte[] data = CompressBitmap(bitmap, transparency);
 
-                for (uint id = 1; id <= totalPics; id++) {
+                            stream.Seek(tablePosition, SeekOrigin.Begin);
+                            if (data.Length == 0)
+                            {
+                                writer.Write(0u);
+                            }
+                            else
+                            {
+                                const int SpriteHeaderSize = 3 + sizeof(ushort);
+                                if (dataPosition + SpriteHeaderSize + data.Length > MaxSprLength)
+                                    throw new IOException($"The export exceeds the SPR format's 4 GiB limit at sprite {id}.");
 
-                    writer.Seek(addressPosition, SeekOrigin.Begin);
+                                writer.Write((uint)dataPosition);
+                                stream.Seek(dataPosition, SeekOrigin.Begin);
+                                writer.Write((byte)0xFF);
+                                writer.Write((byte)0x00);
+                                writer.Write((byte)0xFF);
+                                writer.Write((ushort)data.Length);
+                                writer.Write(data);
+                                dataPosition = stream.Position;
+                            }
 
-                    bytes = CompressBitmap(new Bitmap(spriteStorage.getSpriteStream((uint)id)), transparency);
-
-                    if (bytes.Length > 0) {
-                        // write address
-                        writer.Write((uint)address);
-                        writer.Seek(address, SeekOrigin.Begin);
-
-                        // write colorkey
-                        writer.Write((byte)0xFF); // red
-                        writer.Write((byte)0x00); // blue
-                        writer.Write((byte)0xFF); // green
-
-                        // write sprite data size
-                        writer.Write((short)bytes.Length);
-
-                        if (bytes.Length > 0) {
-                            writer.Write(bytes);
+                            tablePosition += sizeof(uint);
+                            int percentage = (int)(id * 100L / spriteCount);
+                            if (percentage > lastProgress)
+                            {
+                                progress?.Report(percentage);
+                                lastProgress = percentage;
+                            }
                         }
-                    } else {
-                        writer.Write((uint)0);
-                        writer.Seek(address, SeekOrigin.Begin);
                     }
-                    address = (int)writer.BaseStream.Position;
-                    addressPosition += 4;
 
-                    percentageComplete = (int)(id * 100 / FullProgress);
-                    if (percentageComplete > currentPercentage) {
-                        progress?.Report(percentageComplete);
-                        currentPercentage = percentageComplete;
-                    }
+                    File.Move(tempFile, outputPath, overwrite: true);
                 }
-
-                writer.Close();
-                File.Move(tempFile, file, overwrite: true);
-                if (File.Exists(tempFile)) {
-                    try {
+                catch
+                {
+                    try
+                    {
                         File.Delete(tempFile);
-                    } catch {
                     }
+                    catch (Exception cleanupError) when (cleanupError is IOException or UnauthorizedAccessException)
+                    {
+                        // Preserve the original export error.
+                    }
+
+                    throw;
                 }
             });
         }
@@ -594,8 +605,8 @@ namespace Assets_Editor
             using (FileStream fileStream = new(SprPath, FileMode.Open, FileAccess.Read))
             {
                 using BinaryReader reader = new(fileStream);
-                reader.BaseStream.Seek((isExtended ? 8 : 6) + (id - 1) * 4, SeekOrigin.Begin);
-                uint index = reader.ReadUInt32() + 3;
+                reader.BaseStream.Seek((isExtended ? 8 : 6) + (id - 1) * 4L, SeekOrigin.Begin);
+                long index = reader.ReadUInt32() + 3L;
                 reader.BaseStream.Seek(index, SeekOrigin.Begin);
                 sprite.Size = reader.ReadUInt16();
                 sprite.CompressedPixels = reader.ReadBytes((ushort)sprite.Size);
