@@ -1417,49 +1417,65 @@ namespace Assets_Editor
 
         private async void CompileClient(object sender, RoutedEventArgs e)
         {
-            bool isDatEditable = false;
-            bool isSprEditable = false;
             string datfile = MainWindow._assetsPath + A_CompileName.Text + ".dat";
             string sprfile = MainWindow._assetsPath + A_CompileName.Text + ".spr";
             string otfile = MainWindow._assetsPath + A_CompileName.Text + ".otfi";
+            string stagedDat = null;
+            CompileBox.IsEnabled = false;
+            LoadProgress.Value = 0;
 
-            try {
-                using var fileStream = new FileStream(datfile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-                isDatEditable = true;
-            } catch (IOException) {
-                isDatEditable = false;
-            }
-
-            try {
-                using var fileStream = new FileStream(sprfile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-                isSprEditable = true;
-            } catch (IOException) {
-                isSprEditable = false;
-            }
-
-            if (isDatEditable && isSprEditable) {
-                LegacyAppearance.WriteLegacyDat(datfile, MainWindow.DatSignature, MainWindow.appearances, MainWindow.GetCurrentLoadedVersion());
-                var progress = new Progress<int>(percent => {
-                    LoadProgress.Value = percent;
-                });
-                CompileBox.IsEnabled = false;
-
-                await Sprite.CompileSpritesAsync(sprfile, MainWindow.MainSprStorage, (bool)C_Transparent.IsChecked, MainWindow.SprSignature, progress, MainWindow.GetCurrentPreset()?.Extended ?? true);
-            } else {
-                StatusBar.MessageQueue?.Enqueue($".dat or .spr file is being used by another process or is not accessible.", null, null, null, false, true, TimeSpan.FromSeconds(2));
-            }
-
-            // write otfi (optional)
-            try {
-                PresetSettings? preset = MainWindow.GetCurrentPreset();
-                if (preset != null) {
-                    Utils.WritePresetToOtfi(otfile, in preset, datfile, sprfile, C_Transparent.IsChecked ?? false);
+            try
+            {
+                if (File.Exists(datfile))
+                {
+                    using var fileStream = new FileStream(datfile, FileMode.Open, FileAccess.Write, FileShare.None);
                 }
-            } catch {
-                // ...
-            }
 
-            ComppileDialogHost.IsOpen = false;
+                stagedDat = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(datfile))!, Path.GetRandomFileName());
+                if (!LegacyAppearance.WriteLegacyDat(stagedDat, MainWindow.DatSignature, MainWindow.appearances, MainWindow.GetCurrentLoadedVersion()))
+                    return;
+
+                var progress = new Progress<int>(percent => LoadProgress.Value = percent);
+                bool transparency = C_Transparent.IsChecked == true;
+                var preset = MainWindow.GetCurrentPreset();
+                await Sprite.CompileSpritesAsync(sprfile, MainWindow.MainSprStorage, transparency, MainWindow.SprSignature, progress, preset?.Extended ?? true);
+                File.Move(stagedDat, datfile, overwrite: true);
+                stagedDat = null;
+
+                if (preset != null)
+                {
+                    try
+                    {
+                        Utils.WritePresetToOtfi(otfile, in preset, datfile, sprfile, transparency);
+                    }
+                    catch (Exception exception)
+                    {
+                        MainWindow.Log(exception.ToString(), "Warning");
+                    }
+                }
+
+                ComppileDialogHost.IsOpen = false;
+            }
+            catch (Exception exception)
+            {
+                ErrorManager.ShowError(exception.Message);
+                MainWindow.Log(exception.ToString(), "Error");
+            }
+            finally
+            {
+                CompileBox.IsEnabled = true;
+                if (stagedDat != null)
+                {
+                    try
+                    {
+                        File.Delete(stagedDat);
+                    }
+                    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                    {
+                        MainWindow.Log(exception.ToString(), "Warning");
+                    }
+                }
+            }
         }
         private void NumberValidationTextBox(object sender, TextCompositionEventArgs e)
         {
