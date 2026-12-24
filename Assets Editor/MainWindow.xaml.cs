@@ -664,16 +664,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (LegacyClient == false)
-        {
-            DatEditor datEditor = new(appearances);
-            datEditor.Show();
-        }
-        else
-        {
-            LegacyDatEditor legacyDatEditor = new(appearances, (VersionInfo)DatStructureDropdown.SelectedItem);
-            legacyDatEditor.Show();
-        }
+        var version = LegacyClient ? datStructure.GetVersionInfo(GetCurrentLoadedVersion()) : null;
+        var datEditor = new DatEditor(appearances, version);
+        datEditor.Show();
         Hide();
     }
     private void LoadAssets_Click(object sender, RoutedEventArgs e)

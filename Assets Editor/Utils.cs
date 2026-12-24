@@ -308,14 +308,16 @@ public static class Utils
         return ResizePreview(original, scale);
     }
 
-    public static BitmapSource CreateObjectThumbnail(MemoryStream stream)
+    public static BitmapSource CreateObjectThumbnail(MemoryStream stream) => CreateListThumbnail(stream);
+
+    internal static BitmapSource CreateListThumbnail(MemoryStream stream)
     {
         if (stream == null)
             return null;
 
         using var copy = new MemoryStream(stream.ToArray(), false);
         using Bitmap original = new(copy);
-        const int maxSize = 3 * Sprite.DefaultSize;
+        const int maxSize = 96;
         int longestSide = Math.Max(original.Width, original.Height);
         double scale = Math.Min(1.0, (double)maxSize / longestSide);
         return ResizePreview(original, scale);

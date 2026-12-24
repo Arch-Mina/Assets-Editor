@@ -23,8 +23,8 @@ namespace Assets_Editor
     /// </summary>
     public partial class ImportManager : Window
     {
-        private LegacyDatEditor _editor;
-        public ImportManager(LegacyDatEditor editor)
+        private DatEditor _editor;
+        public ImportManager(DatEditor editor)
         {
             InitializeComponent();
             _editor = editor;
@@ -483,46 +483,28 @@ namespace Assets_Editor
                 }
                 if (data != null)
                 {
+                    _editor.ReplaceObjectAppearance = null;
                     DragDrop.DoDragDrop(ObjListView, data, DragDropEffects.Link);
+                    if (_editor.ReplaceObjectAppearance == null)
+                        return;
 
-                    if (_editor.ReplaceObjectAppearance != null)
+                    if (ObjectMenu.SelectedIndex != _editor.ObjectMenu.SelectedIndex)
                     {
-                        Appearance CurrentObjectAppearance;
-                        if (ObjectMenu.SelectedIndex == _editor.ObjectMenu.SelectedIndex)
-                        {
-                            if (_editor.ReplaceObjectAppearance.AppearanceType == APPEARANCE_TYPE.AppearanceOutfit)
-                            {
-                                CurrentObjectAppearance = ImportAppearances.Outfit[ObjListView.SelectedIndex].Clone();
-                                updateObjectAppearanceSprite(CurrentObjectAppearance, MainSprStorage);
-                                CurrentObjectAppearance.Id = _editor.ReplaceObjectAppearance.Id;
-                                MainWindow.appearances.Outfit[(int)_editor.ReplaceObjectAppearance.Id - 1] = CurrentObjectAppearance.Clone();
-                            }
-                            else if (_editor.ReplaceObjectAppearance.AppearanceType == APPEARANCE_TYPE.AppearanceObject)
-                            {
-                                CurrentObjectAppearance = ImportAppearances.Object[ObjListView.SelectedIndex].Clone();
-                                updateObjectAppearanceSprite(CurrentObjectAppearance, MainSprStorage);
-                                CurrentObjectAppearance.Id = _editor.ReplaceObjectAppearance.Id;
-                                MainWindow.appearances.Object[(int)_editor.ReplaceObjectAppearance.Id - 100] = CurrentObjectAppearance.Clone();
-                            }
-                            else if (_editor.ReplaceObjectAppearance.AppearanceType == APPEARANCE_TYPE.AppearanceEffect)
-                            {
-                                CurrentObjectAppearance = ImportAppearances.Effect[ObjListView.SelectedIndex].Clone();
-                                updateObjectAppearanceSprite(CurrentObjectAppearance, MainSprStorage);
-                                CurrentObjectAppearance.Id = _editor.ReplaceObjectAppearance.Id;
-                                MainWindow.appearances.Effect[(int)_editor.ReplaceObjectAppearance.Id - 1] = CurrentObjectAppearance.Clone();
-                            }
-                            else if (_editor.ReplaceObjectAppearance.AppearanceType == APPEARANCE_TYPE.AppearanceMissile)
-                            {
-                                CurrentObjectAppearance = ImportAppearances.Missile[ObjListView.SelectedIndex].Clone();
-                                updateObjectAppearanceSprite(CurrentObjectAppearance, MainSprStorage);
-                                CurrentObjectAppearance.Id = _editor.ReplaceObjectAppearance.Id;
-                                MainWindow.appearances.Missile[(int)_editor.ReplaceObjectAppearance.Id - 1] = CurrentObjectAppearance.Clone();
-                            }
-                            ShowList item = (ShowList)_editor.ObjListView.SelectedItem;
-                            _editor.AnimateSelectedListItem(item);
-                        }else
-                            _editor.StatusBar.MessageQueue?.Enqueue($"You can only replace objects of the same type.", null, null, null, false, true, TimeSpan.FromSeconds(2));
+                        _editor.StatusBar.MessageQueue?.Enqueue("You can only replace objects of the same type.");
+                        return;
                     }
+
+                    var source = ObjectMenu.SelectedIndex switch
+                    {
+                        0 => ImportAppearances.Outfit,
+                        1 => ImportAppearances.Object,
+                        2 => ImportAppearances.Effect,
+                        3 => ImportAppearances.Missile,
+                        _ => throw new InvalidOperationException()
+                    };
+                    var replacement = source[ObjListView.SelectedIndex].Clone();
+                    updateObjectAppearanceSprite(replacement, MainSprStorage);
+                    _editor.ReplaceImportedAppearance(replacement);
                 }
             }
         }

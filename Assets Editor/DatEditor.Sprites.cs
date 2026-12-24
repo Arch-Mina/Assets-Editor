@@ -1,0 +1,347 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using Tibia.Protobuf.Appearances;
+using MaterialDesignThemes.Wpf;
+
+namespace Assets_Editor
+{
+    public partial class DatEditor
+    {
+        public static readonly List<System.Drawing.Size> SpriteSizes = [
+            // standard sprite sizes across entire program
+            new(32, 32), // 0
+            new(32, 64), // 1
+            new(64, 32), // 2
+            new(64, 64), // 3
+
+            // warning: requires client editing
+            // 384 can be divided to 12 tiles that are 32x32
+            // 12 can be divided by 1, 2, 3, 4, 6, and 12
+            // that's 6 combinations in each dimension
+            // 6 x 6 = 36 possible combinations
+            // as indexing is starting from zero, 35 will be the highest spritesheet type
+
+            // 32 x n
+            new(32, 96), // 4
+            new(32, 128), // 5
+            new(32, 192), // 6
+            new(32, 384), // 7
+
+            // 64 x n
+            new(64, 96), // 8
+            new(64, 128), // 9
+            new(64, 192), // 10
+            new(64, 384), // 11
+
+            // 96 x n
+            new(96, 32), // 12
+            new(96, 64), // 13
+            new(96, 96), // 14
+            new(96, 128), // 15
+            new(96, 192), // 16
+            new(96, 384), // 17
+
+            // 128 x n
+            new(128, 32), // 18
+            new(128, 64), // 19
+            new(128, 96), // 20
+            new(128, 128), // 21
+            new(128, 192), // 22
+            new(128, 384), // 23
+
+            // 192 x n
+            new(192, 32), // 24
+            new(192, 64), // 25
+            new(192, 96), // 26
+            new(192, 128), // 27
+            new(192, 192), // 28
+            new(192, 384), // 29
+
+            // 384 x n
+            new(384, 32), // 30
+            new(384, 64), // 31
+            new(384, 96), // 32
+            new(384, 128), // 33
+            new(384, 192), // 34
+            new(384, 384), // 35
+        ];
+
+        public const int SprSheetWidth = 384;
+        public const int SprSheetHeight = 384;
+
+        public readonly struct SpriteLayout
+        {
+            public int SpriteSizeX { get; }
+            public int SpriteSizeY { get; }
+            public int Cols { get; }
+            public int Rows { get; }
+
+            public SpriteLayout(int spriteSizeX, int spriteSizeY, int cols, int rows)
+            {
+                SpriteSizeX = spriteSizeX;
+                SpriteSizeY = spriteSizeY;
+                Cols = cols;
+                Rows = rows;
+            }
+        }
+
+        public static SpriteLayout GetSpriteLayout(int spriteType)
+        {
+            if ((uint)spriteType >= (uint)SpriteSizes.Count)
+                spriteType = 0; // fallback to 32x32
+
+            var singleSpriteSize = SpriteSizes[spriteType];
+            int spriteSizeX = singleSpriteSize.Width;
+            int spriteSizeY = singleSpriteSize.Height;
+            int cols = SprSheetWidth / spriteSizeX;
+            int rows = SprSheetHeight / spriteSizeY;
+            return new(spriteSizeX, spriteSizeY, cols, rows);
+        }
+
+        public static int GetSpriteIndex(FrameGroup frameGroup, int layers, int patternX, int patternY, int patternZ, int frames)
+        {
+            var spriteInfo = frameGroup.SpriteInfo;
+            int index = 0;
+
+            if (spriteInfo.Animation?.SpritePhase.Count > 0)
+                index = frames % spriteInfo.Animation.SpritePhase.Count;
+            index = index * (int)spriteInfo.PatternDepth + patternZ;
+            index = index * (int)spriteInfo.PatternHeight + patternY;
+            index = index * (int)spriteInfo.PatternWidth + patternX;
+            index = index * (int)spriteInfo.Layers + layers;
+            return index;
+        }
+
+        private int CurrentSprDir = 2;
+        private bool isUpdatingFrame;
+        public ObservableCollection<Box> BoundingBoxList = [];
+
+        private SpriteInfo CurrentSpriteInfo => CurrentObjectAppearance.FrameGroup[(int)SprGroupSlider.Value].SpriteInfo;
+
+        private void ChangeGroupType(int group)
+        {
+            StopAnimationPreview();
+            isObjectLoaded = false;
+            var info = CurrentObjectAppearance.FrameGroup[group].SpriteInfo;
+            A_SprGroups.Value = CurrentObjectAppearance.FrameGroup.Count;
+            if (IsLegacy)
+            {
+                A_SprWidth.Value = (int)info.PatternWidth;
+                A_SprHeight.Value = (int)info.PatternHeight;
+                A_SprSize.Value = (int)info.PatternSize;
+                A_SprLayers.Value = (int)info.PatternLayers;
+                A_SprPaternX.Value = (int)info.PatternX;
+                A_SprPaternY.Value = (int)info.PatternY;
+                A_SprPaternZ.Value = (int)info.PatternZ;
+                A_SprAnimation.Value = (int)info.PatternFrames;
+            }
+            else
+            {
+                A_SprLayers.Value = (int)info.Layers;
+                A_SprPaternX.Value = (int)info.PatternWidth;
+                A_SprPaternY.Value = (int)info.PatternHeight;
+                A_SprPaternZ.Value = (int)info.PatternDepth;
+                A_SprAnimation.Value = Math.Max(1, info.Animation?.SpritePhase.Count ?? 0);
+                A_SprOpaque.IsChecked = info.IsOpaque;
+                A_SprBounding.Value = (int)info.BoundingSquare;
+                BoundingBoxList.Clear();
+                foreach (var box in info.BoundingBoxPerDirection)
+                    BoundingBoxList.Add(box.Clone());
+                BoxPerDirection.ItemsSource = BoundingBoxList;
+            }
+
+            CurrentSprDir = 2;
+            ButtonProgressAssist.SetIsIndicatorVisible(SprUpArrow, false);
+            ButtonProgressAssist.SetIsIndicatorVisible(SprRightArrow, false);
+            ButtonProgressAssist.SetIsIndicatorVisible(SprDownArrow, true);
+            ButtonProgressAssist.SetIsIndicatorVisible(SprLeftArrow, false);
+            SprGroupType.Content = group == 0 ? "Idle" : "Walking";
+            UpdateSpriteControls(info);
+            isObjectLoaded = true;
+            ForceSliderChange();
+        }
+
+        private void UpdateSpriteControls(SpriteInfo info)
+        {
+            SprBlendLayer.IsEnabled = A_SprLayers.Value > 1;
+            SprMount.IsEnabled = A_SprPaternZ.Value > 1;
+            SprMount.Visibility = IsLegacy && !loadedVersion.UsePatternZ ? Visibility.Collapsed : Visibility.Visible;
+            SprAddonSlider.IsEnabled = A_SprPaternY.Value > 1;
+            SprBlendLayers.IsEnabled = A_SprLayers.Value > 1;
+            SprFramesSlider.Maximum = Math.Max(0, A_SprAnimation.Value.GetValueOrDefault() - 1);
+            var animation = info.Animation;
+            var animated = animation?.SpritePhase.Count > 1;
+            AnimationTab.IsEnabled = SpriteFrameAnimationTab.IsEnabled = animated;
+            SprDefaultPhase.Value = (int)(animation?.DefaultStartPhase ?? 0);
+            SprLoopCount.Value = (int)(animation?.LoopCount ?? 0);
+            SprSynchronized.IsChecked = IsLegacy
+                ? animation?.AnimationMode == ANIMATION_ANIMATION_MODE.AnimationSynchronized
+                : animation?.Synchronized == true;
+            SprRandomPhase.IsChecked = animation?.RandomStartPhase == true;
+            SprLoopType.SelectedIndex = animation?.HasLoopType == true ? animation.LoopType switch
+            {
+                ANIMATION_LOOP_TYPE.Pingpong => 0,
+                ANIMATION_LOOP_TYPE.Infinite => 1,
+                ANIMATION_LOOP_TYPE.Counted => 2,
+                _ => -1
+            } : -1;
+        }
+
+        private void A_Texture_ValueChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
+        {
+            if (!isObjectLoaded || e.NewValue is not int value)
+                return;
+
+            if (sender == A_SprGroups)
+            {
+                var groups = CurrentObjectAppearance.FrameGroup;
+                if (value == 1 && groups.Count == 2)
+                {
+                    groups.RemoveAt(1);
+                    if (IsLegacy)
+                        groups[0].FixedFrameGroup = FIXED_FRAME_GROUP.OutfitMoving;
+                }
+                else if (value == 2 && groups.Count == 1)
+                {
+                    groups[0].FixedFrameGroup = FIXED_FRAME_GROUP.OutfitIdle;
+                    var moving = groups[0].Clone();
+                    moving.FixedFrameGroup = FIXED_FRAME_GROUP.OutfitMoving;
+                    groups.Add(moving);
+                }
+                SprGroupSlider.Value = 0;
+                ChangeGroupType(0);
+                return;
+            }
+
+            var info = CurrentSpriteInfo;
+            if (sender == A_SprBounding)
+            {
+                if (value == 0)
+                    info.ClearBoundingSquare();
+                else
+                    info.BoundingSquare = (uint)value;
+                return;
+            }
+            if (sender == A_SprSize)
+            {
+                info.PatternSize = (uint)value;
+                return;
+            }
+
+            if (A_SprLayers.Value == null || A_SprPaternX.Value == null || A_SprPaternY.Value == null ||
+                A_SprPaternZ.Value == null || A_SprAnimation.Value == null ||
+                IsLegacy && (A_SprWidth.Value == null || A_SprHeight.Value == null))
+                return;
+
+            isObjectLoaded = false;
+            if (IsLegacy)
+            {
+                info.PatternWidth = (uint)A_SprWidth.Value;
+                info.PatternHeight = (uint)A_SprHeight.Value;
+                info.PatternLayers = (uint)A_SprLayers.Value;
+                info.PatternX = (uint)A_SprPaternX.Value;
+                info.PatternY = (uint)A_SprPaternY.Value;
+                info.PatternZ = (uint)A_SprPaternZ.Value;
+                info.PatternFrames = (uint)A_SprAnimation.Value;
+            }
+            else
+            {
+                info.Layers = (uint)A_SprLayers.Value;
+                info.PatternWidth = (uint)A_SprPaternX.Value;
+                info.PatternHeight = (uint)A_SprPaternY.Value;
+                info.PatternDepth = (uint)A_SprPaternZ.Value;
+            }
+
+            int frames = (int)A_SprAnimation.Value;
+            if (sender == A_SprAnimation)
+            {
+                StopAnimationPreview();
+                if (frames == 1)
+                    info.Animation = null;
+                else
+                {
+                    info.Animation ??= new SpriteAnimation
+                    {
+                        AnimationMode = ANIMATION_ANIMATION_MODE.AnimationAsynchronized,
+                        DefaultStartPhase = 0,
+                        LoopType = ANIMATION_LOOP_TYPE.Infinite
+                    };
+                    var phases = info.Animation.SpritePhase;
+                    while (phases.Count < frames)
+                        phases.Add(new SpritePhase { DurationMin = 100, DurationMax = 100 });
+                    while (phases.Count > frames)
+                        phases.RemoveAt(phases.Count - 1);
+                }
+            }
+
+            int count = (int)(A_SprLayers.Value * A_SprPaternX.Value * A_SprPaternY.Value * A_SprPaternZ.Value * frames);
+            if (IsLegacy)
+                count *= (int)(info.PatternWidth * info.PatternHeight);
+
+            while (info.SpriteId.Count > count)
+                info.SpriteId.RemoveAt(info.SpriteId.Count - 1);
+            while (info.SpriteId.Count < count)
+                info.SpriteId.Add(0);
+
+            UpdateSpriteControls(info);
+            isObjectLoaded = true;
+            ForceSliderChange();
+        }
+
+        private void SprGroupSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (isObjectLoaded && !isUpdatingFrame && CurrentObjectAppearance != null &&
+                SprGroupSlider.Value < CurrentObjectAppearance.FrameGroup.Count)
+                ChangeGroupType((int)SprGroupSlider.Value);
+        }
+
+        private void ChangeDirection(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            Button _dir = (Button)sender;
+
+            CurrentSprDir = int.Parse(_dir.Uid);
+            InternalUpdateThingPreview();
+            ButtonProgressAssist.SetIsIndicatorVisible(SprUpArrow, false);
+            ButtonProgressAssist.SetIsIndicatorVisible(SprRightArrow, false);
+            ButtonProgressAssist.SetIsIndicatorVisible(SprDownArrow, false);
+            ButtonProgressAssist.SetIsIndicatorVisible(SprLeftArrow, false);
+            ButtonProgressAssist.SetIsIndicatorVisible(_dir, true);
+        }
+
+        private void BoxPerDirection_RowEditEnding(object sender, DataGridRowEditEndingEventArgs e)
+        {
+            if (BoundingBoxList.Count > 4)
+                BoundingBoxList.RemoveAt(BoundingBoxList.Count - 1);
+
+            if (BoundingBoxList.Count > 0)
+            {
+                var spriteInfo = CurrentObjectAppearance.FrameGroup[(int)SprGroupSlider.Value].SpriteInfo;
+                spriteInfo.BoundingBoxPerDirection.Clear();
+                foreach (var box in BoundingBoxList)
+                    spriteInfo.BoundingBoxPerDirection.Add(new Box() { X = box.X, Y = box.Y, Width = box.Width, Height = box.Height });
+            }
+        }
+
+        private void SprOpaque_Click(object sender, RoutedEventArgs e) {
+            if (isObjectLoaded)
+                CurrentSpriteInfo.IsOpaque = A_SprOpaque.IsChecked == true;
+        }
+
+        private void BoxPerDirection_Delete(object sender, RoutedEventArgs e)
+        {
+            if (BoxPerDirection.SelectedItem is Box box)
+            {
+                BoundingBoxList.Remove(box);
+                var spriteInfo = CurrentObjectAppearance.FrameGroup[(int)SprGroupSlider.Value].SpriteInfo;
+                spriteInfo.BoundingBoxPerDirection.Clear();
+                foreach (var boxItem in BoundingBoxList)
+                    spriteInfo.BoundingBoxPerDirection.Add(boxItem);
+            }
+        }
+    }
+}
