@@ -232,14 +232,34 @@ ToolTip="Remove preset">
                                     <TextBox x:Name="SprSignatureInput" MaxLength="10" Text="00000000" Grid.Column="1" Margin="6,0,0,0"
                                              materialDesign:HintAssist.Hint="SPR signature (hex)" Style="{StaticResource MaterialDesignOutlinedTextBox}"/>
                                 </Grid>
-                                <ComboBox x:Name="Structure" Margin="0,16,0,0" materialDesign:HintAssist.Hint="DAT structure"
-                                          Style="{StaticResource MaterialDesignOutlinedComboBox}"/>
-                                <UniformGrid Columns="2" Margin="0,14,0,0">
-                                    <CheckBox x:Name="Extended" Content="Extended" Margin="0,4"/>
-                                    <CheckBox x:Name="Transparency" Content="Transparency" Margin="0,4"/>
-                                    <CheckBox x:Name="FrameGroups" Content="Frame groups" Margin="0,4"/>
-                                    <CheckBox x:Name="FrameDurations" Content="Frame durations" Margin="0,4"/>
-                                </UniformGrid>
+                                <Grid Margin="0,16,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="Structure"
+                                              materialDesign:HintAssist.Hint="DAT structure"
+                                              Style="{StaticResource MaterialDesignOutlinedComboBox}"
+                                              SelectionChanged="Structure_SelectionChanged"/>
+                                    <StackPanel Grid.Column="1" Orientation="Vertical" Margin="24,0,0,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ToggleButton x:Name="Extended" Margin="5,0,5,0"/>
+                                            <Label Content="Extended"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <ToggleButton x:Name="Transparency" Margin="5,0,5,0"/>
+                                            <Label Content="Transparency"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <ToggleButton x:Name="FrameDurations" Margin="5,0,5,0"/>
+                                            <Label Content="Improved Animations"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <ToggleButton x:Name="FrameGroups" Margin="5,0,5,0"/>
+                                            <Label Content="Frame Groups"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
                             </StackPanel>
                             <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Foreground="IndianRed" Margin="0,12,0,0"/>
                         </StackPanel>

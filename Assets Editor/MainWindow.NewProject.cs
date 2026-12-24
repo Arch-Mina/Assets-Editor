@@ -11,6 +11,22 @@ namespace Assets_Editor
     {
         private bool creating;
 
+        private void Structure_SelectionChanged(object sender, RoutedEventArgs e)
+        {
+            if (Structure.SelectedItem is not VersionInfo version)
+                return;
+
+            bool extendedAlwaysEnabled = version.Structure >= 5;
+            bool enhancedFeaturesAlwaysEnabled = version.Structure >= 6;
+            Extended.IsChecked = extendedAlwaysEnabled || Extended.IsChecked == true;
+            FrameDurations.IsChecked = enhancedFeaturesAlwaysEnabled || FrameDurations.IsChecked == true;
+            FrameGroups.IsChecked = enhancedFeaturesAlwaysEnabled || FrameGroups.IsChecked == true;
+
+            Extended.IsEnabled = !extendedAlwaysEnabled;
+            FrameDurations.IsEnabled = !enhancedFeaturesAlwaysEnabled;
+            FrameGroups.IsEnabled = !enhancedFeaturesAlwaysEnabled;
+        }
+
         private void Browse_Click(object sender, RoutedEventArgs e)
         {
             var dialog = new OpenFolderDialog { Title = "Select an empty project folder" };
