@@ -1,4 +1,6 @@
-﻿using System;
+#nullable enable
+
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Drawing;
@@ -137,18 +139,18 @@ public static class Utils
 
         return DrawingColor.FromArgb((int)(red * 255), (int)(green * 255), (int)(blue * 255));
     }
-    public static childItem FindVisualChild<childItem>(DependencyObject obj) where childItem : DependencyObject
+    public static childItem? FindVisualChild<childItem>(DependencyObject obj) where childItem : DependencyObject
     {
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(obj); i++)
         {
-            DependencyObject child = VisualTreeHelper.GetChild(obj, i);
-            if (child != null && child is childItem)
+            DependencyObject? child = VisualTreeHelper.GetChild(obj, i);
+            if (child is childItem item)
             {
-                return (childItem)child;
+                return item;
             }
-            else
+            else if (child != null)
             {
-                childItem childOfChild = FindVisualChild<childItem>(child);
+                childItem? childOfChild = FindVisualChild<childItem>(child);
                 if (childOfChild != null)
                     return childOfChild;
             }
@@ -156,7 +158,7 @@ public static class Utils
         return null;
     }
 
-    public static BitmapImage BitmapToBitmapImage(MemoryStream stream)
+    public static BitmapImage? BitmapToBitmapImage(MemoryStream? stream)
     {
         if (stream == null)
         {
@@ -197,18 +199,17 @@ public static class Utils
         IEnumerable children = LogicalTreeHelper.GetChildren(parent);
         foreach (object child in children)
         {
-            if (child is DependencyObject)
+            if (child is DependencyObject depChild)
             {
-                DependencyObject depChild = child as DependencyObject;
-                if (child is T)
+                if (child is T typedChild)
                 {
-                    logicalCollection.Add(child as T);
+                    logicalCollection.Add(typedChild);
                 }
                 GetLogicalChildCollection(depChild, logicalCollection);
             }
         }
     }
-    public static BitmapSource BitmapFromControl(Visual target, double dpiX, double dpiY, int width, int height)
+    public static BitmapSource? BitmapFromControl(Visual? target, double dpiX, double dpiY, int width, int height)
     {
         if (target == null)
         {
@@ -291,14 +292,14 @@ public static class Utils
         return 1.0;
     }
 
-    public static BitmapSource ResizeForUI(MemoryStream stream) {
+    public static BitmapSource? ResizeForUI(MemoryStream? stream) {
         if (stream == null)
             return null;
 
         return CreateSpriteThumbnail(stream, GetDpiScale());
     }
 
-    internal static BitmapSource CreateSpriteThumbnail(MemoryStream stream, double scale)
+    internal static BitmapSource? CreateSpriteThumbnail(MemoryStream? stream, double scale)
     {
         if (stream == null)
             return null;
@@ -308,9 +309,9 @@ public static class Utils
         return ResizePreview(original, scale);
     }
 
-    public static BitmapSource CreateObjectThumbnail(MemoryStream stream) => CreateListThumbnail(stream);
+    public static BitmapSource? CreateObjectThumbnail(MemoryStream? stream) => CreateListThumbnail(stream);
 
-    internal static BitmapSource CreateListThumbnail(MemoryStream stream)
+    internal static BitmapSource? CreateListThumbnail(MemoryStream? stream)
     {
         if (stream == null)
             return null;
@@ -418,7 +419,7 @@ public static class Utils
         b = (b * colorPart.B) / 255;
     }
 
-    public static T FindAncestorOrSelf<T>(DependencyObject obj) where T : DependencyObject
+    public static T? FindAncestorOrSelf<T>(DependencyObject obj) where T : DependencyObject
     {
         while (obj != null)
         {

@@ -189,7 +189,7 @@ public partial class MainWindow : Window
     public static bool LegacyClient = false;
     public static uint DatSignature { get; set; }
     public static uint SprSignature { get; set; }
-    private static bool Loaded = false;
+    private static bool HasLoadedConfiguration = false;
 
     private static readonly PresetSettings defaultPreset = new() {
         Name = "Default",
@@ -592,7 +592,7 @@ public partial class MainWindow : Window
 
         if (LegacyClient == false) {
             LoadSprSheet();
-            Loaded = true;
+            HasLoadedConfiguration = true;
         } else {
             SetLoadingStatus(AssetsLoadingStatus.ASSETS_LOADING_WIP, "Loading dat file ...");
 
@@ -657,7 +657,7 @@ public partial class MainWindow : Window
                 ServerOTB.Read(otbPath);
             }
             
-            Loaded = true;
+            HasLoadedConfiguration = true;
         }
     }
     private void Worker_ProgressChanged(object sender, ProgressChangedEventArgs e)
@@ -673,7 +673,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!Loaded) {
+        if (!HasLoadedConfiguration) {
             LoadAssets.IsEnabled = true;
             return;
         }
@@ -685,7 +685,7 @@ public partial class MainWindow : Window
     }
     internal void ReturnToStart()
     {
-        Loaded = false;
+        HasLoadedConfiguration = false;
         appearances = null;
         catalog = [];
         AllSprList = [];
@@ -702,7 +702,7 @@ public partial class MainWindow : Window
 
     private void LoadAssets_Click(object sender, RoutedEventArgs e)
     {
-        Loaded = false;
+        HasLoadedConfiguration = false;
         AllSprList = [];
         worker.RunWorkerAsync();
     }
