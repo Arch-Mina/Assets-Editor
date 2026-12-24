@@ -69,7 +69,7 @@
                                     </Style>
                                 </GridView.ColumnHeaderContainerStyle>
                                 <GridViewColumn Header="Id" DisplayMemberBinding="{Binding Id}" Width="60"/>
-                                <GridViewColumn Header="Sprite" Width="90">
+                                <GridViewColumn Header="Sprite" Width="112">
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
                                             <Image Source="{Binding Image}" Stretch="None" RenderOptions.BitmapScalingMode="NearestNeighbor"/>

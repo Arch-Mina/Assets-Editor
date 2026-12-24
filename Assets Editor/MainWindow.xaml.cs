@@ -772,8 +772,14 @@ public partial class MainWindow : Window
 
         if (CatalogInfo != null)
         {
-            using Bitmap SheetM = CatalogInfo.LoadSpriteSheet();
-            GenerateTileSetImageList(SheetM, CatalogInfo);
+            lock (CatalogInfo)
+            {
+                if (SprLists[spriteId] == null)
+                {
+                    using Bitmap SheetM = CatalogInfo.LoadSpriteSheet();
+                    GenerateTileSetImageList(SheetM, CatalogInfo);
+                }
+            }
         }
 
         if (SprLists[spriteId] == null)

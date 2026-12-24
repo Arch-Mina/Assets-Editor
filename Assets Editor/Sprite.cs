@@ -592,7 +592,19 @@ namespace Assets_Editor
             }
         }
 
+        private readonly object spriteLoadLock = new();
+
         public MemoryStream getSpriteStream(uint id)
+        {
+            var cached = SprLists[(int)id];
+            if (cached != null && cached.Length > 0)
+                return cached;
+
+            lock (spriteLoadLock)
+                return LoadSpriteStream(id);
+        }
+
+        private MemoryStream LoadSpriteStream(uint id)
         {
             if (SprLists[(int)id] != null && SprLists[(int)id].Length > 0)
             {
@@ -606,10 +618,18 @@ namespace Assets_Editor
             {
                 using BinaryReader reader = new(fileStream);
                 reader.BaseStream.Seek((isExtended ? 8 : 6) + (id - 1) * 4L, SeekOrigin.Begin);
-                long index = reader.ReadUInt32() + 3L;
-                reader.BaseStream.Seek(index, SeekOrigin.Begin);
-                sprite.Size = reader.ReadUInt16();
-                sprite.CompressedPixels = reader.ReadBytes((ushort)sprite.Size);
+                uint address = reader.ReadUInt32();
+                if (address == 0)
+                {
+                    sprite.Size = 0;
+                    sprite.CompressedPixels = [];
+                }
+                else
+                {
+                    reader.BaseStream.Seek(address + 3L, SeekOrigin.Begin);
+                    sprite.Size = reader.ReadUInt16();
+                    sprite.CompressedPixels = reader.ReadBytes((ushort)sprite.Size);
+                }
             }
 
             using (Bitmap bmp = sprite.GetBitmap())
