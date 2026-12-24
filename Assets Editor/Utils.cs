@@ -317,7 +317,7 @@ public static class Utils
 
         using var copy = new MemoryStream(stream.ToArray(), false);
         using Bitmap original = new(copy);
-        const int maxSize = 96;
+        const int maxSize = 3 * Sprite.DefaultSize;
         int longestSide = Math.Max(original.Width, original.Height);
         double scale = Math.Min(1.0, (double)maxSize / longestSide);
         return ResizePreview(original, scale);
