@@ -33,6 +33,8 @@ namespace Assets_Editor
         public AppearanceFlags CurrentFlags = null;
         private int CurrentSprDir = 2;
         private bool isPageLoaded = false;
+        private readonly ObjectThumbnails thumbnails = new();
+        private readonly ObjectThumbnails spriteThumbnails = new();
         private bool isObjectLoaded = false;
         private bool isUpdatingFrame = false;
         private readonly System.Windows.Threading.DispatcherTimer animationPreviewTimer = new();
@@ -42,6 +44,8 @@ namespace Assets_Editor
 
         protected override void OnClosed(EventArgs e)
         {
+            thumbnails.Clear();
+            spriteThumbnails.Clear();
             StopAnimationPreview();
             base.OnClosed(e);
             Application.Current.Shutdown();
@@ -49,6 +53,8 @@ namespace Assets_Editor
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
             isPageLoaded = true;
+            RefreshSpriteThumbnails();
+            thumbnails.Refresh(ObjListView, AnimateSelectedListItem);
         }
 
         public LegacyDatEditor()
@@ -230,39 +236,46 @@ namespace Assets_Editor
 
         public void UpdateShowList(int selection)
         {
-            if (ObjListView != null)
-            {
-                ObjListViewSelectedIndex.Minimum = 1;
-                if (selection == 0)
-                    ObjListView.ItemsSource = ThingsOutfit;
-                else if (selection == 1)
-                {
-                    ObjListView.ItemsSource = ThingsItem;
-                    ObjListViewSelectedIndex.Minimum = 100;
-                }
-                else if (selection == 2)
-                    ObjListView.ItemsSource = ThingsEffect;
-                else if (selection == 3)
-                    ObjListView.ItemsSource = ThingsMissile;
+            if (ObjListView == null)
+                return;
 
-                ObjListView.SelectedIndex = 0;
-            }
+            thumbnails.Clear();
+            ObjListView.ItemsSource = selection switch
+            {
+                1 => ThingsItem,
+                2 => ThingsEffect,
+                3 => ThingsMissile,
+                _ => ThingsOutfit
+            };
+            ObjListViewSelectedIndex.Minimum = selection == 1 ? 100 : 1;
+            ObjListView.SelectedIndex = ObjListView.Items.Count > 0 ? 0 : -1;
+            thumbnails.Refresh(ObjListView, AnimateSelectedListItem);
         }
         private void SprListView_ScrollChanged(object sender, ScrollChangedEventArgs e)
         {
-            VirtualizingStackPanel panel = Utils.FindVisualChild<VirtualizingStackPanel>(SprListView);
-            if (SprListView.Items.Count > 0 && panel != null)
-            {
-                int offset = (int)panel.VerticalOffset;
-                for (int i = 0; i < SprListView.Items.Count; i++)
-                {
-                    if (i >= offset && i < Math.Min(offset + 20, SprListView.Items.Count) && MainWindow.SprLists.ContainsKey(i))
-                        MainWindow.AllSprList[i].Image = Utils.ResizeForUI(MainWindow.MainSprStorage.getSpriteStream((uint)i));
-                    else
-                        MainWindow.AllSprList[i].Image = null;
-                }
-            }
+            RefreshSpriteThumbnails();
         }
+
+        private void RefreshSpriteThumbnails()
+        {
+            if (!isPageLoaded)
+                return;
+
+            double scale = Utils.GetDpiScale();
+            spriteThumbnails.Refresh(SprListView, item =>
+            {
+                uint id = item.Id;
+                if (!MainWindow.SprLists.ContainsKey((int)id))
+                    return;
+
+                spriteThumbnails.Load(item, 1, _ =>
+                {
+                    var stream = MainWindow.MainSprStorage.getSpriteStream(id);
+                    return Utils.CreateSpriteThumbnail(stream, scale);
+                });
+            });
+        }
+
         private void SprListView_DragSpr(object sender, MouseEventArgs e)
         {
             if (e.LeftButton == MouseButtonState.Pressed)
@@ -300,41 +313,7 @@ namespace Assets_Editor
         }
         private void ObjListView_ScrollChanged(object sender, System.Windows.Controls.ScrollChangedEventArgs e)
         {
-            VirtualizingStackPanel panel = Utils.FindVisualChild<VirtualizingStackPanel>(ObjListView);
-            if (ObjListView.Items.Count > 0 && panel != null)
-            {
-                int offset = (int)panel.VerticalOffset;
-                for (int i = 0; i < ObjListView.Items.Count; i++)
-                {
-                    Appearance appearance = null;
-                    ShowList item = (ShowList)ObjListView.Items[i];
-                    if (i >= offset && i < Math.Min(offset + 20, ObjListView.Items.Count))
-                    {
-                        if (ObjectMenu.SelectedIndex == 0)
-                            appearance = MainWindow.appearances.Outfit[i];
-                        else if (ObjectMenu.SelectedIndex == 1)
-                            appearance = MainWindow.appearances.Object[i];
-                        else if (ObjectMenu.SelectedIndex == 2)
-                            appearance = MainWindow.appearances.Effect[i];
-                        else if (ObjectMenu.SelectedIndex == 3)
-                            appearance = MainWindow.appearances.Missile[i];
-
-                        AnimateSelectedListItem(item);
-                    }
-                    else
-                    {
-                        item.StopAnimation();
-                        if (ObjectMenu.SelectedIndex == 0)
-                            ThingsOutfit[i].Image = null;
-                        else if (ObjectMenu.SelectedIndex == 1)
-                            ThingsItem[i].Image = null;
-                        else if (ObjectMenu.SelectedIndex == 2)
-                            ThingsEffect[i].Image = null;
-                        else if (ObjectMenu.SelectedIndex == 3)
-                            ThingsMissile[i].Image = null;
-                    }
-                }
-            }
+            thumbnails.Refresh(ObjListView, AnimateSelectedListItem);
         }
 
         private void ObjListViewSelectedIndex_ValueChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
@@ -348,6 +327,8 @@ namespace Assets_Editor
                         ObjListView.SelectedItem = item;
                         ScrollViewer scrollViewer = Utils.FindVisualChild<ScrollViewer>(ObjListView);
                         VirtualizingStackPanel panel = Utils.FindVisualChild<VirtualizingStackPanel>(ObjListView);
+                        if (panel == null || scrollViewer == null)
+                            return;
                         int offset = (int)panel.VerticalOffset;
                         int maxOffset = (int)panel.ViewportHeight;
                         if (ObjListView.SelectedIndex > offset + maxOffset || ObjListView.SelectedIndex < offset)
@@ -365,15 +346,12 @@ namespace Assets_Editor
             ShowList showList = (ShowList)ObjListView.SelectedItem;
             if (showList != null)
             {
+                var appearance = FindAppearance(showList.Id);
+                if (appearance == null)
+                    return;
+
                 ObjListViewSelectedIndex.Value = (int)showList.Id;
-                if (ObjectMenu.SelectedIndex == 0)
-                    LoadSelectedObjectAppearances(MainWindow.appearances.Outfit[ObjListView.SelectedIndex]);
-                else if (ObjectMenu.SelectedIndex == 1)
-                    LoadSelectedObjectAppearances(MainWindow.appearances.Object[ObjListView.SelectedIndex]);
-                else if (ObjectMenu.SelectedIndex == 2)
-                    LoadSelectedObjectAppearances(MainWindow.appearances.Effect[ObjListView.SelectedIndex]);
-                else if (ObjectMenu.SelectedIndex == 3)
-                    LoadSelectedObjectAppearances(MainWindow.appearances.Missile[ObjListView.SelectedIndex]);
+                LoadSelectedObjectAppearances(appearance);
 
                 if (ObjectMenu.SelectedIndex == 0)
                 {
@@ -401,6 +379,7 @@ namespace Assets_Editor
         private void LoadSelectedObjectAppearances(Appearance ObjectAppearance)
         {
             StopAnimationPreview();
+            isObjectLoaded = false;
             CurrentObjectAppearance = ObjectAppearance.Clone();
             LoadCurrentObjectAppearances();
             isUpdatingFrame = true;
@@ -818,15 +797,13 @@ namespace Assets_Editor
                                 }
                             }
 
-                            using MemoryStream memoryStream = new();
-                            previewBitmap.Save(memoryStream, ImageFormat.Png);
                             SetImageInGrid(SpriteViewerGrid, gridHeight,
-                                Utils.BitmapToBitmapImage(memoryStream), counter, spriteId, spriteIndex);
+                                Utils.ToPreviewSource(previewBitmap), counter, spriteId, spriteIndex);
                             counter++;
                         }
                     }
                 } else {
-                    int counter = 1;
+                    var tiles = new Dictionary<int, BitmapSource>();
                     int layer = SprBlendLayer.IsChecked == true ? (int)spriteInfo.PatternLayers - 1 : 0;
                     int mount = SprMount.IsChecked == true ? (int)spriteInfo.PatternZ - 1 : 0;
                     for (int ph = 0; ph < spriteInfo.PatternY; ph++) {
@@ -836,8 +813,12 @@ namespace Assets_Editor
                                     int tileid = (int)(ph * gridHeight * spriteInfo.PatternHeight + (spriteInfo.PatternHeight - 1 - h) * gridHeight + (pw * spriteInfo.PatternWidth) + (spriteInfo.PatternWidth - 1 - w) + 1);
                                     int index = LegacyAppearance.GetSpriteIndex(frameGroup, w, h, layer, pw, ph, mount, selectedFrame);
                                     int spriteId = (int)spriteInfo.SpriteId[index];
-                                    SetImageInGrid(SpriteViewerGrid, gridHeight, Utils.BitmapToBitmapImage(MainWindow.MainSprStorage.getSpriteStream((uint)spriteId)), tileid, spriteId, index);
-                                    counter++;
+                                    if (!tiles.TryGetValue(spriteId, out var tile))
+                                    {
+                                        tile = Utils.ToPreviewSource(MainWindow.MainSprStorage.getSpriteStream((uint)spriteId));
+                                        tiles.Add(spriteId, tile);
+                                    }
+                                    SetImageInGrid(SpriteViewerGrid, gridHeight, tile, tileid, spriteId, index);
                                 }
                             }
                         }
@@ -884,43 +865,34 @@ namespace Assets_Editor
                 ClipboardManager.CopyText(xml, "xml", StatusBar);
             });
         }
-        private void SetImageInGrid(Grid grid, int gridHeight, BitmapImage image, int id, int spriteId, int index)
+        private void SetImageInGrid(Grid grid, int gridHeight, BitmapSource image, int id, int spriteId, int index)
         {
             // Get the row and column of the cell based on the ID number
             int row = (id - 1) / gridHeight;
             int col = (id - 1) % gridHeight;
-            // Get the existing Image control in the cell, or create a new one if it doesn't exist
-            Image existingImage = null;
-            foreach (UIElement element in grid.Children)
+            // The grid is cleared before each render and each cell is visited once.
+            Image existingImage = new()
             {
-                if (Grid.GetRow(element) == row && Grid.GetColumn(element) == col && element is Image)
-                {
-                    existingImage = element as Image;
-                    break;
-                }
-            }
-            if (existingImage == null)
-            {
-                existingImage = new Image();
-                existingImage.Width = 32;
-                existingImage.Height = 32;
-                AllowDrop = true;
-                Grid.SetRow(existingImage, row);
-                Grid.SetColumn(existingImage, col);
-                grid.Children.Add(existingImage);
-            }
+                Width = 32,
+                Height = 32
+            };
+            AllowDrop = true;
+            Grid.SetRow(existingImage, row);
+            Grid.SetColumn(existingImage, col);
+            grid.Children.Add(existingImage);
             existingImage.MouseLeftButtonDown += Img_PreviewMouseLeftButtonDown;
             existingImage.Drop += Spr_Drop;
             existingImage.ToolTip = spriteId.ToString();
             existingImage.Tag = index;
-            // Set the Source property of the Image control to the specified Image
             existingImage.Source = image;
             RenderOptions.SetBitmapScalingMode(existingImage, BitmapScalingMode.NearestNeighbor);
         }
 
         private void SprGroupSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
-            ChangeGroupType((int)SprGroupSlider.Value);
+            if (!isUpdatingFrame && CurrentObjectAppearance != null &&
+                SprGroupSlider.Value < CurrentObjectAppearance.FrameGroup.Count)
+                ChangeGroupType((int)SprGroupSlider.Value);
         }
 
 
@@ -949,7 +921,7 @@ namespace Assets_Editor
         {
             Image img = e.Source as Image;
             ShowList data = (ShowList)e.Data.GetData(typeof(ShowList));
-            img.Source = Utils.BitmapToBitmapImage(MainWindow.MainSprStorage.getSpriteStream(data.Id));
+            img.Source = Utils.ToPreviewSource(MainWindow.MainSprStorage.getSpriteStream(data.Id));
             img.ToolTip = data.Id.ToString();
             CurrentObjectAppearance.FrameGroup[(int)SprGroupSlider.Value].SpriteInfo.SpriteId[(int)img.Tag] = uint.Parse((string)img.ToolTip);
         }
@@ -1975,39 +1947,38 @@ namespace Assets_Editor
             GetCurrentAnimation()?.SpritePhase[(int)(SprFramesSlider.Value / SprFramesSlider.TickFrequency)].DurationMax = (uint)(SprPhaseMax.Value ?? 100);
         }
 
+        private Appearance FindAppearance(uint id)
+        {
+            var appearances = ObjectMenu.SelectedIndex switch
+            {
+                0 => MainWindow.appearances.Outfit,
+                1 => MainWindow.appearances.Object,
+                2 => MainWindow.appearances.Effect,
+                3 => MainWindow.appearances.Missile,
+                _ => null
+            };
+            return appearances?.FirstOrDefault(o => o.Id == id);
+        }
+
         public void AnimateSelectedListItem(ShowList showList)
         {
-            // Find the ListViewItem for the selected item
-            try {
-                var listViewItem = ObjListView.ItemContainerGenerator.ContainerFromItem(showList) as ListViewItem;
-                if (listViewItem != null) {
-                    // Find the Image control within the ListViewItem
-                    var imageControl = Utils.FindVisualChild<Image>(listViewItem);
-                    if (imageControl != null) {
-                        showList.Images.Clear();
+            if (ObjListView.ItemContainerGenerator.ContainerFromItem(showList) is not ListViewItem)
+                return;
 
-                        Appearance appearance = null;
+            showList.ClearThumbnail();
+            var appearance = FindAppearance(showList.Id);
+            if (appearance == null || appearance.FrameGroup.Count == 0)
+                return;
 
-                        if (ObjectMenu.SelectedIndex == 0)
-                            appearance = MainWindow.appearances.Outfit.FirstOrDefault(o => o.Id == showList.Id);
-                        else if (ObjectMenu.SelectedIndex == 1)
-                            appearance = MainWindow.appearances.Object.FirstOrDefault(o => o.Id == showList.Id);
-                        else if (ObjectMenu.SelectedIndex == 2)
-                            appearance = MainWindow.appearances.Effect.FirstOrDefault(o => o.Id == showList.Id);
-                        else if (ObjectMenu.SelectedIndex == 3)
-                            appearance = MainWindow.appearances.Missile.FirstOrDefault(o => o.Id == showList.Id);
-
-                        for (int i = 0; i < appearance.FrameGroup[0].SpriteInfo.PatternFrames; i++) {
-                            BitmapImage imageFrame = Utils.ResizeForUI(LegacyAppearance.GetObjectImage(appearance, MainWindow.MainSprStorage, i));
-                            showList.Images.Add(imageFrame);
-                        }
-
-                        showList.StartAnimation();
-                    }
-                }
-            } catch (Exception e) {
-                MainWindow.Log(e.Message, "Error");
-            }
+            var snapshot = new Appearance { AppearanceType = appearance.AppearanceType };
+            snapshot.FrameGroup.Add(appearance.FrameGroup[0].Clone());
+            var storage = MainWindow.MainSprStorage;
+            int frameCount = (int)snapshot.FrameGroup[0].SpriteInfo.PatternFrames;
+            thumbnails.Load(showList, frameCount, frame =>
+            {
+                using var stream = LegacyAppearance.GetObjectImage(snapshot, storage, frame);
+                return Utils.CreateObjectThumbnail(stream);
+            });
         }
 
         private void ObjListView_Drop(object sender, DragEventArgs e)

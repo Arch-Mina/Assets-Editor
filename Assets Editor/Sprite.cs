@@ -592,7 +592,19 @@ namespace Assets_Editor
             }
         }
 
+        private readonly object spriteLoadLock = new();
+
         public MemoryStream getSpriteStream(uint id)
+        {
+            var cached = SprLists[(int)id];
+            if (cached != null && cached.Length > 0)
+                return cached;
+
+            lock (spriteLoadLock)
+                return LoadSpriteStream(id);
+        }
+
+        private MemoryStream LoadSpriteStream(uint id)
         {
             if (SprLists[(int)id] != null && SprLists[(int)id].Length > 0)
             {

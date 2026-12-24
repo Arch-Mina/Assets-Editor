@@ -291,16 +291,44 @@ public static class Utils
         return 1.0;
     }
 
-    public static BitmapImage ResizeForUI(MemoryStream stream) {
+    public static BitmapSource ResizeForUI(MemoryStream stream) {
         if (stream == null)
             return null;
 
-        double scale = GetDpiScale();
+        return CreateSpriteThumbnail(stream, GetDpiScale());
+    }
 
-        using Bitmap original = new(stream);
-        int newWidth = (int)(original.Width * scale);
-        int newHeight = (int)(original.Height * scale);
-        Bitmap resized = new(newWidth, newHeight);
+    internal static BitmapSource CreateSpriteThumbnail(MemoryStream stream, double scale)
+    {
+        if (stream == null)
+            return null;
+
+        using var copy = new MemoryStream(stream.ToArray(), false);
+        using Bitmap original = new(copy);
+        return ResizePreview(original, scale);
+    }
+
+    public static BitmapSource CreateObjectThumbnail(MemoryStream stream)
+    {
+        if (stream == null)
+            return null;
+
+        using var copy = new MemoryStream(stream.ToArray(), false);
+        using Bitmap original = new(copy);
+        const int maxSize = 3 * Sprite.DefaultSize;
+        int longestSide = Math.Max(original.Width, original.Height);
+        double scale = Math.Min(1.0, (double)maxSize / longestSide);
+        return ResizePreview(original, scale);
+    }
+
+    private static BitmapSource ResizePreview(Bitmap original, double scale)
+    {
+        if (scale == 1.0)
+            return ToPreviewSource(original);
+
+        int newWidth = Math.Max(1, (int)(original.Width * scale));
+        int newHeight = Math.Max(1, (int)(original.Height * scale));
+        using Bitmap resized = new(newWidth, newHeight);
 
         using (var g = Graphics.FromImage(resized)) {
             g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
@@ -308,16 +336,41 @@ public static class Utils
             g.DrawImage(original, 0, 0, newWidth, newHeight);
         }
 
-        var ms = new MemoryStream();
-        resized.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
-        ms.Seek(0, SeekOrigin.Begin);
+        return ToPreviewSource(resized);
+    }
 
-        var bitmap = new BitmapImage();
-        bitmap.BeginInit();
-        bitmap.StreamSource = ms;
-        bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.EndInit();
-        return bitmap;
+    public static BitmapSource ToPreviewSource(MemoryStream stream)
+    {
+        stream.Position = 0;
+        using Bitmap bitmap = new(stream);
+        return ToPreviewSource(bitmap);
+    }
+
+    public static BitmapSource ToPreviewSource(Bitmap bitmap)
+    {
+        // Copy the pixels directly instead of encoding a PNG and opening a WIC
+        // stream for every thumbnail and texture cell.
+        var bounds = new Rectangle(0, 0, bitmap.Width, bitmap.Height);
+        var data = bitmap.LockBits(bounds, System.Drawing.Imaging.ImageLockMode.ReadOnly,
+            System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        try
+        {
+            int stride = checked(bitmap.Width * 4);
+            byte[] pixels = new byte[checked(stride * bitmap.Height)];
+            for (int row = 0; row < bitmap.Height; row++)
+            {
+                System.Runtime.InteropServices.Marshal.Copy(data.Scan0 + row * data.Stride,
+                    pixels, row * stride, stride);
+            }
+            var source = BitmapSource.Create(bitmap.Width, bitmap.Height, 96, 96,
+                PixelFormats.Bgra32, null, pixels, stride);
+            source.Freeze();
+            return source;
+        }
+        finally
+        {
+            bitmap.UnlockBits(data);
+        }
     }
 
     public static void ColorizeOutfit(Bitmap imageTemplate, Bitmap imageOutfit, MediaColor head, MediaColor body, MediaColor legs, MediaColor feet) {

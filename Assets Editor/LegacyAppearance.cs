@@ -1083,7 +1083,8 @@ namespace Assets_Editor
                         int px = (int)((appearance.FrameGroup[0].SpriteInfo.PatternWidth - w - 1) * Sprite.DefaultSize);
                         int py = (int)((appearance.FrameGroup[0].SpriteInfo.PatternHeight - h - 1) * Sprite.DefaultSize);
 
-                        using Bitmap _bmp = new Bitmap(spriteStorage.getSpriteStream((uint)spriteId));
+                        using var tile = new MemoryStream(spriteStorage.getSpriteStream((uint)spriteId).ToArray(), false);
+                        using Bitmap _bmp = new Bitmap(tile);
                         g.DrawImage(_bmp, new Rectangle(px, py, Sprite.DefaultSize, Sprite.DefaultSize));
                     }
                 }

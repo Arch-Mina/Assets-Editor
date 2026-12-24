@@ -1,8 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Timers;
-using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
 
@@ -16,7 +14,7 @@ namespace Assets_Editor
 
         private List<ImageSource> images;
         private ImageSource image;
-        private Timer animationTimer;
+        private DispatcherTimer animationTimer;
         private int currentFrameIndex;
         private const double frameInterval = 100;
         private bool exported;
@@ -65,7 +63,7 @@ namespace Assets_Editor
                 if (image != value)
                 {
                     image = value;
-                    NotifyPropertyChanged(nameof(image));
+                    NotifyPropertyChanged(nameof(Image));
                 }
             }
         }
@@ -77,7 +75,7 @@ namespace Assets_Editor
                 if (exported != value)
                 {
                     exported = value;
-                    NotifyPropertyChanged(nameof(exported));
+                    NotifyPropertyChanged(nameof(Exported));
                 }
             }
         }
@@ -98,52 +96,43 @@ namespace Assets_Editor
         public ShowList()
         {
             images = new List<ImageSource>();
-            animationTimer = new Timer(frameInterval);
-            animationTimer.Elapsed += OnAnimationTick;
-            animationTimer.AutoReset = true;
         }
 
-
-        private void OnAnimationTick(object sender, ElapsedEventArgs e)
+        private void OnAnimationTick(object sender, EventArgs e)
         {
-            // ensure images exist
-            if (Images == null || Images.Count == 0)
-                return;
-
-            // ensure dispatcher is accessible
-            var dispatcher = Application.Current?.Dispatcher;
-            if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
-                return;
-
-            // try to animate
-            try {
-                dispatcher.Invoke(() => {
-                    Image = Images[currentFrameIndex];
-                    currentFrameIndex = (currentFrameIndex + 1) % Images.Count;
-                }, DispatcherPriority.Render);
-            } catch {
-                // task was cancelled because the user closed the program
-                // nothing to do here
-            }
+            currentFrameIndex = (currentFrameIndex + 1) % Images.Count;
+            Image = Images[currentFrameIndex];
         }
 
         public void StartAnimation()
         {
-            if (Images != null && Images.Count > 0)
+            animationTimer?.Stop();
+            if (Images == null || Images.Count == 0)
+                return;
+
+            currentFrameIndex = 0;
+            Image = Images[0];
+            if (Images.Count > 1)
             {
-                currentFrameIndex = 0;
-                Image = Images[currentFrameIndex];
+                animationTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(frameInterval),
+                    DispatcherPriority.Background, OnAnimationTick, Dispatcher.CurrentDispatcher);
                 animationTimer.Start();
             }
         }
+
         public void StopAnimation()
         {
-            animationTimer.Stop();
+            animationTimer?.Stop();
             currentFrameIndex = 0;
             if (Images != null && Images.Count > 0)
-            {
-                Image = Images[currentFrameIndex];
-            }
+                Image = Images[0];
+        }
+
+        internal void ClearThumbnail()
+        {
+            animationTimer?.Stop();
+            Images?.Clear();
+            Image = null;
         }
 
         private void ResetAnimation()
