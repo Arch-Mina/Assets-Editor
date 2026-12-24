@@ -74,6 +74,8 @@ namespace Assets_Editor
 
             if (e.Cancel)
                 returnToStart = false;
+            else
+                SavePaneLayout();
         }
 
         private void NewWindow_Click(object sender, RoutedEventArgs e)

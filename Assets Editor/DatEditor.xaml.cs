@@ -97,6 +97,7 @@ namespace Assets_Editor
             }
             SprListView.ItemsSource = MainWindow.AllSprList;
             UpdateShowList(ObjectMenu.SelectedIndex);
+            InitializePanes();
         }
 
         private void ConfigureView()

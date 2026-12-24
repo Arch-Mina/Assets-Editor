@@ -7,7 +7,7 @@
         xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit" 
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
-        Title="DatEditor" Height="880" Width="1220" materialDesign:ShadowAssist.CacheMode="{x:Null}" Loaded="Window_Loaded"
+        Title="DatEditor" Height="880" Width="1220" MinWidth="780" MinHeight="480" materialDesign:ShadowAssist.CacheMode="{x:Null}" Loaded="Window_Loaded"
         Style="{StaticResource MaterialDesignWindow}">
     <Window.Resources>
         <local:ArithmeticConverter x:Key="ArithmeticConverter" />
@@ -15,8 +15,46 @@
         <local:BooleanInverter x:Key="BooleanInverter"/>
         <local:BooleanOrInverterConverter x:Key="BooleanOrInverterConverter"/>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource MaterialDesignIconButton}">
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Padding" Value="4"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryHueMidForegroundBrush}"/>
+        </Style>
+        <Style x:Key="ToolPane" TargetType="HeaderedContentControl">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="HeaderedContentControl">
+                        <Border BorderBrush="{DynamicResource PrimaryHueMidBrush}" BorderThickness="1">
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" Background="{DynamicResource PrimaryHueMidBrush}" Height="30">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Content="{materialDesign:PackIcon Close}"
+                                            ToolTip="Close" Click="ClosePane_Click"/>
+                                    <Button x:Name="SpriteHelp" DockPanel.Dock="Right" Style="{StaticResource ToolButton}"
+                                            ToolTip="Help" Visibility="Collapsed"
+                                            PreviewMouseLeftButtonDown="SpriteListHelp_PreviewMouseLeftButtonDown">
+                                        <materialDesign:PackIcon Kind="HelpCircle" Width="18" Height="18"/>
+                                    </Button>
+                                    <Border Background="Transparent" Cursor="SizeAll" MouseLeftButtonDown="PaneHeader_MouseDown"
+                                            MouseLeftButtonUp="PaneHeader_MouseUp" MouseMove="PaneHeader_MouseMove">
+                                        <TextBlock Text="{TemplateBinding Header}" Margin="8,0" VerticalAlignment="Center" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource PrimaryHueMidForegroundBrush}"/>
+                                    </Border>
+                                </DockPanel>
+                                <ContentPresenter/>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Tag" Value="SpriteHelp">
+                                <Setter TargetName="SpriteHelp" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
-    <Grid x:Name="MainContent" HorizontalAlignment="Center" VerticalAlignment="Stretch">
+    <Grid x:Name="MainContent" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
         <Grid.IsHitTestVisible>
             <MultiBinding Converter="{StaticResource BooleanOrInverterConverter}">
                 <!-- If either dialog is open, background must NOT be clickable -->
@@ -25,7 +63,7 @@
                 <Binding ElementName="LegacyCompileDialog" Path="IsOpen"/>
             </MultiBinding>
         </Grid.IsHitTestVisible>
-        <materialDesign:DialogHost Grid.Row="1" x:Name="ComppileDialogHost" OverlayBackground="Gray">
+        <materialDesign:DialogHost x:Name="ComppileDialogHost" OverlayBackground="Gray">
             <materialDesign:DialogHost.DialogContent>
                 <GroupBox x:Name="CompileBox" Header="Export To Legacy" Width="620">
                     <Grid >
@@ -92,7 +130,7 @@
                 </GroupBox>
             </materialDesign:DialogHost.DialogContent>
         </materialDesign:DialogHost>
-        <materialDesign:DialogHost Grid.Row="1" x:Name="LegacyCompileDialog" OverlayBackground="Gray" >
+        <materialDesign:DialogHost x:Name="LegacyCompileDialog" OverlayBackground="Gray" >
             <materialDesign:DialogHost.DialogContent>
                 <GroupBox x:Name="LegacyCompileBox" Header="Compile Client" Width="300">
                     <Grid >
@@ -113,7 +151,7 @@
                 </GroupBox>
             </materialDesign:DialogHost.DialogContent>
         </materialDesign:DialogHost>
-        <materialDesign:DialogHost Grid.Row="1" x:Name="CompileToImagesDialogHost" OverlayBackground="Gray" >
+        <materialDesign:DialogHost x:Name="CompileToImagesDialogHost" OverlayBackground="Gray" >
             <materialDesign:DialogHost.DialogContent>
                 <GroupBox x:Name="CompileToImagesBox" Header="Export As Images" Width="500">
                     <Grid>
@@ -183,29 +221,126 @@
                 </GroupBox>
             </materialDesign:DialogHost.DialogContent>
         </materialDesign:DialogHost>
-        <Grid HorizontalAlignment="Center" VerticalAlignment="Stretch">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <Border Grid.Row="0" Grid.Column="0" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Stretch" HorizontalAlignment="Left" Margin="10,5,0,10" Width="240">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Height="32">
+                <Menu DockPanel.Dock="Left" VerticalAlignment="Center" IsMainMenu="True" materialDesign:MenuAssist.TopLevelMenuItemHeight="30">
+                    <MenuItem Header="_File">
+                        <MenuItem Header="New Window" Click="NewWindow_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="OpenInNew" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Close" Click="CloseEditor_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="Close" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <Separator/>
+                        <MenuItem x:Name="ExitMenu" Header="Exit" InputGestureText="Ctrl+E" Click="Exit_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="ExitToApp" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Compile" Click="Compile_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="ContentSaveCogOutline" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="ImportAssetsMenu" Header="Import AEC/OBD" Click="ImportItems_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="Download" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="ExportLegacyMenu" Header="Export to legacy" Click="CompileLegacy_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="FileDocumentArrowRight" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="ExportImagesMenu" Header="Export as images" Click="CompileToImages_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="FileDocumentArrowRight" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="OtbMenu" Header="OTB Editor" Click="OTBEditor_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="CookieEdit" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="ImportLegacyMenu" Header="Import" Click="Import_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="ImageSync" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Search Item" Click="SearchItem_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="LayersSearchOutline" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Logger" Click="ShowLogger">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="MathLog" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </MenuItem>
+                    <MenuItem Header="_Tools">
+                        <MenuItem Header="Lua Script Editor" Click="OpenLuaWindow_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="Code"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </MenuItem>
+                    <MenuItem Header="_Window">
+                        <MenuItem x:Name="ObjectsListMenu" Header="Objects List" IsCheckable="True"/>
+                        <MenuItem x:Name="ObjectPropertiesMenu" Header="Object Properties" IsCheckable="True"/>
+                        <MenuItem x:Name="SpriteListMenu" Header="Sprite List" IsCheckable="True"/>
+                    </MenuItem>
+                    <MenuItem Header="_About">
+                        <MenuItem Header="About" Click="About_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="InformationVariant" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </MenuItem>
+                </Menu>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,10,0">
+                    <Label Content="Light" VerticalAlignment="Center"/>
+                    <ToggleButton x:Name="DarkModeToggle" Margin="5,0,5,0" Checked="DarkModeToggle_Checked" Unchecked="DarkModeToggle_Checked"/>
+                    <Label Content="Dark" VerticalAlignment="Center"/>
+                </StackPanel>
+            </DockPanel>
+            <Border DockPanel.Dock="Bottom" Height="50" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" Margin="6,0,6,6">
+                <materialDesign:Snackbar  x:Name="StatusBar" MessageQueue="{materialDesign:MessageQueue}" IsActive="False" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ScrollViewer.VerticalScrollBarVisibility="Disabled" Padding="0,-20,0,0" />
+            </Border>
+            <Grid Margin="6" ClipToBounds="True">
+                <Grid x:Name="Workspace"/>
+                <Canvas x:Name="DockPreview" Background="Transparent" Visibility="Collapsed" AllowDrop="True"
+                        DragOver="DockPreview_DragOver" DragLeave="DockPreview_DragLeave" Drop="DockPreview_Drop">
+                    <Border x:Name="DockHighlight" IsHitTestVisible="False"
+                            Background="{DynamicResource PrimaryHueMidBrush}" Opacity="0.35"/>
+                </Canvas>
+            </Grid>
+        </DockPanel>
+        <Grid x:Name="InitialPanels" Visibility="Collapsed">
+            <HeaderedContentControl x:Name="ObjectsPane" MinWidth="270" MinHeight="220" Style="{StaticResource ToolPane}">
                 <Grid>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="45"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="40"/>
                         <RowDefinition Height="75"/>
                     </Grid.RowDefinitions>
-                    <ComboBox Grid.Row="0" x:Name="ObjectMenu" Style="{StaticResource MaterialDesignFilledComboBox}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" SelectionChanged="ObjectMenuChanged" SelectedIndex="0" Width="240" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Padding="0,-15,0,0" Focusable="False" SnapsToDevicePixels="True" FlowDirection="LeftToRight" Height="50" Background="{DynamicResource PrimaryHueMidBrush}" BorderThickness="0,0,0,0" >
-                        <ComboBoxItem Content="Outfits"/>
-                        <ComboBoxItem Content="Items"/>
-                        <ComboBoxItem Content="Effects"/>
-                        <ComboBoxItem Content="Missiles"/>
-                    </ComboBox>
+                    <TabControl x:Name="ObjectMenu" SelectionChanged="ObjectMenuChanged" SelectedIndex="0">
+                        <TabControl.Resources>
+                            <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+                                <Setter Property="MinWidth" Value="0"/>
+                                <Setter Property="Padding" Value="5,8"/>
+                            </Style>
+                        </TabControl.Resources>
+                        <TabItem Header="Outfits"/>
+                        <TabItem Header="Items"/>
+                        <TabItem Header="Effects"/>
+                        <TabItem Header="Missiles"/>
+                    </TabControl>
                     <ListView Grid.Row="1" x:Name="ObjListView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" SelectionMode="Extended"  ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.ScrollChanged="ObjListView_ScrollChanged" SelectionChanged="ObjListView_SelectionChanged" SelectedIndex="0" Margin="0,5,0,0" PreviewMouseRightButtonDown="ObjListView_PreviewMouseRightButtonDown" AllowDrop="True" Drop="ObjListView_Drop" DragLeave="ObjListView_DragLeave" DragOver="ObjListView_DragOver">
                         <ListView.View>
                             <GridView AllowsColumnReorder="False">
@@ -237,7 +372,7 @@
                     <Border Grid.Row="3" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Top" HorizontalAlignment="Stretch" Margin="-1,5,-1,-1">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="110"/>
+                                <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="41"/>
                                 <ColumnDefinition Width="41"/>
                                 <ColumnDefinition Width="41"/>
@@ -276,93 +411,9 @@
                         </Grid>
                     </Border>
                 </Grid>
-            </Border>
-            <Grid Grid.Row="0" Grid.Column="1">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="30"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="60"/>
-                </Grid.RowDefinitions>
-                <StackPanel Grid.Row="0" Orientation="Horizontal">
-                    <Menu IsMainMenu="True" materialDesign:MenuAssist.TopLevelMenuItemHeight="30">
-                        <MenuItem Header="_File">
-                            <MenuItem Header="New Window" Click="NewWindow_Click">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="OpenInNew" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Close" Click="CloseEditor_Click">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="Close" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <Separator/>
-                            <MenuItem x:Name="ExitMenu" Header="Exit" InputGestureText="Ctrl+E" Click="Exit_Click">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="ExitToApp" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Compile" Click="Compile_Click">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="ContentSaveCogOutline" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem x:Name="ImportAssetsMenu" Header="Import AEC/OBD" Click="ImportItems_Click">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="Download" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem x:Name="ExportLegacyMenu" Header="Export to legacy" Click="CompileLegacy_Click">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="FileDocumentArrowRight" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem x:Name="ExportImagesMenu" Header="Export as images" Click="CompileToImages_Click">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="FileDocumentArrowRight" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem x:Name="OtbMenu" Header="OTB Editor" Click="OTBEditor_Click">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="CookieEdit" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem x:Name="ImportLegacyMenu" Header="Import" Click="Import_Click">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="ImageSync" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Search Item" Click="SearchItem_Click">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="LayersSearchOutline" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Logger" Click="ShowLogger">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="MathLog" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                        </MenuItem>
-                        <MenuItem Header="_Tools">
-                            <MenuItem Header="Lua Script Editor" Click="OpenLuaWindow_Click">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="Code"/>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                        </MenuItem>
-                        <MenuItem Header="_About">
-                            <MenuItem Header="About" Click="About_Click">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="InformationVariant" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                        </MenuItem>
-                    </Menu>
-                    <Label Content="Light" VerticalAlignment="Center"/>
-                    <ToggleButton x:Name="DarkModeToggle" Margin="5,0,5,0" Checked="DarkModeToggle_Checked" Unchecked="DarkModeToggle_Checked"/>
-                    <Label Content="Dark" VerticalAlignment="Center"/>
-                </StackPanel>
-                <TabControl Grid.Row="1" x:Name="ViewTabControl" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Margin="10,0,0,10">
+            </HeaderedContentControl>
+            <HeaderedContentControl x:Name="PropertiesPane" MinWidth="370" MinHeight="220" Style="{StaticResource ToolPane}">
+                <TabControl x:Name="ViewTabControl" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
                     <TabItem x:Name="PropertiesTab" Header="Properties">
                         <GroupBox Header="AppearanceFlags" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" x:Name="Tab1">
                             <ScrollViewer>
@@ -947,38 +998,20 @@
                         </GroupBox>
                     </TabItem>
                 </TabControl>
-                <Border Grid.Row="2" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" Margin="10,0,0,10">
-                    <materialDesign:Snackbar  x:Name="StatusBar" MessageQueue="{materialDesign:MessageQueue}" IsActive="False" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ScrollViewer.VerticalScrollBarVisibility="Disabled" Padding="0,-20,0,0" />
-                </Border>
-            </Grid>
-            <GroupBox Grid.Row="0" Grid.Column="2" Header="Sprite List" Width="225" HorizontalAlignment="Right" Margin="10,5,10,10" VerticalAlignment="Stretch">
-                <GroupBox.HeaderTemplate>
-                    <DataTemplate>
-                        <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="ImageArea" Height="32" Width="32" VerticalAlignment="Center" />
-                            <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Text="{Binding}" />
-                            <Button Visibility="{Binding IsModern, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}" Style="{StaticResource MaterialDesignFlatAccentButton}"
-                                    ToolTip="Help" materialDesign:RippleAssist.IsDisabled="True"
-                                    Margin="20,0,0,0"
-                                    PreviewMouseLeftButtonDown="SpriteListHelp_PreviewMouseLeftButtonDown"
-                                    Content="{materialDesign:PackIcon HelpCircle}"
-                                    HorizontalAlignment="Right" VerticalAlignment="Center">
-                            </Button>
-                        </StackPanel>
-                    </DataTemplate>
-                </GroupBox.HeaderTemplate>
-                <Grid>
+            </HeaderedContentControl>
+            <HeaderedContentControl x:Name="SpritesPane" MinWidth="220" MinHeight="220" Style="{StaticResource ToolPane}">
+                <Grid Margin="4,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="30"/>
                         <RowDefinition Height="40"/>
                     </Grid.RowDefinitions>
                     <ListView Grid.Row="0" Grid.Column="0" Margin="0,5,0,0" x:Name="SprListView"
-                              HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                               VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True"
                               SelectionMode="Extended" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                               ScrollViewer.ScrollChanged="SprListView_ScrollChanged" MouseMove="SprListView_DragSpr"
-                              SelectedIndex="0" Width="207">
+                              SelectedIndex="0">
                         <ListView.Resources>
                             <ContextMenu x:Key="RowContextMenu">
                                 <MenuItem Header="Edit Sprite" Click="EditSprite_Click"/>
@@ -1029,7 +1062,7 @@
                         </StackPanel>
                     </Border>
                 </Grid>
-            </GroupBox>
+            </HeaderedContentControl>
         </Grid>
     </Grid>
 </Window>

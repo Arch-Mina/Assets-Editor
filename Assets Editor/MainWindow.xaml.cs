@@ -137,6 +137,7 @@ public partial class MainWindow : Window
 
     public class Settings
     {
+        public Dictionary<string, DatEditor.PaneLayout>? EditorLayout { get; set; }
         public bool StartOnNewTab { get; set; }
         public bool DarkMode { get; set; }
         public int LastPresetChoice { get; set; }
@@ -508,7 +509,7 @@ public partial class MainWindow : Window
     /// <summary>
     /// Saves current preset immediately to json
     /// </summary>
-    private static void SaveEditorSettings() {
+    internal static void SaveEditorSettings() {
         try {
             var json = JsonConvert.SerializeObject(SettingsList, Formatting.Indented);
             File.WriteAllText(settingsFilePath, json);

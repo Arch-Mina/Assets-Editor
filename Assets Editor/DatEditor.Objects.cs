@@ -6,7 +6,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Tibia.Protobuf.Appearances;
-using System.ComponentModel;
 using System.Windows.Data;
 
 namespace Assets_Editor
@@ -54,10 +53,11 @@ namespace Assets_Editor
                     _ => ThingsOutfit
                 };
 
-            // Create/update the view
-            var view = CollectionViewSource.GetDefaultView(source);
-            view.SortDescriptions.Clear();
-            view.SortDescriptions.Add(new SortDescription(nameof(ShowList.Id), ListSortDirection.Ascending));
+            var view = (ListCollectionView)CollectionViewSource.GetDefaultView(source);
+            if (view.CustomSort == null)
+                view.CustomSort = Comparer<ShowList>.Create((left, right) => left.Id.CompareTo(right.Id));
+            else
+                view.Refresh();
 
             ObjListViewSelectedIndex.Minimum = IsLegacy ? (selection == 1 ? 100 : 1) : 0;
             thumbnails.Clear();
@@ -80,7 +80,8 @@ namespace Assets_Editor
 
         private void ObjectMenuChanged(object sender, SelectionChangedEventArgs e)
         {
-            UpdateShowList(ObjectMenu.SelectedIndex);
+            if (e.OriginalSource == ObjectMenu)
+                UpdateShowList(ObjectMenu.SelectedIndex);
         }
 
         private void ObjListView_ScrollChanged(object sender, ScrollChangedEventArgs e)
