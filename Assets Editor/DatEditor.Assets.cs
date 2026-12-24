@@ -114,23 +114,26 @@ namespace Assets_Editor
                 return;
             }
 
-            using (StreamWriter file = File.CreateText(MainWindow._assetsPath + "\\catalog-content.json"))
-            {
-                JsonSerializer serializer = new JsonSerializer
-                {
-                    Formatting = Formatting.Indented,
-                    ContractResolver = new LowercaseContractResolver(),
-                    NullValueHandling = NullValueHandling.Ignore,
-                    MissingMemberHandling = MissingMemberHandling.Ignore,
-                    DefaultValueHandling = DefaultValueHandling.Ignore,
-                };
-                serializer.Serialize(file, MainWindow.catalog);
-            }
+            WriteCatalog(MainWindow._assetsPath, MainWindow.catalog);
             var output = File.Create(MainWindow._datPath);
             MainWindow.appearances.WriteTo(output);
             output.Close();
             compiledRevision = projectRevision;
             StatusBar.MessageQueue?.Enqueue($"Compiled.", null, null, null, false, true, TimeSpan.FromSeconds(2));
+        }
+
+        internal static void WriteCatalog(string directory, List<MainWindow.Catalog> catalog)
+        {
+            using var file = File.CreateText(Path.Combine(directory, "catalog-content.json"));
+            var serializer = new JsonSerializer
+            {
+                Formatting = Formatting.Indented,
+                ContractResolver = new LowercaseContractResolver(),
+                NullValueHandling = NullValueHandling.Ignore,
+                MissingMemberHandling = MissingMemberHandling.Ignore,
+                DefaultValueHandling = DefaultValueHandling.Ignore
+            };
+            serializer.Serialize(file, catalog);
         }
 
         private static bool ValidateSpriteSheetCatalog()

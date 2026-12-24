@@ -88,6 +88,8 @@ public partial class MainWindow : Window
 
         // load settings.json
         LoadEditorSettings();
+        ProjectTabs.SelectedItem = SettingsList.StartOnNewTab ? NewTab : OpenTab;
+        ProjectTabs.SelectionChanged += ProjectTabs_SelectionChanged;
 
         // populate dat structure selector
         LoadDatChoices();
@@ -117,13 +119,25 @@ public partial class MainWindow : Window
     }
 
     private void LoadDatChoices() {
+        Structure.ItemsSource = datStructure.GetAllVersions().ToList();
+        Structure.SelectedIndex = 0;
         foreach (VersionInfo version in datStructure.GetAllVersions()) {
             DatStructureDropdown.Items.Add(version);
         }
     }
 
+    private void ProjectTabs_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (e.OriginalSource != ProjectTabs)
+            return;
+
+        SettingsList.StartOnNewTab = NewTab.IsSelected;
+        SaveEditorSettings();
+    }
+
     public class Settings
     {
+        public bool StartOnNewTab { get; set; }
         public bool DarkMode { get; set; }
         public int LastPresetChoice { get; set; }
         public ObservableCollection<PresetSettings> Presets { get; set; } = [];
@@ -562,7 +576,7 @@ public partial class MainWindow : Window
         Dispatcher.Invoke(() => {
             bool enabled = !locked;
             PresetsConfGrid.IsEnabled = enabled;
-            AssetsConfGrid.IsEnabled = enabled;
+            ProjectTabs.IsEnabled = enabled;
             LoadAssets.IsEnabled = enabled;
         });
     }
@@ -688,6 +702,8 @@ public partial class MainWindow : Window
 
     private void LoadAssets_Click(object sender, RoutedEventArgs e)
     {
+        Loaded = false;
+        AllSprList = [];
         worker.RunWorkerAsync();
     }
 
@@ -1094,6 +1110,8 @@ public partial class MainWindow : Window
     private void SetCurrentPreset()
     {
         int presetId = CurrentPresetDropdown.SelectedIndex;
+        if (presetId < 0)
+            return;
 
         // another fallback for invalid server lists
         if (SettingsList.Presets.Count == 0) {

@@ -322,10 +322,11 @@ public class OTMLParser(OTMLDocument doc, TextReader reader) {
 }
 
 public static class OTMLEmitter {
-    public static string EmitNode(OTMLNode node, int depth) {
+    public static string EmitNode(OTMLNode node, int depth, string indent = "\t") {
         var sb = new StringBuilder();
         if (depth >= 0) {
-            sb.Append(new string('\t', depth));
+            for (int i = 0; i < depth; i++)
+                sb.Append(indent);
             if (!string.IsNullOrEmpty(node.Tag)) {
                 sb.Append(node.Tag);
                 if (!string.IsNullOrEmpty(node.Value) || node.Unique || node.IsNull)
@@ -339,7 +340,7 @@ public static class OTMLEmitter {
         var children = node.Children.ToList();
         for (int i = 0; i < children.Count; i++) {
             sb.Append('\n');
-            sb.Append(EmitNode(children[i], depth + 1));
+            sb.Append(EmitNode(children[i], depth + 1, indent));
         }
 
         return sb.ToString();

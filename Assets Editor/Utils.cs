@@ -498,7 +498,7 @@ public static class Utils
 
     public static void WritePresetToOtfi(string otfiPath, in PresetSettings preset, string datFile, string sprFile, bool transparency) {
         // create DatSpr node
-        OTMLNode datspr = OTMLNode.Create("DatSpr", unique: true);
+        OTMLNode datspr = OTMLNode.Create("DatSpr");
 
         // bools
         datspr.AddChild(OTMLNode.Create("extended", preset.Extended.ToString().ToLower()));
@@ -516,7 +516,7 @@ public static class Utils
             datspr.AddChild(OTMLNode.Create("assets-name", baseName));
         }
 
-        File.WriteAllText(otfiPath, datspr.Emit() + "\n");
+        File.WriteAllText(otfiPath, OTMLEmitter.EmitNode(datspr, 0, "  ") + "\n");
     }
 
     public static void SafeGetLensHelp(System.Windows.Controls.ComboBox dropdown, AppearanceFlagLenshelp? flag) {

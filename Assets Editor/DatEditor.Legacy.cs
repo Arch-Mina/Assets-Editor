@@ -93,6 +93,7 @@ namespace Assets_Editor
 
         private void OpenLegacyCompileDialog()
         {
+            C_Transparent.IsChecked = MainWindow.GetCurrentPreset()?.Transparent == true;
             LegacyCompileDialog.IsOpen = true;
             LegacyCompileBox.IsEnabled = true;
         }
