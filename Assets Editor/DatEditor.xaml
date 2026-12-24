@@ -286,6 +286,17 @@
                 <StackPanel Grid.Row="0" Orientation="Horizontal">
                     <Menu IsMainMenu="True" materialDesign:MenuAssist.TopLevelMenuItemHeight="30">
                         <MenuItem Header="_File">
+                            <MenuItem Header="New Window" Click="NewWindow_Click">
+                                <MenuItem.Icon>
+                                    <materialDesign:PackIcon Kind="OpenInNew" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Close" Click="CloseEditor_Click">
+                                <MenuItem.Icon>
+                                    <materialDesign:PackIcon Kind="Close" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <Separator/>
                             <MenuItem x:Name="ExitMenu" Header="Exit" InputGestureText="Ctrl+E" Click="Exit_Click">
                                 <MenuItem.Icon>
                                     <materialDesign:PackIcon Kind="ExitToApp" />
@@ -352,7 +363,7 @@
                     <Label Content="Dark" VerticalAlignment="Center"/>
                 </StackPanel>
                 <TabControl Grid.Row="1" x:Name="ViewTabControl" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Margin="10,0,0,10">
-                    <TabItem Header="Properties">
+                    <TabItem x:Name="PropertiesTab" Header="Properties">
                         <GroupBox Header="AppearanceFlags" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" x:Name="Tab1">
                             <ScrollViewer>
                                 <WrapPanel Orientation="Horizontal">

@@ -35,6 +35,7 @@ namespace Assets_Editor
             var (group, _) = ObjectGroup;
             replacement.Id = ReplaceObjectAppearance.Id;
             group[group.IndexOf(ReplaceObjectAppearance)] = replacement;
+            MarkProjectChanged();
             ReplaceObjectAppearance = null;
             LoadSelectedObjectAppearances(replacement);
             AnimateSelectedListItem((ShowList)ObjListView.SelectedItem);
@@ -151,6 +152,7 @@ namespace Assets_Editor
             isObjectLoaded = false;
             CurrentObjectAppearance = appearance.Clone();
             LoadCurrentObjectAppearances();
+            hasPropertyChanges = false;
             isUpdatingFrame = true;
             try
             {
@@ -199,6 +201,7 @@ namespace Assets_Editor
             uint firstId = ObjectMenu.SelectedIndex == 1 ? 100u : 1u;
             uint id = group.Count > 0 ? group.Max(item => item.Id) + 1 : firstId;
             group.Add(CreateObject(id));
+            MarkProjectChanged();
             var item = new ShowList { Id = id };
             items.Add(item);
             ObjListView.SelectedItem = item;
@@ -224,6 +227,7 @@ namespace Assets_Editor
                 Utils.OnAppearanceCloned(origItem, ref clonedItem);
 
                 group.Add(clonedItem);
+                MarkProjectChanged();
                 targetList.Add(new ShowList { Id = clonedItem.Id });
             }
             ObjListView.SelectedItem = targetList[^1];
@@ -250,6 +254,7 @@ namespace Assets_Editor
                 {
                     var blank = CreateObject(item.Id);
                     group[group.IndexOf(appearance)] = blank;
+                    MarkProjectChanged();
                     LoadSelectedObjectAppearances(blank);
                     AnimateSelectedListItem(item);
                     StatusBar.MessageQueue?.Enqueue("Object successfully deleted.");
@@ -260,6 +265,7 @@ namespace Assets_Editor
             foreach (var item in selected)
             {
                 group.Remove(FindAppearance(item.Id));
+                MarkProjectChanged();
                 items.Remove(item);
             }
             ObjListView.SelectedIndex = Math.Min(index, ObjListView.Items.Count - 1);

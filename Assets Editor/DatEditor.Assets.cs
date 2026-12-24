@@ -129,6 +129,7 @@ namespace Assets_Editor
             var output = File.Create(MainWindow._datPath);
             MainWindow.appearances.WriteTo(output);
             output.Close();
+            compiledRevision = projectRevision;
             StatusBar.MessageQueue?.Enqueue($"Compiled.", null, null, null, false, true, TimeSpan.FromSeconds(2));
         }
 
@@ -358,7 +359,14 @@ namespace Assets_Editor
             var effectScope = GetMinMax(ExportEffectsMinId, ExportEffectsMaxId, 1);
             var missileScope = GetMinMax(ExportMissilesMinId, ExportMissilesMaxId, 1);
 
-            await ExportAsImages(itemScope, outfitScope, effectScope, missileScope);
+            try
+            {
+                await ExportAsImages(itemScope, outfitScope, effectScope, missileScope);
+            }
+            finally
+            {
+                CompileToImagesBox.IsEnabled = true;
+            }
         }
 
         private void ExportAsImageDirectoryPicker_Click(object sender, RoutedEventArgs e)

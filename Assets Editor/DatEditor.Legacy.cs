@@ -103,6 +103,7 @@ namespace Assets_Editor
             string sprfile = MainWindow._assetsPath + A_CompileName.Text + ".spr";
             string otfile = MainWindow._assetsPath + A_CompileName.Text + ".otfi";
             string stagedDat = null;
+            int revision = projectRevision;
             LegacyCompileBox.IsEnabled = false;
             LoadProgress.Value = 0;
 
@@ -136,6 +137,7 @@ namespace Assets_Editor
                     }
                 }
 
+                compiledRevision = revision;
                 LegacyCompileDialog.IsOpen = false;
             }
             catch (Exception exception)
@@ -208,6 +210,7 @@ namespace Assets_Editor
 
                                     int sprId = MainWindow.SprLists.Count;
                                     MainWindow.SprLists[sprId] = imgMemory;
+                                    MarkProjectChanged();
                                     MainWindow.AllSprList.Add(new ShowList() { Id = (uint)sprId });
                                     CollectionViewSource.GetDefaultView(SprListView.ItemsSource).Refresh();
 
@@ -239,6 +242,7 @@ namespace Assets_Editor
                     MainWindow.SprLists[(int)data.Id].Position = 0;
                     using System.Drawing.Bitmap emptyBitmap = new System.Drawing.Bitmap(32, 32, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
                     emptyBitmap.Save(MainWindow.SprLists[(int)data.Id], ImageFormat.Png);
+                    MarkProjectChanged();
                     CollectionViewSource.GetDefaultView(SprListView.ItemsSource).Refresh();
                     StatusBar.MessageQueue?.Enqueue($"Sprite successfully removed.", null, null, null, false, true, TimeSpan.FromSeconds(2));
                 }
@@ -265,6 +269,7 @@ namespace Assets_Editor
                     {
                         if (MainWindow.SprLists.TryRemove((int)data.Id, out MemoryStream removedStream))
                         {
+                            MarkProjectChanged();
                             removedStream.Dispose();
                             MainWindow.AllSprList.RemoveAt((int)data.Id);
                             CollectionViewSource.GetDefaultView(SprListView.ItemsSource).Refresh();
@@ -317,6 +322,7 @@ namespace Assets_Editor
 
                         int sprId = SprListView.SelectedIndex;
                         MainWindow.SprLists[sprId] = imgMemory;
+                        MarkProjectChanged();
                         CollectionViewSource.GetDefaultView(SprListView.ItemsSource).Refresh();
                     }
                 }
@@ -327,6 +333,7 @@ namespace Assets_Editor
         private void Import_Click(object sender, RoutedEventArgs e)
         {
             ImportManager importerManager = new ImportManager(this);
+            importerManager.Owner = this;
             importerManager.Show();
         }
 

@@ -669,6 +669,23 @@ public partial class MainWindow : Window
         datEditor.Show();
         Hide();
     }
+    internal void ReturnToStart()
+    {
+        Loaded = false;
+        appearances = null;
+        catalog = [];
+        AllSprList = [];
+        SprLists = [];
+        sprites = [];
+        MainSprStorage = null;
+        ServerOTB = new();
+        SprEditor.CustomSheetsList.Clear();
+        LoadProgress.Value = 0;
+        Show();
+        Activate();
+        InternalSelectAssets();
+    }
+
     private void LoadAssets_Click(object sender, RoutedEventArgs e)
     {
         worker.RunWorkerAsync();

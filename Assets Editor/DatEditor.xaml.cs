@@ -30,7 +30,10 @@ namespace Assets_Editor
             spriteThumbnails.Clear();
             StopAnimationPreview();
             base.OnClosed(e);
-            Application.Current.Shutdown();
+            if (returnToStart && Application.Current.MainWindow is MainWindow start)
+                start.ReturnToStart();
+            else
+                Application.Current.Shutdown();
         }
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -45,6 +48,7 @@ namespace Assets_Editor
             loadedVersion = version;
             InitializeComponent();
             ConfigureView();
+            TrackPropertyChanges();
             animationPreviewTimer.Tick += AnimationPreviewTimer_Tick;
             if (IsModern)
             {
@@ -137,18 +141,21 @@ namespace Assets_Editor
         private void SearchItem_Click(object sender, RoutedEventArgs e)
         {
             SearchWindow searchWindow = new(this, IsLegacy);
+            searchWindow.Owner = this;
             searchWindow.Show();
         }
 
         private void OTBEditor_Click(object sender, RoutedEventArgs e)
         {
             OTBEditor oTBEditor = new(this, IsLegacy);
+            oTBEditor.Owner = this;
             oTBEditor.Show();
         }
 
         private void About_Click(object sender, RoutedEventArgs e)
         {
             AboutWindow aboutWindow = new AboutWindow();
+            aboutWindow.Owner = this;
             aboutWindow.Show();
         }
 
@@ -159,6 +166,7 @@ namespace Assets_Editor
 
         private void OpenLuaWindow_Click(object sender, RoutedEventArgs e) {
             LuaWindow luaWindow = new();
+            luaWindow.Owner = this;
             luaWindow.Show();
         }
 

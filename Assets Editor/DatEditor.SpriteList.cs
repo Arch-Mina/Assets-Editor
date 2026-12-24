@@ -79,6 +79,7 @@ namespace Assets_Editor
         {
             SprEditor sprEditor = new SprEditor(this);
             SprEditor.CustomSheetsList.Clear();
+            sprEditor.Owner = this;
             sprEditor.Show();
         }
 
@@ -137,6 +138,7 @@ namespace Assets_Editor
 
             SprEditor sprEditor = new SprEditor(this);
             SprEditor.CustomSheetsList.Clear();
+            sprEditor.Owner = this;
             sprEditor.Show();
             sprEditor.OpenForSpriteId((int)showList.Id);
         }

@@ -269,6 +269,7 @@ namespace Assets_Editor
             if (CurrentFlags != null && CurrentObjectAppearance != null)
             {
                 CurrentObjectAppearance.Flags = CurrentFlags.Clone();
+                hasPropertyChanges = true;
                 LoadCurrentObjectAppearances();
                 StatusBar.MessageQueue?.Enqueue($"Pasted Object Flags.", null, null, null, false, true, TimeSpan.FromSeconds(2));
             }
@@ -306,7 +307,10 @@ namespace Assets_Editor
                     SetObjectTransparency(CurrentObjectAppearance, (byte)oldAlpha);
             }
 
+            if (!original.Equals(CurrentObjectAppearance))
+                MarkProjectChanged();
             group[group.IndexOf(original)] = CurrentObjectAppearance.Clone();
+            hasPropertyChanges = false;
             if (item.Id != CurrentObjectAppearance.Id)
             {
                 item.Id = CurrentObjectAppearance.Id;

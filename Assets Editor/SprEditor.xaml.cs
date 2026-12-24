@@ -55,6 +55,7 @@ namespace Assets_Editor
         private BitmapSource emptyBitmapSource;
         public static ObservableCollection<ShowList> CustomSheetsList = new ObservableCollection<ShowList>();
         private Catalog CurrentSheet = null;
+        internal bool HasUnsavedSheet { get; private set; }
         private void CreateNewSheetImg(int sprType, bool modify)
         {
             EmptyTiles = true;
@@ -67,6 +68,7 @@ namespace Assets_Editor
             SpriteHeight = sprLayout.SpriteSizeY;
 
             SheetWrap.Children.Clear();
+            HasUnsavedSheet = false;
 
             int sprMaxW = DatEditor.SprSheetWidth;
             int sprMaxH = DatEditor.SprSheetHeight;
@@ -211,6 +213,8 @@ namespace Assets_Editor
             List<Image> images = Utils.GetLogicalChildCollection<Image>(SheetWrap);
             if (focusedIndex >= 0 && focusedIndex < images.Count)
             {
+                if (images[focusedIndex].Source != emptyBitmapSource)
+                    HasUnsavedSheet = true;
                 images[focusedIndex].Source = emptyBitmapSource;
             }
         }
@@ -236,6 +240,8 @@ namespace Assets_Editor
                 {
                     var sourceImage = Utils.GetLogicalChildCollection<Image>(sourceBorder)[0];
                     var targetImage = Utils.GetLogicalChildCollection<Image>(targetBorder)[0];
+                    if (targetImage.Source != sourceImage.Source)
+                        HasUnsavedSheet = true;
                     (targetImage.Source, sourceImage.Source) = (sourceImage.Source, targetImage.Source);
                 }
                 EmptyTiles = false;
@@ -277,6 +283,7 @@ namespace Assets_Editor
                         Bitmap crop = original.Clone(rect, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
                         if (sprCount < images.Count) {
                             images[sprCount].Source = Utils.BitmapToBitmapImage(crop);
+                            HasUnsavedSheet = true;
                         }
 
                         crop.Dispose();
@@ -307,6 +314,7 @@ namespace Assets_Editor
 
                         if (targetImageIndex + i < images.Count) {
                             images[targetImageIndex + i].Source = Utils.BitmapToBitmapImage(toUse);
+                            HasUnsavedSheet = true;
                         }
 
                         toUse.Dispose();
@@ -340,6 +348,7 @@ namespace Assets_Editor
 
                     if (targetImg != null) {
                         targetImg.Source = Utils.BitmapToBitmapImage(toUse);
+                        HasUnsavedSheet = true;
                     }
 
                     toUse.Dispose();
@@ -505,6 +514,8 @@ namespace Assets_Editor
                     MainWindow.catalog.Remove(CurrentSheet);
 
                 MainWindow.catalog.Add(sprInfo);
+                _editor.MarkProjectChanged();
+                HasUnsavedSheet = false;
 
                 ShowList foundEntry = SprEditor.CustomSheetsList.FirstOrDefault(showList => showList.Id == (uint)sprInfo.FirstSpriteid);
 
