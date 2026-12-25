@@ -133,28 +133,36 @@ namespace Assets_Editor
 
         private void SprPhaseMin_ValueChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
         {
+            if (updatingPhaseControls)
+                return;
             var animation = GetCurrentAnimation();
             int frame = (int)SprFramesSlider.Value;
             if (animation != null && frame >= 0 && frame < animation.SpritePhase.Count)
                 animation.SpritePhase[frame].DurationMin = (uint)(SprPhaseMin.Value ?? 100);
+            RecordDraft();
         }
 
         private void SprPhaseMax_ValueChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
         {
+            if (updatingPhaseControls)
+                return;
             var animation = GetCurrentAnimation();
             int frame = (int)SprFramesSlider.Value;
             if (animation != null && frame >= 0 && frame < animation.SpritePhase.Count)
                 animation.SpritePhase[frame].DurationMax = (uint)(SprPhaseMax.Value ?? 100);
+            RecordDraft();
         }
 
         private void SprDefaultPhase_ValueChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
         {
             GetCurrentAnimation()?.DefaultStartPhase = (uint)(SprDefaultPhase.Value ?? 0);
+            RecordDraft();
         }
 
         private void SprLoopCount_ValueChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
         {
             GetCurrentAnimation()?.LoopCount = (uint)(SprLoopCount.Value ?? 0);
+            RecordDraft();
         }
 
         private void SprSynchronized_Click(object sender, RoutedEventArgs e)
@@ -168,11 +176,13 @@ namespace Assets_Editor
                 animation.AnimationMode = synchronized ? ANIMATION_ANIMATION_MODE.AnimationSynchronized : ANIMATION_ANIMATION_MODE.AnimationAsynchronized;
             else
                 animation.Synchronized = synchronized;
+            RecordDraft();
         }
 
         private void SprRandomPhase_Click(object sender, RoutedEventArgs e)
         {
             GetCurrentAnimation()?.RandomStartPhase = SprRandomPhase.IsChecked ?? false;
+            RecordDraft();
         }
 
         private void SprLoopType_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -186,6 +196,7 @@ namespace Assets_Editor
                 animation.LoopType = ANIMATION_LOOP_TYPE.Infinite;
             else if (SprLoopType.SelectedIndex == 2)
                 animation.LoopType = ANIMATION_LOOP_TYPE.Counted;
+            RecordDraft();
         }
 
         private void SprApplyForAll_Click(object sender, RoutedEventArgs e)
@@ -204,7 +215,8 @@ namespace Assets_Editor
                 spritePhase.DurationMax = maxDuration;
             }
 
-            StatusBar.MessageQueue?.Enqueue($"Successfully applied to {animationSpritePhases.Count} frames.", null, null, null, false, true, TimeSpan.FromSeconds(3));
+            RecordDraft();
+            StatusBar.ShowMessage($"Successfully applied to {animationSpritePhases.Count} frames.");
         }
     }
 }

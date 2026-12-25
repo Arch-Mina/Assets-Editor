@@ -39,6 +39,7 @@ namespace Assets_Editor
             AddPane(ObjectsPane, ObjectsListMenu, 0, 245);
             AddPane(PropertiesPane, ObjectPropertiesMenu, 1, 730);
             AddPane(SpritesPane, SpriteListMenu, 2, 225);
+            SpritesPane.Loaded += (_, _) => UpdateSpriteLock();
             if (IsModern)
                 SpritesPane.Tag = "SpriteHelp";
             ObjListView.SizeChanged += ResizeSpriteColumn;
@@ -130,6 +131,7 @@ namespace Assets_Editor
                 Content = view
             };
             window.SetBinding(IsEnabledProperty, new Binding(nameof(IsHitTestVisible)) { Source = MainContent });
+            window.PreviewKeyDown += HistoryKeyDown;
             window.Closing += (_, _) => pane.Layout.FloatingBounds = window.RestoreBounds;
             window.Closed += (_, _) =>
             {
@@ -198,7 +200,7 @@ namespace Assets_Editor
 
             MinWidth = Math.Max(780, Workspace.ColumnDefinitions.Sum(c => c.MinWidth) + 32);
             MinHeight = Math.Max(480, Workspace.Children.OfType<Grid>()
-                .Select(g => g.RowDefinitions.Sum(r => r.MinHeight) + 140).DefaultIfEmpty().Max());
+                .Select(g => g.RowDefinitions.Sum(r => r.MinHeight) + 114).DefaultIfEmpty().Max());
         }
 
         private void AddSplitter(Grid grid, bool vertical)

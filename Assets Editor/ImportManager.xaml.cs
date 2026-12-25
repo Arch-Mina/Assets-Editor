@@ -249,6 +249,7 @@ namespace Assets_Editor
 
         private void ImportSpr_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
+            using var edit = _editor.BeginProjectEdit("import assets", allGroups: true);
             List<ShowList> selectedItems = SprListView.SelectedItems.Cast<ShowList>().ToList();
             if (selectedItems.Any())
             {
@@ -256,8 +257,8 @@ namespace Assets_Editor
                 foreach (var item in selectedItems)
                 {
                     int sprId = MainWindow.SprLists.Count;
-                    MainWindow.SprLists[sprId] = MainSprStorage.getSpriteStream(item.Id);
-                    _editor.MarkProjectChanged();
+                    _editor.SetSprite(sprId, MainSprStorage.getSpriteStream(item.Id));
+
                     MainWindow.AllSprList.Add(new ShowList() { Id = (uint)sprId });
 
                 }
@@ -276,8 +277,8 @@ namespace Assets_Editor
                 {
                     int sprId = MainWindow.SprLists.Count;
                     int indexId = (int)ObjectAppearance.FrameGroup[(int)i].SpriteInfo.SpriteId[(int)s];
-                    MainWindow.SprLists[sprId] = spriteStorage.getSpriteStream((uint)indexId);
-                    _editor.MarkProjectChanged();
+                    _editor.SetSprite(sprId, spriteStorage.getSpriteStream((uint)indexId));
+
                     MainWindow.AllSprList.Add(new ShowList() { Id = (uint)sprId });
                     ObjectAppearance.FrameGroup[(int)i].SpriteInfo.SpriteId[(int)s] = (uint)sprId;
                 }
@@ -295,8 +296,8 @@ namespace Assets_Editor
                 {
                     int sprId = MainWindow.SprLists.Count;
                     int indexId = (int)ObjectAppearance.FrameGroup[(int)i].SpriteInfo.SpriteId[(int)s];
-                    MainWindow.SprLists[sprId] = list[indexId];
-                    _editor.MarkProjectChanged();
+                    _editor.SetSprite(sprId, list[indexId]);
+
                     MainWindow.AllSprList.Add(new ShowList() { Id = (uint)sprId });
                     ObjectAppearance.FrameGroup[(int)i].SpriteInfo.SpriteId[(int)s] = (uint)sprId;
                 }
@@ -307,6 +308,7 @@ namespace Assets_Editor
 
         private void ObjectImport_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
+            using var edit = _editor.BeginProjectEdit("import assets", allGroups: true);
             List<ShowList> selectedItems = ObjListView.SelectedItems.Cast<ShowList>().ToList();
             if (selectedItems.Any())
             {
@@ -321,7 +323,7 @@ namespace Assets_Editor
                         updateObjectAppearanceSprite(CurrentObjectAppearance, MainSprStorage);
                         CurrentObjectAppearance.Id = (uint)MainWindow.appearances.Outfit.Count + 1;
                         MainWindow.appearances.Outfit.Add(CurrentObjectAppearance);
-                        _editor.MarkProjectChanged();
+
                         _editor.ThingsOutfit.Add(new ShowList() { Id = CurrentObjectAppearance.Id });
                     }
                     else if (ObjectMenu.SelectedIndex == 1)
@@ -330,7 +332,7 @@ namespace Assets_Editor
                         updateObjectAppearanceSprite(CurrentObjectAppearance, MainSprStorage);
                         CurrentObjectAppearance.Id = (uint)MainWindow.appearances.Object.Count + 100;
                         MainWindow.appearances.Object.Add(CurrentObjectAppearance);
-                        _editor.MarkProjectChanged();
+
                         _editor.ThingsItem.Add(new ShowList() { Id = CurrentObjectAppearance.Id });
                     }
                     else if (ObjectMenu.SelectedIndex == 2)
@@ -339,7 +341,7 @@ namespace Assets_Editor
                         updateObjectAppearanceSprite(CurrentObjectAppearance, MainSprStorage);
                         CurrentObjectAppearance.Id = (uint)MainWindow.appearances.Effect.Count + 1;
                         MainWindow.appearances.Effect.Add(CurrentObjectAppearance);
-                        _editor.MarkProjectChanged();
+
                         _editor.ThingsEffect.Add(new ShowList() { Id = CurrentObjectAppearance.Id });
                     }
                     else if (ObjectMenu.SelectedIndex == 3)
@@ -348,7 +350,7 @@ namespace Assets_Editor
                         updateObjectAppearanceSprite(CurrentObjectAppearance, MainSprStorage);
                         CurrentObjectAppearance.Id = (uint)MainWindow.appearances.Missile.Count + 1;
                         MainWindow.appearances.Missile.Add(CurrentObjectAppearance);
-                        _editor.MarkProjectChanged();
+
                         _editor.ThingsMissile.Add(new ShowList() { Id = CurrentObjectAppearance.Id });
                     }
                 }
@@ -364,6 +366,7 @@ namespace Assets_Editor
         }
         private void ConvertObject(object sender, RoutedEventArgs e)
         {
+            using var edit = _editor.BeginProjectEdit("import assets", allGroups: true);
             ShowList showList = (ShowList)ObjListView.SelectedItem;
             if (showList != null && ObjectMenu.SelectedIndex == 2)
             {
@@ -376,8 +379,8 @@ namespace Assets_Editor
                     {
                         int sprId = MainWindow.SprLists.Count;
                         int indexId = (int)ObjectAppearance.FrameGroup[(int)i].SpriteInfo.SpriteId[(int)s];
-                        MainWindow.SprLists[sprId] = MainSprStorage.getSpriteStream((uint)indexId);
-                        _editor.MarkProjectChanged();
+                        _editor.SetSprite(sprId, MainSprStorage.getSpriteStream((uint)indexId));
+
                         MainWindow.AllSprList.Add(new ShowList() { Id = (uint)sprId });
                         ObjectAppearance.FrameGroup[(int)i].SpriteInfo.SpriteId[(int)s] = (uint)sprId;
                     }
@@ -403,7 +406,7 @@ namespace Assets_Editor
                 }
                 ObjectAppearance.Id = (uint)MainWindow.appearances.Outfit.Count + 1;
                 MainWindow.appearances.Outfit.Add(ObjectAppearance);
-                _editor.MarkProjectChanged();
+
                 _editor.ThingsOutfit.Add(new ShowList() { Id = ObjectAppearance.Id });
                 _editor.ObjectMenu.SelectedIndex = 0;
                 _editor.UpdateShowList(0);
@@ -413,6 +416,7 @@ namespace Assets_Editor
 
         private void ImportObject_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
+            using var edit = _editor.BeginProjectEdit("import assets", allGroups: true);
             OpenFileDialog openFileDialog = new() {
                 Filter = "OBD Files (*.obd)|*.obd",
                 ClientGuid = Globals.GUID_ImportManager2
@@ -432,7 +436,7 @@ namespace Assets_Editor
                             updateObjectAppearanceSprite(appearance, objectSprList);
                             appearance.Id = (uint)MainWindow.appearances.Outfit.Count + 1;
                             MainWindow.appearances.Outfit.Add(appearance);
-                            _editor.MarkProjectChanged();
+
                             _editor.ThingsOutfit.Add(new ShowList() { Id = appearance.Id });
                             _editor.ObjectMenu.SelectedIndex = 0;
                             _editor.UpdateShowList(0);
@@ -442,7 +446,7 @@ namespace Assets_Editor
                             updateObjectAppearanceSprite(appearance, objectSprList);
                             appearance.Id = (uint)MainWindow.appearances.Object.Count + 100;
                             MainWindow.appearances.Object.Add(appearance);
-                            _editor.MarkProjectChanged();
+
                             _editor.ThingsItem.Add(new ShowList() { Id = appearance.Id });
                             _editor.ObjectMenu.SelectedIndex = 1;
                             _editor.UpdateShowList(1);
@@ -452,7 +456,7 @@ namespace Assets_Editor
                             updateObjectAppearanceSprite(appearance, objectSprList);
                             appearance.Id = (uint)MainWindow.appearances.Effect.Count + 1;
                             MainWindow.appearances.Effect.Add(appearance);
-                            _editor.MarkProjectChanged();
+
                             _editor.ThingsEffect.Add(new ShowList() { Id = appearance.Id });
                             _editor.ObjectMenu.SelectedIndex = 2;
                             _editor.UpdateShowList(2);
@@ -462,7 +466,7 @@ namespace Assets_Editor
                             updateObjectAppearanceSprite(appearance, objectSprList);
                             appearance.Id = (uint)MainWindow.appearances.Missile.Count + 1;
                             MainWindow.appearances.Missile.Add(appearance);
-                            _editor.MarkProjectChanged();
+
                             _editor.ThingsMissile.Add(new ShowList() { Id = appearance.Id });
                             _editor.ObjectMenu.SelectedIndex = 3;
                             _editor.UpdateShowList(3);
@@ -503,7 +507,7 @@ namespace Assets_Editor
 
                     if (ObjectMenu.SelectedIndex != _editor.ObjectMenu.SelectedIndex)
                     {
-                        _editor.StatusBar.MessageQueue?.Enqueue("You can only replace objects of the same type.");
+                        _editor.StatusBar.ShowMessage("You can only replace objects of the same type.");
                         return;
                     }
 
@@ -516,6 +520,7 @@ namespace Assets_Editor
                         _ => throw new InvalidOperationException()
                     };
                     var replacement = source[ObjListView.SelectedIndex].Clone();
+                    using var edit = _editor.BeginProjectEdit("replace object");
                     updateObjectAppearanceSprite(replacement, MainSprStorage);
                     _editor.ReplaceImportedAppearance(replacement);
                 }

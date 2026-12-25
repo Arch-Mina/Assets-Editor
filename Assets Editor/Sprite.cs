@@ -592,7 +592,7 @@ namespace Assets_Editor
             }
         }
 
-        private readonly object spriteLoadLock = new();
+        private readonly object[] spriteLoadLocks = Array.ConvertAll(new int[16], _ => new object());
 
         public MemoryStream getSpriteStream(uint id)
         {
@@ -600,7 +600,7 @@ namespace Assets_Editor
             if (cached != null && cached.Length > 0)
                 return cached;
 
-            lock (spriteLoadLock)
+            lock (spriteLoadLocks[id % spriteLoadLocks.Length])
                 return LoadSpriteStream(id);
         }
 
@@ -632,10 +632,12 @@ namespace Assets_Editor
                 }
             }
 
+            var stream = new MemoryStream();
             using (Bitmap bmp = sprite.GetBitmap())
             {
-                bmp.Save(sprite.MemoryStream, ImageFormat.Png);
+                bmp.Save(stream, ImageFormat.Png);
             }
+            sprite.MemoryStream = stream;
             sprite.CompressedPixels = null;
             SprLists[(int)sprite.ID] = sprite.MemoryStream;
 

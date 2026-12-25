@@ -100,9 +100,13 @@ namespace Assets_Editor
 
         private async void CompileClient(object sender, RoutedEventArgs e)
         {
-            string datfile = MainWindow._assetsPath + A_CompileName.Text + ".dat";
-            string sprfile = MainWindow._assetsPath + A_CompileName.Text + ".spr";
-            string otfile = MainWindow._assetsPath + A_CompileName.Text + ".otfi";
+            await CompileLegacyClient(Path.Combine(MainWindow._assetsPath, A_CompileName.Text + ".dat"),
+                Path.Combine(MainWindow._assetsPath, A_CompileName.Text + ".spr"));
+        }
+
+        private async System.Threading.Tasks.Task<bool> CompileLegacyClient(string datfile, string sprfile)
+        {
+            string otfile = Path.ChangeExtension(datfile, ".otfi");
             string stagedDat = null;
             int revision = projectRevision;
             LegacyCompileBox.IsEnabled = false;
@@ -117,7 +121,7 @@ namespace Assets_Editor
 
                 stagedDat = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(datfile))!, Path.GetRandomFileName());
                 if (!LegacyAppearance.WriteLegacyDat(stagedDat, MainWindow.DatSignature, MainWindow.appearances, MainWindow.GetCurrentLoadedVersion()))
-                    return;
+                    return false;
 
                 var progress = new Progress<int>(percent => LoadProgress.Value = percent);
                 bool transparency = C_Transparent.IsChecked == true;
@@ -140,11 +144,13 @@ namespace Assets_Editor
 
                 compiledRevision = revision;
                 LegacyCompileDialog.IsOpen = false;
+                return true;
             }
             catch (Exception exception)
             {
                 ErrorManager.ShowError(exception.Message);
                 MainWindow.Log(exception.ToString(), "Error");
+                return false;
             }
             finally
             {
@@ -163,8 +169,9 @@ namespace Assets_Editor
             }
         }
 
-        private void ImportSprite_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void ImportSprite_Click(object sender, RoutedEventArgs e)
         {
+            using var edit = BeginProjectEdit("import sprites", objects: false);
             OpenFileDialog openFileDialog = new() {
                 ClientGuid = Globals.GUID_LegacyDatEditor2,
                 Filter = "Bitmap Image (.bmp)|*.bmp|Gif Image (.gif)|*.gif|JPEG Image (.jpeg)|*.jpeg|Png Image (.png)|*.png",
@@ -210,8 +217,8 @@ namespace Assets_Editor
                                     imgMemory.Position = 0;
 
                                     int sprId = MainWindow.SprLists.Count;
-                                    MainWindow.SprLists[sprId] = imgMemory;
-                                    MarkProjectChanged();
+                                    SetSprite(sprId, imgMemory);
+
                                     MainWindow.AllSprList.Add(new ShowList() { Id = (uint)sprId });
                                     CollectionViewSource.GetDefaultView(SprListView.ItemsSource).Refresh();
 
@@ -224,28 +231,30 @@ namespace Assets_Editor
 
                 if (imported > 0)
                 {
-                    StatusBar.MessageQueue?.Enqueue($"Successfully imported {imported} image(s).", null, null, null, false, true, TimeSpan.FromSeconds(2));
+                    StatusBar.ShowMessage($"Successfully imported {imported} image(s).");
                 }
                 else
                 {
-                    StatusBar.MessageQueue?.Enqueue("No images imported.", null, null, null, false, true, TimeSpan.FromSeconds(2));
+                    StatusBar.ShowMessage("No images imported.");
                 }
             }
         }
 
-        private void DeleteSprite_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void DeleteSprite_Click(object sender, RoutedEventArgs e)
         {
+            using var edit = BeginProjectEdit("delete sprite", objects: false);
             ShowList data = (ShowList)SprListView.SelectedItem;
-            if (data != null && data.Image != null)
+            if (data != null && data.Id != 0 && data.Image != null)
             {
                 if(data.Id < MainWindow.SprLists.Count - 1)
                 {
-                    MainWindow.SprLists[(int)data.Id].Position = 0;
+                    var blank = new MemoryStream();
                     using System.Drawing.Bitmap emptyBitmap = new System.Drawing.Bitmap(32, 32, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-                    emptyBitmap.Save(MainWindow.SprLists[(int)data.Id], ImageFormat.Png);
-                    MarkProjectChanged();
+                    emptyBitmap.Save(blank, ImageFormat.Png);
+                    SetSprite((int)data.Id, blank);
+
                     CollectionViewSource.GetDefaultView(SprListView.ItemsSource).Refresh();
-                    StatusBar.MessageQueue?.Enqueue($"Sprite successfully removed.", null, null, null, false, true, TimeSpan.FromSeconds(2));
+                    StatusBar.ShowMessage($"Sprite successfully removed.");
                 }
                 else
                 {
@@ -268,28 +277,29 @@ namespace Assets_Editor
                     }
                     if (delete)
                     {
-                        if (MainWindow.SprLists.TryRemove((int)data.Id, out MemoryStream removedStream))
+                        projectEdit!.TrackSprite((int)data.Id);
+                        if (MainWindow.SprLists.TryRemove((int)data.Id, out _))
                         {
-                            MarkProjectChanged();
-                            removedStream.Dispose();
+
                             MainWindow.AllSprList.RemoveAt((int)data.Id);
                             CollectionViewSource.GetDefaultView(SprListView.ItemsSource).Refresh();
-                            StatusBar.MessageQueue?.Enqueue($"Sprite successfully removed.", null, null, null, false, true, TimeSpan.FromSeconds(2));
+                            StatusBar.ShowMessage($"Sprite successfully removed.");
                         }
                         else
-                            StatusBar.MessageQueue?.Enqueue($"Unable to delete sprite.", null, null, null, false, true, TimeSpan.FromSeconds(2));
+                            StatusBar.ShowMessage($"Unable to delete sprite.");
                     }
                     else
                     {
-                        StatusBar.MessageQueue?.Enqueue($"Unable to delete sprite. The sprite is currently in use by one or more objects", null, null, null, false, true, TimeSpan.FromSeconds(2));
+                        StatusBar.ShowMessage($"Unable to delete sprite. The sprite is currently in use by one or more objects");
                     }
                 }
 
             }
         }
 
-        private void ReplaceSprite_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void ReplaceSprite_Click(object sender, RoutedEventArgs e)
         {
+            using var edit = BeginProjectEdit("replace sprite", objects: false);
             OpenFileDialog openFileDialog = new() {
                 Filter = "Bitmap Image (.bmp)|*.bmp|Gif Image (.gif)|*.gif|JPEG Image (.jpeg)|*.jpeg|Png Image (.png)|*.png",
                 ClientGuid = Globals.GUID_LegacyDatEditor3
@@ -322,12 +332,14 @@ namespace Assets_Editor
                         imgMemory.Position = 0;
 
                         int sprId = SprListView.SelectedIndex;
-                        MainWindow.SprLists[sprId] = imgMemory;
-                        MarkProjectChanged();
+                        if (sprId <= 0)
+                            return;
+                        SetSprite(sprId, imgMemory);
+
                         CollectionViewSource.GetDefaultView(SprListView.ItemsSource).Refresh();
                     }
                 }
-                StatusBar.MessageQueue?.Enqueue($"Sprite successfully replaced.", null, null, null, false, true, TimeSpan.FromSeconds(2));
+                StatusBar.ShowMessage($"Sprite successfully replaced.");
             }
         }
 

@@ -44,6 +44,8 @@
                 </GroupBox>
                 <Border BorderThickness="1" BorderBrush="#FF673AB7" Height="30" Margin="10,10,10,0" >
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Button x:Name="UndoButton" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Undo (Ctrl+Z)" Click="Undo_Click" Content="{materialDesign:PackIcon Undo}"/>
+                        <Button x:Name="RedoButton" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Redo (Ctrl+Y)" Click="Redo_Click" Content="{materialDesign:PackIcon Redo}"/>
                         <Button x:Name="ImportSheet" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Save to assets" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ImportSheet_PreviewMouseLeftButtonDown" HorizontalAlignment="Left" VerticalAlignment="Center">
                             <materialDesign:PackIcon Kind="PackageDown" Width="25" Height="25"/>
                         </Button>
@@ -52,7 +54,7 @@
                         </Button>
                     </StackPanel>
                 </Border>
-                <materialDesign:Snackbar x:Name="SprStatusBar" MessageQueue="{materialDesign:MessageQueue}" IsActive="False" HorizontalAlignment="Stretch" Margin="10,10,10,0" VerticalAlignment="Top" Height="30" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ScrollViewer.VerticalScrollBarVisibility="Disabled" Padding="0,-20,0,0" />
+                <local:MessageStatus x:Name="SprStatusBar" Margin="10,10,10,0" Height="24"/>
             </StackPanel>
             <GroupBox Header="Sprite Sheets List" Grid.Row="2" Grid.Column="1"  HorizontalAlignment="Right" Margin="0,0,10,10">
                 <Grid>

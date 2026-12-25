@@ -48,6 +48,7 @@ namespace Assets_Editor
             loadedVersion = version;
             InitializeComponent();
             ConfigureView();
+            InitializeHistory();
             TrackPropertyChanges();
             animationPreviewTimer.Tick += AnimationPreviewTimer_Tick;
             if (IsModern)
@@ -108,8 +109,6 @@ namespace Assets_Editor
             ImportLegacyMenu.Visibility = OtbMenu.Visibility = ExitMenu.Visibility = legacy;
             ImportObject.Visibility = AddExportObjectCounter.Visibility = modern;
             OpenSpriteManager.Visibility = modern;
-            if (IsLegacy)
-                SprListView.ClearValue(ItemsControl.ItemContainerStyleProperty);
             ImportSprite.Visibility = DeleteSprite.Visibility = ReplaceSprite.Visibility = legacy;
             IdRow.Visibility = TransparencyRow.Visibility = ModernHookRow.Visibility = modern;
             ReverseAddons.Visibility = ModernFlags.Visibility = modern;

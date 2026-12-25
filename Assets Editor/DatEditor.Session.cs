@@ -5,9 +5,6 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using Xceed.Wpf.Toolkit;
 using MessageBox = System.Windows.MessageBox;
 
 namespace Assets_Editor
@@ -15,41 +12,17 @@ namespace Assets_Editor
     public partial class DatEditor
     {
         private bool returnToStart;
+        private bool compilingOnClose;
         private int projectRevision;
         private int compiledRevision;
         private bool hasPropertyChanges;
-
-        internal void MarkProjectChanged() => projectRevision++;
-
-        private void TrackPropertyChanges()
-        {
-            PropertiesTab.AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler(PropertyChanged));
-            PropertiesTab.AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler(PropertyChanged));
-            PropertiesTab.AddHandler(Selector.SelectionChangedEvent, new SelectionChangedEventHandler(PropertyChanged));
-            PropertiesTab.AddHandler(TextBoxBase.TextChangedEvent, new TextChangedEventHandler(PropertyChanged));
-            PropertiesTab.AddHandler(IntegerUpDown.ValueChangedEvent, new RoutedPropertyChangedEventHandler<object>(PropertyChanged));
-            A_FlagNPCData.CellEditEnding += (_, e) =>
-            {
-                if (isObjectLoaded && e.EditAction == DataGridEditAction.Commit)
-                    hasPropertyChanges = true;
-            };
-        }
-
-        private void PropertyChanged(object sender, RoutedEventArgs e)
-        {
-            if (isObjectLoaded && e.OriginalSource is CheckBox or ComboBox or IntegerUpDown or TextBox)
-                hasPropertyChanges = true;
-        }
 
         private bool HasUnsavedChanges()
         {
             if (projectRevision != compiledRevision || OwnedWindows.OfType<SprEditor>().Any(window => window.HasUnsavedSheet))
                 return true;
 
-            if (!isObjectLoaded || ObjListView.SelectedItem is not ShowList item)
-                return false;
-
-            return hasPropertyChanges || !CurrentObjectAppearance.Equals(FindAppearance(item.Id));
+            return isObjectLoaded && hasPropertyChanges;
         }
 
         private void CloseEditor_Click(object sender, RoutedEventArgs e)
@@ -61,21 +34,69 @@ namespace Assets_Editor
         protected override void OnClosing(CancelEventArgs e)
         {
             base.OnClosing(e);
-            if (!LegacyCompileBox.IsEnabled || !CompileBox.IsEnabled || !CompileToImagesBox.IsEnabled)
+            if (compilingOnClose || projectEdit != null || !LegacyCompileBox.IsEnabled || !CompileBox.IsEnabled || !CompileToImagesBox.IsEnabled)
             {
                 e.Cancel = true;
             }
             else if (!e.Cancel && HasUnsavedChanges())
             {
-                e.Cancel = MessageBox.Show(this, "There are unsaved changes. Close the editor and discard them?",
-                    "Unsaved changes", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
-                    != MessageBoxResult.Yes;
+                var choice = MessageBox.Show(this, "Compile changes before closing?\n\nYes — compile and close\nNo — discard changes and close\nCancel — return to the editor",
+                    "Unsaved changes", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel);
+                e.Cancel = choice != MessageBoxResult.No;
+                if (choice == MessageBoxResult.Yes)
+                {
+                    CompileOnClose();
+                    return;
+                }
             }
 
             if (e.Cancel)
                 returnToStart = false;
             else
                 SavePaneLayout();
+        }
+
+        private async void CompileOnClose()
+        {
+            compilingOnClose = true;
+            bool saved = false;
+            try
+            {
+                // Leave the original Closing event before requesting a second close.
+                await System.Windows.Threading.Dispatcher.Yield();
+                foreach (var sheet in OwnedWindows.OfType<SprEditor>().Where(window => window.HasUnsavedSheet).ToArray())
+                {
+                    if (!sheet.StageCurrentSheet())
+                        return;
+                }
+                if (isObjectLoaded && hasPropertyChanges)
+                {
+                    if (!SaveCurrentObject())
+                        return;
+                }
+                if (IsLegacy)
+                {
+                    OpenLegacyCompileDialog();
+                    saved = await CompileLegacyClient(MainWindow._datPath, MainWindow._sprPath);
+                }
+                else
+                    saved = CompileModern();
+            }
+            catch (Exception ex)
+            {
+                MainWindow.Log(ex.ToString(), "Error");
+                ErrorManager.ShowError(ex.Message);
+            }
+            finally
+            {
+                compilingOnClose = false;
+                if (!saved)
+                    returnToStart = false;
+            }
+            if (saved && !HasUnsavedChanges())
+                Close();
+            else
+                returnToStart = false;
         }
 
         private void NewWindow_Click(object sender, RoutedEventArgs e)

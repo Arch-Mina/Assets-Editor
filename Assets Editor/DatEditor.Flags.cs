@@ -256,43 +256,58 @@ namespace Assets_Editor
             A_FlagMarketProfession.SelectedIndex = -1;
         }
 
-        private void CopyObjectFlags(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        private void CopyObjectFlags(object sender, RoutedEventArgs e)
         {
             if (CurrentObjectAppearance == null)
                 return;
             CurrentFlags = CurrentObjectAppearance.Flags.Clone();
-            StatusBar.MessageQueue?.Enqueue($"Copied Current Object Flags.", null, null, null, false, true, TimeSpan.FromSeconds(2));
+            StatusBar.ShowMessage($"Copied Current Object Flags.");
         }
 
-        private void PasteObjectFlags(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        private void PasteObjectFlags(object sender, RoutedEventArgs e)
         {
             if (CurrentFlags != null && CurrentObjectAppearance != null)
             {
-                CurrentObjectAppearance.Flags = CurrentFlags.Clone();
-                hasPropertyChanges = true;
-                LoadCurrentObjectAppearances();
-                StatusBar.MessageQueue?.Enqueue($"Pasted Object Flags.", null, null, null, false, true, TimeSpan.FromSeconds(2));
+                restoringDraft = true;
+                try
+                {
+                    CurrentObjectAppearance.Flags = CurrentFlags.Clone();
+                    LoadCurrentObjectAppearances();
+                }
+                finally
+                {
+                    restoringDraft = false;
+                }
+                RecordDraft("paste flags");
+                StatusBar.ShowMessage($"Pasted Object Flags.");
             }
             else
-                StatusBar.MessageQueue?.Enqueue($"Copy Flags First.", null, null, null, false, true, TimeSpan.FromSeconds(2));
+                StatusBar.ShowMessage($"Copy Flags First.");
         }
 
-        private void ObjectSave_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void ObjectSave_Click(object sender, RoutedEventArgs e)
+        {
+            SaveCurrentObject();
+        }
+
+        private bool SaveCurrentObject()
         {
             if (ObjListView.SelectedItem is not ShowList item || !isObjectLoaded)
-                return;
+                return false;
 
             var (group, _) = ObjectGroup;
             var original = FindAppearance(item.Id);
             if (original == null)
-                return;
+                return false;
 
             if (IsModern)
             {
-                BoxPerDirection.CommitEdit(DataGridEditingUnit.Cell, true);
-                BoxPerDirection.CommitEdit(DataGridEditingUnit.Row, true);
+                if (!BoxPerDirection.CommitEdit(DataGridEditingUnit.Cell, true) ||
+                    !BoxPerDirection.CommitEdit(DataGridEditingUnit.Row, true))
+                    return false;
             }
 
+            using var edit = BeginProjectEdit("save object");
             var flags = CurrentObjectAppearance.Flags;
             SaveCommonFlags(flags);
             if (IsLegacy)
@@ -307,9 +322,14 @@ namespace Assets_Editor
                     SetObjectTransparency(CurrentObjectAppearance, (byte)oldAlpha);
             }
 
-            if (!original.Equals(CurrentObjectAppearance))
-                MarkProjectChanged();
-            group[group.IndexOf(original)] = CurrentObjectAppearance.Clone();
+            if (original.Equals(CurrentObjectAppearance))
+            {
+                hasPropertyChanges = false;
+                ResetDraftHistory();
+                return true;
+            }
+            loadedAppearance = CurrentObjectAppearance.Clone();
+            group[group.IndexOf(original)] = loadedAppearance;
             hasPropertyChanges = false;
             if (item.Id != CurrentObjectAppearance.Id)
             {
@@ -321,15 +341,17 @@ namespace Assets_Editor
             }
             AnimateSelectedListItem(item);
             A_FullInfo.Text = CurrentObjectAppearance.ToString();
-            StatusBar.MessageQueue?.Enqueue("Saved Current Object.");
+            ResetDraftHistory();
+            StatusBar.ShowMessage("Saved Current Object.");
+            return true;
         }
 
         private void SaveCommonFlags(AppearanceFlags flags)
         {
-            if (!string.IsNullOrWhiteSpace(A_FlagName.Text))
+            if (CurrentObjectAppearance.HasName || !string.IsNullOrWhiteSpace(A_FlagName.Text))
                 CurrentObjectAppearance.Name = A_FlagName.Text;
 
-            if (!string.IsNullOrWhiteSpace(A_FlagDescription.Text))
+            if (CurrentObjectAppearance.HasDescription || !string.IsNullOrWhiteSpace(A_FlagDescription.Text))
                 CurrentObjectAppearance.Description = A_FlagDescription.Text;
 
             if ((bool)A_FlagGround.IsChecked)

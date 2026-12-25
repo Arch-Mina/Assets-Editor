@@ -1,0 +1,20 @@
+<Window x:Class="Assets_Editor.HistoryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit"
+        Title="History" Width="380" Height="460" MinWidth="320" MinHeight="280"
+        Style="{StaticResource MaterialDesignWindow}" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <DockPanel Margin="16">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
+            <TextBlock Text="History limit" VerticalAlignment="Center"/>
+            <xctk:IntegerUpDown x:Name="Limit" Width="110" Margin="12,0" Minimum="1" Maximum="100000" ClipValueToMinMax="True"/>
+            <Button Content="Apply" Click="Apply_Click"/>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button x:Name="UndoButton" Content="Undo" Click="Undo_Click"/>
+            <Button x:Name="RedoButton" Content="Redo" Margin="8,0" Click="Redo_Click"/>
+            <Button Content="Close" IsCancel="True"/>
+        </StackPanel>
+        <ListBox x:Name="Steps" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"/>
+    </DockPanel>
+</Window>

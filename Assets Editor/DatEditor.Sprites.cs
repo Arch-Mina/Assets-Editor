@@ -215,6 +215,7 @@ namespace Assets_Editor
                 }
                 SprGroupSlider.Value = 0;
                 ChangeGroupType(0);
+                RecordDraft();
                 return;
             }
 
@@ -225,11 +226,13 @@ namespace Assets_Editor
                     info.ClearBoundingSquare();
                 else
                     info.BoundingSquare = (uint)value;
+                RecordDraft();
                 return;
             }
             if (sender == A_SprSize)
             {
                 info.PatternSize = (uint)value;
+                RecordDraft();
                 return;
             }
 
@@ -291,6 +294,7 @@ namespace Assets_Editor
             UpdateSpriteControls(info);
             isObjectLoaded = true;
             ForceSliderChange();
+            RecordDraft();
         }
 
         private void SprGroupSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -315,21 +319,26 @@ namespace Assets_Editor
 
         private void BoxPerDirection_RowEditEnding(object sender, DataGridRowEditEndingEventArgs e)
         {
-            if (BoundingBoxList.Count > 4)
-                BoundingBoxList.RemoveAt(BoundingBoxList.Count - 1);
-
-            if (BoundingBoxList.Count > 0)
+            if (e.EditAction != DataGridEditAction.Commit || restoringDraft)
+                return;
+            var target = CurrentSpriteInfo;
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.DataBind, new Action(() =>
             {
-                var spriteInfo = CurrentObjectAppearance.FrameGroup[(int)SprGroupSlider.Value].SpriteInfo;
-                spriteInfo.BoundingBoxPerDirection.Clear();
+                if (!isObjectLoaded || target != CurrentSpriteInfo)
+                    return;
+                if (BoundingBoxList.Count > 4)
+                    BoundingBoxList.RemoveAt(BoundingBoxList.Count - 1);
+                target.BoundingBoxPerDirection.Clear();
                 foreach (var box in BoundingBoxList)
-                    spriteInfo.BoundingBoxPerDirection.Add(new Box() { X = box.X, Y = box.Y, Width = box.Width, Height = box.Height });
-            }
+                    target.BoundingBoxPerDirection.Add(box.Clone());
+                RecordDraft();
+            }));
         }
 
         private void SprOpaque_Click(object sender, RoutedEventArgs e) {
             if (isObjectLoaded)
                 CurrentSpriteInfo.IsOpaque = A_SprOpaque.IsChecked == true;
+            RecordDraft();
         }
 
         private void BoxPerDirection_Delete(object sender, RoutedEventArgs e)
@@ -340,7 +349,8 @@ namespace Assets_Editor
                 var spriteInfo = CurrentObjectAppearance.FrameGroup[(int)SprGroupSlider.Value].SpriteInfo;
                 spriteInfo.BoundingBoxPerDirection.Clear();
                 foreach (var boxItem in BoundingBoxList)
-                    spriteInfo.BoundingBoxPerDirection.Add(boxItem);
+                    spriteInfo.BoundingBoxPerDirection.Add(boxItem.Clone());
+                RecordDraft();
             }
         }
     }

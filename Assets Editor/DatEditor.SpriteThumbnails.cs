@@ -1,0 +1,61 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+namespace Assets_Editor;
+
+public partial class DatEditor
+{
+    // Share decompression across both panels, including simultaneous requests for one sheet.
+    private readonly Dictionary<MainWindow.Catalog, (string File, Lazy<BitmapSource> Image)> previewSheets = [];
+
+    private static bool ScaleInView(System.Windows.Controls.ListView list) =>
+        list.View == null && (RenderCapability.Tier >> 16) >= 2;
+
+    private BitmapSource? ReadSpriteThumbnail(uint id, bool scaleInView)
+    {
+        if (IsLegacy || MainWindow.SprLists[(int)id] != null)
+            return Utils.CreateListThumbnail(GetPreviewSpriteStream(id), scaleInView);
+
+        var sheet = GetSheetData(id);
+        if (sheet == null)
+            return null;
+
+        Lazy<BitmapSource> image;
+        lock (previewSheets)
+        {
+            if (!previewSheets.TryGetValue(sheet, out var cached) || cached.File != sheet.File)
+            {
+                if (previewSheets.Count >= 32)
+                    previewSheets.Remove(previewSheets.Keys.First());
+                cached = (sheet.File, new Lazy<BitmapSource>(() =>
+                {
+                    lock (sheet)
+                    {
+                        using var bitmap = sheet.LoadSpriteSheet();
+                        return Utils.ToPreviewSource(bitmap);
+                    }
+                }));
+                previewSheets[sheet] = cached;
+            }
+            image = cached.Image;
+        }
+
+        var layout = GetSpriteLayout(sheet.SpriteType);
+        int slot = (int)id - sheet.FirstSpriteid;
+        var bounds = new Int32Rect(slot % layout.Cols * layout.SpriteSizeX,
+            slot / layout.Cols * layout.SpriteSizeY, layout.SpriteSizeX, layout.SpriteSizeY);
+        BitmapSource tile = new CroppedBitmap(image.Value, bounds);
+        int longest = Math.Max(bounds.Width, bounds.Height);
+        if (!scaleInView && longest > 3 * Sprite.DefaultSize)
+        {
+            double scale = 3.0 * Sprite.DefaultSize / longest;
+            tile = new TransformedBitmap(tile, new ScaleTransform(scale, scale));
+        }
+        tile.Freeze();
+        return tile;
+    }
+}

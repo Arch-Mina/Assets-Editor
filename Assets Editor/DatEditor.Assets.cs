@@ -66,9 +66,28 @@ namespace Assets_Editor
                 return;
             }
 
+            CompileModern();
+        }
+
+        private bool CompileModern()
+        {
+            try
+            {
+                return CompileModernAssets();
+            }
+            catch (Exception ex)
+            {
+                MainWindow.Log(ex.ToString(), "Error");
+                ErrorManager.ShowError(ex.Message);
+                return false;
+            }
+        }
+
+        private bool CompileModernAssets()
+        {
             if (!ValidateSpriteSheetCatalog())
             {
-                return;
+                return false;
             }
 
             File.Copy(System.IO.Path.Combine(MainWindow._assetsPath, "catalog-content.json"), System.IO.Path.Combine(MainWindow._assetsPath, "catalog-content.json-bak"), true);
@@ -77,7 +96,7 @@ namespace Assets_Editor
 
             if (!ValidateSpriteSheetCatalog())
             {
-                return;
+                return false;
             }
 
             try
@@ -111,15 +130,15 @@ namespace Assets_Editor
                 string message = $"Could not save the sprite sheets. {ex.Message}";
                 MainWindow.Log(message);
                 ErrorManager.ShowError(message);
-                return;
+                return false;
             }
 
             WriteCatalog(MainWindow._assetsPath, MainWindow.catalog);
-            var output = File.Create(MainWindow._datPath);
-            MainWindow.appearances.WriteTo(output);
-            output.Close();
+            using (var output = File.Create(MainWindow._datPath))
+                MainWindow.appearances.WriteTo(output);
             compiledRevision = projectRevision;
-            StatusBar.MessageQueue?.Enqueue($"Compiled.", null, null, null, false, true, TimeSpan.FromSeconds(2));
+            StatusBar.ShowMessage($"Compiled.");
+            return true;
         }
 
         internal static void WriteCatalog(string directory, List<MainWindow.Catalog> catalog)

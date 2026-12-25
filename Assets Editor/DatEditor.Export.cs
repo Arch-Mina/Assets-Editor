@@ -22,7 +22,7 @@ namespace Assets_Editor
             _ => throw new InvalidOperationException()
         };
 
-        private void AddExportObject_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void AddExportObject_Click(object sender, RoutedEventArgs e)
         {
             var selected = ObjListView.SelectedItems.Cast<ShowList>().ToList();
             if (selected.Count == 0)
@@ -59,19 +59,19 @@ namespace Assets_Editor
                 exportObjects.Effect.Count + exportObjects.Missile.Count;
         }
 
-        private void ExportObject_PreviewMouseLeftButtonDown(object sender, RoutedEventArgs e)
+        private void ExportObject_Click(object sender, RoutedEventArgs e)
         {
             if (IsLegacy)
             {
                 var selected = ObjListView.SelectedItems.Cast<ShowList>().Select(item => FindAppearance(item.Id)).ToList();
                 if (selected.Count > 0 && ObdDecoder.Export(selected))
-                    StatusBar.MessageQueue?.Enqueue("Successfully exported objects.");
+                    StatusBar.ShowMessage("Successfully exported objects.");
                 return;
             }
 
             if (int.Parse(AddExportObjectCounter.Badge.ToString() ?? "0") == 0)
             {
-                StatusBar.MessageQueue?.Enqueue($"Export list is empty.", null, null, null, false, true, TimeSpan.FromSeconds(2));
+                StatusBar.ShowMessage($"Export list is empty.");
                 return;
             }
 
@@ -84,7 +84,7 @@ namespace Assets_Editor
                 using var output = File.Create(fullPath);
                 exportObjects.WriteTo(output);
                 ClearExportList();
-                StatusBar.MessageQueue?.Enqueue($"Successfully exported objects.", null, null, null, false, true, TimeSpan.FromSeconds(2));
+                StatusBar.ShowMessage($"Successfully exported objects.");
             }
         }
 

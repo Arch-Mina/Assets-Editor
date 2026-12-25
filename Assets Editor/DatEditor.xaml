@@ -18,6 +18,32 @@
         <ItemsPanelTemplate x:Key="TilePanel">
             <local:AssetTilePanel/>
         </ItemsPanelTemplate>
+        <Style x:Key="TileItem" TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Style.Triggers>
+                <Trigger Property="materialDesign:TransitionAssist.DisableTransitions" Value="True">
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListViewItem">
+                                <Grid Background="Transparent">
+                                    <Border x:Name="Selection" Background="{DynamicResource PrimaryHueMidBrush}" Opacity="0"/>
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Selection" Property="Opacity" Value="0.1"/>
+                                    </Trigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="Selection" Property="Opacity" Value="0.3"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
         <DataTemplate x:Key="TileTemplate">
             <Grid Width="56" Height="70">
                 <Grid.RowDefinitions>
@@ -49,6 +75,10 @@
                                             ToolTip="Switch list / tile view" Click="ToggleAssetView">
                                         <materialDesign:PackIcon x:Name="ViewIcon" Kind="ViewGrid" Width="18" Height="18"/>
                                     </Button>
+                                    <Button x:Name="SpriteLock" DockPanel.Dock="Right" Style="{StaticResource ToolButton}"
+                                            ToolTip="Unlock sprite swapping" Visibility="Collapsed" Click="ToggleSpriteLock">
+                                        <materialDesign:PackIcon x:Name="LockIcon" Kind="Lock" Width="18" Height="18"/>
+                                    </Button>
                                     <Button x:Name="SpriteHelp" DockPanel.Dock="Right" Style="{StaticResource ToolButton}"
                                             ToolTip="Help" Visibility="Collapsed"
                                             PreviewMouseLeftButtonDown="SpriteListHelp_PreviewMouseLeftButtonDown">
@@ -66,6 +96,9 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="Name" Value="PropertiesPane">
                                 <Setter TargetName="ViewSwitch" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                            <Trigger Property="Name" Value="SpritesPane">
+                                <Setter TargetName="SpriteLock" Property="Visibility" Value="Visible"/>
                             </Trigger>
                             <Trigger Property="Tag" Value="SpriteHelp">
                                 <Setter TargetName="SpriteHelp" Property="Visibility" Value="Visible"/>
@@ -304,6 +337,12 @@
                             </MenuItem.Icon>
                         </MenuItem>
                     </MenuItem>
+                    <MenuItem Header="_Edit">
+                        <MenuItem x:Name="UndoMenu" Header="Undo" InputGestureText="Ctrl+Z" Click="Undo_Click"/>
+                        <MenuItem x:Name="RedoMenu" Header="Redo" InputGestureText="Ctrl+Y" Click="Redo_Click"/>
+                        <Separator/>
+                        <MenuItem Header="History..." Click="History_Click"/>
+                    </MenuItem>
                     <MenuItem Header="_Tools">
                         <MenuItem Header="Lua Script Editor" Click="OpenLuaWindow_Click">
                             <MenuItem.Icon>
@@ -330,9 +369,7 @@
                     <Label Content="Dark" VerticalAlignment="Center"/>
                 </StackPanel>
             </DockPanel>
-            <Border DockPanel.Dock="Bottom" Height="50" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" Margin="6,0,6,6">
-                <materialDesign:Snackbar  x:Name="StatusBar" MessageQueue="{materialDesign:MessageQueue}" IsActive="False" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ScrollViewer.VerticalScrollBarVisibility="Disabled" Padding="0,-20,0,0" />
-            </Border>
+            <local:MessageStatus x:Name="StatusBar" DockPanel.Dock="Bottom" Height="24" Margin="6,0,6,6"/>
             <Grid Margin="6" ClipToBounds="True">
                 <Grid x:Name="Workspace"/>
                 <Canvas x:Name="DockPreview" Background="Transparent" Visibility="Collapsed" AllowDrop="True"
@@ -363,7 +400,7 @@
                         <TabItem Header="Effects"/>
                         <TabItem Header="Missiles"/>
                     </TabControl>
-                    <local:AssetListView Style="{StaticResource {x:Type ListView}}" Grid.Row="1" x:Name="ObjListView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" SelectionMode="Extended"  ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.ScrollChanged="ObjListView_ScrollChanged" SelectionChanged="ObjListView_SelectionChanged" SelectedIndex="0" Margin="0,5,0,0" PreviewMouseRightButtonDown="ObjListView_PreviewMouseRightButtonDown" AllowDrop="True" Drop="ObjListView_Drop" DragLeave="ObjListView_DragLeave" DragOver="ObjListView_DragOver">
+                    <local:AssetListView Style="{StaticResource {x:Type ListView}}" Grid.Row="1" x:Name="ObjListView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" SelectionMode="Extended"  ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.ScrollChanged="ObjListView_ScrollChanged" SelectionChanged="ObjListView_SelectionChanged" SelectedIndex="0" Margin="0,5,0,0" AllowDrop="True" Drop="ObjListView_Drop" DragLeave="ObjListView_DragLeave" DragOver="ObjListView_DragOver">
                         <ListView.View>
                             <GridView AllowsColumnReorder="False">
                                 <GridView.ColumnHeaderContainerStyle>
@@ -401,24 +438,24 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Orientation="Vertical">
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <Button x:Name="ObjectClone" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ContentDuplicate}" Width="35" Height="35" ToolTip="Duplicate Object" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ObjectClone_PreviewMouseLeftButtonDown"/>
-                                    <Button x:Name="CopyFlags" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ArrangeBringForward}" Width="35" Height="35" ToolTip="Copy Flags" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="CopyObjectFlags"/>
-                                    <Button x:Name="PasteFlags" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ArrangeSendBackward}" Width="35" Height="35" ToolTip="Paste Flags" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="PasteObjectFlags"/>
+                                    <Button x:Name="ObjectClone" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ContentDuplicate}" Width="35" Height="35" ToolTip="Duplicate Object" materialDesign:RippleAssist.IsDisabled="True" Click="ObjectClone_Click"/>
+                                    <Button x:Name="CopyFlags" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ArrangeBringForward}" Width="35" Height="35" ToolTip="Copy Flags" materialDesign:RippleAssist.IsDisabled="True" Click="CopyObjectFlags"/>
+                                    <Button x:Name="PasteFlags" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ArrangeSendBackward}" Width="35" Height="35" ToolTip="Paste Flags" materialDesign:RippleAssist.IsDisabled="True" Click="PasteObjectFlags"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <Button x:Name="ObjectSave" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ContentSave}" Width="35" Height="35" ToolTip="Save Changes" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ObjectSave_PreviewMouseLeftButtonDown"/>
-                                    <Button x:Name="NewObject" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon FilePlus}" Width="35" Height="35" ToolTip="New Object" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="NewObject_PreviewMouseLeftButtonDown"/>
-                                    <Button x:Name="DeleteObject" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon Delete}" Width="35" Height="35" ToolTip="Delete Object" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="DeleteObject_PreviewMouseLeftButtonDown"/>
+                                    <Button x:Name="ObjectSave" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ContentSave}" Width="35" Height="35" ToolTip="Save Changes" materialDesign:RippleAssist.IsDisabled="True" Click="ObjectSave_Click"/>
+                                    <Button x:Name="NewObject" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon FilePlus}" Width="35" Height="35" ToolTip="New Object" materialDesign:RippleAssist.IsDisabled="True" Click="NewObject_Click"/>
+                                    <Button x:Name="DeleteObject" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon Delete}" Width="35" Height="35" ToolTip="Delete Object" materialDesign:RippleAssist.IsDisabled="True" Click="DeleteObject_Click"/>
                                 </StackPanel>
                             </StackPanel>
-                            <Button Grid.Column="2" x:Name="ExportObject" Style="{StaticResource MaterialDesignFloatingActionButton}"  Width="35" Height="35" ToolTip="Export Objects" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ExportObject_PreviewMouseLeftButtonDown">
+                            <Button Grid.Column="2" x:Name="ExportObject" Style="{StaticResource MaterialDesignFloatingActionButton}"  Width="35" Height="35" ToolTip="Export Objects" materialDesign:RippleAssist.IsDisabled="True" Click="ExportObject_Click">
                                 <materialDesign:PackIcon Width="30" Height="30" Kind="DatabaseArrowUpOutline" />
                             </Button>
-                            <Button Grid.Column="3" x:Name="ImportObject" Style="{StaticResource MaterialDesignFloatingActionButton}"  Width="35" Height="35" ToolTip="Import Objects" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ImportObject_PreviewMouseLeftButtonDown">
+                            <Button Grid.Column="3" x:Name="ImportObject" Style="{StaticResource MaterialDesignFloatingActionButton}"  Width="35" Height="35" ToolTip="Import Objects" materialDesign:RippleAssist.IsDisabled="True" Click="ImportObject_Click">
                                 <materialDesign:PackIcon Width="30" Height="30" Kind="DatabaseArrowDownOutline" />
                             </Button>
                             <materialDesign:Badged x:Name="AddExportObjectCounter" Grid.Column="1" Badge="0" Width="35" Height="35" VerticalAlignment="Center">
-                                <Button x:Name="AddExportObject" Style="{StaticResource MaterialDesignFloatingActionButton}"  Width="35" Height="35" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="AddExportObject_PreviewMouseLeftButtonDown" PreviewMouseRightButtonDown="AddExportObject_PreviewMouseRightButtonDown">
+                                <Button x:Name="AddExportObject" Style="{StaticResource MaterialDesignFloatingActionButton}"  Width="35" Height="35" materialDesign:RippleAssist.IsDisabled="True" Click="AddExportObject_Click" PreviewMouseRightButtonDown="AddExportObject_PreviewMouseRightButtonDown">
                                     <Button.ToolTip>
                                         <ToolTip>
                                             <TextBlock>
@@ -1032,18 +1069,8 @@
                               HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                               VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True"
                               SelectionMode="Extended" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                              ScrollViewer.ScrollChanged="SprListView_ScrollChanged"
+                              ScrollViewer.ScrollChanged="SprListView_ScrollChanged" SelectionChanged="SprListView_SelectionChanged"
                               SelectedIndex="0">
-                        <ListView.Resources>
-                            <ContextMenu x:Key="RowContextMenu">
-                                <MenuItem Header="Edit Sprite" Click="EditSprite_Click"/>
-                            </ContextMenu>
-                        </ListView.Resources>
-                        <ListView.ItemContainerStyle>
-                            <Style TargetType="ListViewItem" BasedOn="{StaticResource MaterialDesignGridViewItem}">
-                                <Setter Property="ContextMenu" Value="{StaticResource RowContextMenu}"/>
-                            </Style>
-                        </ListView.ItemContainerStyle>
                         <ListView.View>
                             <GridView AllowsColumnReorder="False">
                                 <GridView.ColumnHeaderContainerStyle>
@@ -1063,22 +1090,22 @@
                             </GridView>
                         </ListView.View>
                     </local:AssetListView>
-                    <xctk:IntegerUpDown Grid.Row="1" Grid.Column="0" x:Name="SprListViewSelectedIndex" ParsingNumberStyle="Integer" Value="{Binding ElementName=SprListView, Path=SelectedIndex, Mode=TwoWay}" ValueChanged="SprListViewSelectedIndex_ValueChanged" Minimum="0" Focusable="False" Background="{DynamicResource MaterialDesignLightSeparatorBackground}"/>
+                    <xctk:IntegerUpDown Grid.Row="1" Grid.Column="0" x:Name="SprListViewSelectedIndex" ParsingNumberStyle="Integer" Value="0" ValueChanged="SprListViewSelectedIndex_ValueChanged" Minimum="0" Focusable="False" Background="{DynamicResource MaterialDesignLightSeparatorBackground}"/>
                     <Border Grid.Row="2" Grid.Column="0" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Top" HorizontalAlignment="Stretch" Margin="0,5,0,5">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                            <Button x:Name="SpriteExport" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Export Sprite" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="SpriteExport_PreviewMouseLeftButtonDown" HorizontalAlignment="Left" VerticalAlignment="Center">
+                            <Button x:Name="SpriteExport" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Export Sprite" materialDesign:RippleAssist.IsDisabled="True" Click="SpriteExport_Click" HorizontalAlignment="Left" VerticalAlignment="Center">
                                 <materialDesign:PackIcon Kind="FileExport" Width="25" Height="25"/>
                             </Button>
-                            <Button x:Name="OpenSpriteManager" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Open Sprite Manager" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="OpenSpriteManager_PreviewMouseLeftButtonDown" HorizontalAlignment="Left" VerticalAlignment="Center">
+                            <Button x:Name="OpenSpriteManager" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Open Sprite Manager" materialDesign:RippleAssist.IsDisabled="True" Click="OpenSpriteManager_Click" HorizontalAlignment="Left" VerticalAlignment="Center">
                                 <materialDesign:PackIcon Kind="CameraImage" Width="25" Height="25"/>
                             </Button>
-                            <Button x:Name="ImportSprite" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Import Sprite" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ImportSprite_PreviewMouseLeftButtonDown" VerticalAlignment="Center">
+                            <Button x:Name="ImportSprite" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Import Sprite" materialDesign:RippleAssist.IsDisabled="True" Click="ImportSprite_Click" VerticalAlignment="Center">
                                 <materialDesign:PackIcon Kind="FileImport" Width="25" Height="25"/>
                             </Button>
-                            <Button x:Name="DeleteSprite" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Delete Sprite" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="DeleteSprite_PreviewMouseLeftButtonDown" VerticalAlignment="Center">
+                            <Button x:Name="DeleteSprite" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Delete Sprite" materialDesign:RippleAssist.IsDisabled="True" Click="DeleteSprite_Click" VerticalAlignment="Center">
                                 <materialDesign:PackIcon Kind="Delete" Width="25" Height="25"/>
                             </Button>
-                            <Button x:Name="ReplaceSprite" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Replace Sprite" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ReplaceSprite_PreviewMouseLeftButtonDown" VerticalAlignment="Center">
+                            <Button x:Name="ReplaceSprite" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Replace Sprite" materialDesign:RippleAssist.IsDisabled="True" Click="ReplaceSprite_Click" VerticalAlignment="Center">
                                 <materialDesign:PackIcon Kind="FileReplaceOutline" Width="25" Height="25"/>
                             </Button>
                         </StackPanel>

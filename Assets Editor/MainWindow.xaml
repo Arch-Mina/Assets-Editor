@@ -102,6 +102,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="auto" />
                 <RowDefinition Height="*" />
+                <RowDefinition Height="auto" />
             </Grid.RowDefinitions>
 
             <Grid x:Name="PresetsConfGrid" Grid.Row="0">
@@ -439,10 +440,7 @@ ToolTip="Remove preset">
                     </StackPanel>
                 </TabItem>
             </TabControl>
-            <materialDesign:Snackbar Grid.Row="1" x:Name="StatusBar"
-                                     MessageQueue="{materialDesign:MessageQueue}"
-                                     HorizontalContentAlignment="Center" VerticalAlignment="Bottom"
-                                     Margin="0,0,0,52"/>
+            <local:MessageStatus Grid.Row="2" x:Name="StatusBar" Height="24" Margin="0,0,0,10"/>
         </Grid>
     </Grid>
 </Window>

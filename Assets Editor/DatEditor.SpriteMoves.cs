@@ -19,16 +19,13 @@ public partial class DatEditor
             if (IsModern)
                 StageSpriteMoves(moves, streams);
             foreach (var (from, to) in moves)
-                MainWindow.SprLists[(int)to] = streams[from];
+                SetSprite((int)to, streams[from]);
         }
         catch (Exception error)
         {
             ErrorManager.ShowError($"Cannot move sprites. {error.Message}");
             return false;
         }
-        spriteThumbnails.Clear();
-        thumbnails.Clear();
-        InternalUpdateThingPreview();
         return true;
     }
 
@@ -66,6 +63,7 @@ public partial class DatEditor
         }
         foreach (var (sheet, pending) in staged)
         {
+            projectEdit?.TrackSheet(sheet);
             sheet.File = pending.File;
             sheet.PendingSheetData = pending.PendingSheetData;
         }

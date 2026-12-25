@@ -36,6 +36,7 @@ namespace Assets_Editor;
 /// </summary>
 public partial class LuaWindow : Window, INotifyPropertyChanged {
     private Script? _luaScript;
+    private readonly LuaThings things = new();
     private ObservableCollection<dynamic> _dataItems = [];
     private ListCollectionView? _gridView;
     private string? _results;
@@ -236,14 +237,14 @@ return generateChartData()
             // g_things
             Table g_things = new(_luaScript);
             _luaScript.Globals["g_things"] = g_things;
-            g_things["getOutfits"] = DynValue.NewCallback(LuaThings.Lua_getOutfits);
-            g_things["getItems"] = DynValue.NewCallback(LuaThings.Lua_getItems);
-            g_things["getEffects"] = DynValue.NewCallback(LuaThings.Lua_getEffects);
-            g_things["getMissiles"] = DynValue.NewCallback(LuaThings.Lua_getMissiles);
-            g_things["getOutfitById"] = DynValue.NewCallback(LuaThings.Lua_getOutfitById);
-            g_things["getItemById"] = DynValue.NewCallback(LuaThings.Lua_getItemById);
-            g_things["getEffectById"] = DynValue.NewCallback(LuaThings.Lua_getEffectById);
-            g_things["getMissileById"] = DynValue.NewCallback(LuaThings.Lua_getMissileById);
+            g_things["getOutfits"] = DynValue.NewCallback(things.Lua_getOutfits);
+            g_things["getItems"] = DynValue.NewCallback(things.Lua_getItems);
+            g_things["getEffects"] = DynValue.NewCallback(things.Lua_getEffects);
+            g_things["getMissiles"] = DynValue.NewCallback(things.Lua_getMissiles);
+            g_things["getOutfitById"] = DynValue.NewCallback(things.Lua_getOutfitById);
+            g_things["getItemById"] = DynValue.NewCallback(things.Lua_getItemById);
+            g_things["getEffectById"] = DynValue.NewCallback(things.Lua_getEffectById);
+            g_things["getMissileById"] = DynValue.NewCallback(things.Lua_getMissileById);
 
         } catch (Exception ex) {
             ErrorManager.ShowError($"Failed to initialize Lua engine: {ex.Message}");
@@ -320,8 +321,10 @@ return generateChartData()
                                    .Select(d => new Dictionary<string, object>(d))
                                    .ToList();
 
+        things.Begin(MainWindow.appearances);
         // Run Lua on a background thread
         Task.Run(() => {
+            bool completed = false;
             try {
                 var lua = _luaScript;
 
@@ -381,6 +384,7 @@ return generateChartData()
                     }
                 });
 
+                completed = true;
                 // Execution finished successfully, update UI
                 Dispatcher.Invoke(() =>
                 {
@@ -413,6 +417,14 @@ return generateChartData()
                     FlushPrintInternal();
                     Results += $"\nError executing Lua script: {ex.Message}\n\nStack Trace:\n{ex.StackTrace}";
                 });
+            } finally {
+                var changes = things.Finish();
+                if (completed && changes.Count > 0) {
+                    Dispatcher.Invoke(() => {
+                        if (Owner is DatEditor editor && editor.IsVisible && !editor.ApplyScriptChanges(changes))
+                            Results += "\nChanges could not be applied. Check the object IDs and concurrent edits.";
+                    });
+                }
             }
 
         });

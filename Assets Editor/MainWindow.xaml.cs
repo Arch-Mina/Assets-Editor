@@ -137,6 +137,12 @@ public partial class MainWindow : Window
 
     public class Settings
     {
+        private int historyLimit = 300;
+        public int HistoryLimit
+        {
+            get => historyLimit;
+            set => historyLimit = Math.Clamp(value, 1, EditHistory.Maximum);
+        }
         public Dictionary<string, DatEditor.PaneLayout>? EditorLayout { get; set; }
         public bool StartOnNewTab { get; set; }
         public bool DarkMode { get; set; }
@@ -386,10 +392,7 @@ public partial class MainWindow : Window
     private void RenamePreset_Click(object sender, RoutedEventArgs e) {
         // no preset to rename
         if (CurrentPresetDropdown.SelectedItem is not PresetSettings preset) {
-            StatusBar.MessageQueue?.Enqueue(
-                "No preset selected!",
-                null, null, null, false, true, TimeSpan.FromSeconds(1)
-            );
+            StatusBar.ShowMessage("No preset selected!");
             return;
         }
 
@@ -405,20 +408,14 @@ public partial class MainWindow : Window
     private void DeletePreset_Click(object sender, RoutedEventArgs e) {
         // no preset to delete
         if (CurrentPresetDropdown.SelectedItem == null) {
-            StatusBar.MessageQueue?.Enqueue(
-                "No preset available!",
-                null, null, null, false, true, TimeSpan.FromSeconds(1)
-            );
+            StatusBar.ShowMessage("No preset available!");
             return;
         }
 
         // some other object got there by accident
         // prevent crash
         if (CurrentPresetDropdown.SelectedItem is not PresetSettings preset) {
-            StatusBar.MessageQueue?.Enqueue(
-                "Failed to remove preset!",
-                null, null, null, false, true, TimeSpan.FromSeconds(1)
-            );
+            StatusBar.ShowMessage("Failed to remove preset!");
 
             return;
         }
@@ -436,10 +433,7 @@ public partial class MainWindow : Window
 
         // multiple presets available, delete current one
         if (SettingsList.Presets == null) {
-            StatusBar.MessageQueue?.Enqueue(
-                "Failed to remove preset!",
-                null, null, null, false, true, TimeSpan.FromSeconds(1)
-            );
+            StatusBar.ShowMessage("Failed to remove preset!");
             return;
         }
 
@@ -464,10 +458,7 @@ public partial class MainWindow : Window
     {
         string newName = PresetNameTextBox.Text.Trim();
         if (string.IsNullOrEmpty(newName)) {
-            StatusBar.MessageQueue?.Enqueue(
-                "Preset name cannot be empty!",
-                null, null, null, false, true, TimeSpan.FromSeconds(1)
-            );
+            StatusBar.ShowMessage("Preset name cannot be empty!");
             return;
         }
 
@@ -502,7 +493,7 @@ public partial class MainWindow : Window
     private void CopyAssetsPath(object sender, RoutedEventArgs e)
     {
         Dispatcher.Invoke(() => {
-            ClipboardManager.CopyText(AssetsPath.Text, "Path", StatusBar, 1);
+            ClipboardManager.CopyText(AssetsPath.Text, "Path", StatusBar);
         });
     }
 

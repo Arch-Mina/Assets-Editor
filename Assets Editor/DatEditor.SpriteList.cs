@@ -29,26 +29,29 @@ namespace Assets_Editor
                 if (!MainWindow.SprLists.ContainsKey((int)id))
                     return;
 
-                spriteThumbnails.Load(item, 1, _ =>
-                {
-                    var stream = GetPreviewSpriteStream(id);
-                    return Utils.CreateListThumbnail(stream);
-                });
+                bool scaleInView = ScaleInView(SprListView);
+                spriteThumbnails.Load(item, 1, _ => ReadSpriteThumbnail(id, scaleInView));
             });
+        }
+
+        private void SprListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (SprListViewSelectedIndex != null && e.OriginalSource == SprListView)
+                SprListViewSelectedIndex.Value = SprListView.SelectedIndex >= 0 ? SprListView.SelectedIndex : null;
         }
 
         private void SprListViewSelectedIndex_ValueChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
         {
-            if (SprListView.IsLoaded && e.NewValue != null)
-            {
-                int nIndex = (int)e.NewValue;
-                SprListView.SelectedIndex = nIndex;
-                if (SprListView.SelectedItem != null)
-                    SprListView.ScrollIntoView(SprListView.SelectedItem);
-            }
+            // A selection change also updates the bound field. Only navigate on an ID edit.
+            if (!SprListView.IsLoaded || e.NewValue is not int index || index == SprListView.SelectedIndex)
+                return;
+
+            SprListView.SelectedIndex = index;
+            if (SprListView.SelectedItem != null)
+                SprListView.ScrollIntoView(SprListView.SelectedItem);
         }
 
-        private void OpenSpriteManager_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void OpenSpriteManager_Click(object sender, RoutedEventArgs e)
         {
             SprEditor sprEditor = new SprEditor(this);
             SprEditor.CustomSheetsList.Clear();
@@ -56,7 +59,7 @@ namespace Assets_Editor
             sprEditor.Show();
         }
 
-        private void SpriteExport_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void SpriteExport_Click(object sender, RoutedEventArgs e)
         {
             List<ShowList> selectedItems = SprListView.SelectedItems.Cast<ShowList>().ToList();
             if (selectedItems.Any())
@@ -104,10 +107,8 @@ namespace Assets_Editor
             }
         }
 
-        private void EditSprite_Click(object sender, RoutedEventArgs e)
+        private void EditSprite(ShowList showList)
         {
-            if (sender is not MenuItem menuItem) return;
-            if (menuItem.DataContext is not ShowList showList) return;
 
             SprEditor sprEditor = new SprEditor(this);
             SprEditor.CustomSheetsList.Clear();

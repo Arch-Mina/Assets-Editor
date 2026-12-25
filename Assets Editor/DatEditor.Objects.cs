@@ -17,8 +17,10 @@ namespace Assets_Editor
         internal readonly ObservableCollection<ShowList> ThingsEffect = [];
         internal readonly ObservableCollection<ShowList> ThingsMissile = [];
 
-        private (Google.Protobuf.Collections.RepeatedField<Appearance> Group, ObservableCollection<ShowList> Items) ObjectGroup =>
-            ObjectMenu.SelectedIndex switch
+        private (Google.Protobuf.Collections.RepeatedField<Appearance> Group, ObservableCollection<ShowList> Items) ObjectGroup => GroupAt(ObjectMenu.SelectedIndex);
+
+        private (Google.Protobuf.Collections.RepeatedField<Appearance> Group, ObservableCollection<ShowList> Items) GroupAt(int category) =>
+            category switch
             {
                 0 => (MainWindow.appearances.Outfit, ThingsOutfit),
                 1 => (MainWindow.appearances.Object, ThingsItem),
@@ -34,7 +36,7 @@ namespace Assets_Editor
             var (group, _) = ObjectGroup;
             replacement.Id = ReplaceObjectAppearance.Id;
             group[group.IndexOf(ReplaceObjectAppearance)] = replacement;
-            MarkProjectChanged();
+
             ReplaceObjectAppearance = null;
             LoadSelectedObjectAppearances(replacement);
             AnimateSelectedListItem((ShowList)ObjListView.SelectedItem);
@@ -106,8 +108,17 @@ namespace Assets_Editor
 
         }
 
+        private bool deletingObjects;
+        private Appearance? loadedAppearance;
+
         private void ObjListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (deletingObjects)
+                return;
+            if (loadedAppearance != null && ObjListView.SelectedItem is ShowList selected &&
+                selected.Id == loadedAppearance.Id && ReferenceEquals(loadedAppearance, FindAppearance(selected.Id)))
+                return;
+
             if (ObjListView.SelectedItems.Count == 0 && e.RemovedItems.Count > 0 &&
                 ObjListView.Items.Contains(e.RemovedItems[0]))
             {
@@ -115,13 +126,20 @@ namespace Assets_Editor
                 return;
             }
 
+            LoadObjectSelection();
+        }
+
+        private void LoadObjectSelection()
+        {
             var item = ObjListView.SelectedItem as ShowList;
             var appearance = item == null ? null : FindAppearance(item.Id);
             if (appearance == null || appearance.FrameGroup.Count == 0)
             {
                 StopAnimationPreview();
                 CurrentObjectAppearance = null;
+                loadedAppearance = null;
                 isObjectLoaded = false;
+                ResetDraftHistory();
                 SpriteViewerGrid.Children.Clear();
                 return;
             }
@@ -142,6 +160,8 @@ namespace Assets_Editor
         {
             StopAnimationPreview();
             isObjectLoaded = false;
+            loadedAppearance = appearance;
+            currentDraft = null;
             CurrentObjectAppearance = appearance.Clone();
             LoadCurrentObjectAppearances();
             hasPropertyChanges = false;
@@ -155,6 +175,7 @@ namespace Assets_Editor
                 isUpdatingFrame = false;
             }
             ChangeGroupType(0);
+            ResetDraftHistory();
         }
 
         private Appearance CreateObject(uint id)
@@ -187,22 +208,24 @@ namespace Assets_Editor
             return appearance;
         }
 
-        private void NewObject_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void NewObject_Click(object sender, RoutedEventArgs e)
         {
+            using var edit = BeginProjectEdit("create object");
             var (group, items) = ObjectGroup;
             uint firstId = ObjectMenu.SelectedIndex == 1 ? 100u : 1u;
             uint id = group.Count > 0 ? group.Max(item => item.Id) + 1 : firstId;
             group.Add(CreateObject(id));
-            MarkProjectChanged();
+
             var item = new ShowList { Id = id };
             items.Add(item);
             ObjListView.SelectedItem = item;
             ObjListView.ScrollIntoView(item);
-            StatusBar.MessageQueue?.Enqueue("Object successfully created.");
+            StatusBar.ShowMessage("Object successfully created.");
         }
 
-        private void ObjectClone_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void ObjectClone_Click(object sender, RoutedEventArgs e)
         {
+            using var edit = BeginProjectEdit("duplicate objects");
             List<ShowList> selectedItems = [.. ObjListView.SelectedItems.Cast<ShowList>()];
             if (selectedItems.Count == 0)
                 return;
@@ -219,50 +242,73 @@ namespace Assets_Editor
                 Utils.OnAppearanceCloned(origItem, ref clonedItem);
 
                 group.Add(clonedItem);
-                MarkProjectChanged();
+
                 targetList.Add(new ShowList { Id = clonedItem.Id });
             }
             ObjListView.SelectedItem = targetList[^1];
             ObjListView.ScrollIntoView(targetList[^1]);
-            StatusBar.MessageQueue?.Enqueue($"Successfully duplicated {selectedItems.Count} {(selectedItems.Count == 1 ? "object" : "objects")}.");
+            StatusBar.ShowMessage($"Successfully duplicated {selectedItems.Count} {(selectedItems.Count == 1 ? "object" : "objects")}.");
         }
 
-        private void DeleteObject_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void DeleteObject_Click(object sender, RoutedEventArgs e)
         {
+            using var edit = BeginProjectEdit("delete objects");
             var (group, items) = ObjectGroup;
-            var selected = ObjListView.SelectedItems.Cast<ShowList>().ToList();
+            var selected = ObjListView.SelectedItems.Cast<ShowList>().Select(item => item.Id).ToHashSet();
             if (selected.Count == 0)
                 return;
 
             int index = ObjListView.SelectedIndex;
-            if (IsLegacy)
+            bool scrollToEnd = ObjListView.View != null && selected.Contains(((ShowList)ObjListView.Items[^1]).Id);
+            var removed = new HashSet<uint>();
+            thumbnails.Clear();
+            deletingObjects = true;
+            try
             {
-                // DAT records are addressed by position. Keep a blank record for a gap.
-                var item = (ShowList)ObjListView.SelectedItem;
-                var appearance = FindAppearance(item.Id);
-                if (appearance == null)
-                    return;
-                if (appearance != group.Last())
+                // Legacy DAT records are addressed by position. Only truncate a contiguous suffix.
+                for (int i = group.Count - 1; i >= 0; i--)
                 {
-                    var blank = CreateObject(item.Id);
-                    group[group.IndexOf(appearance)] = blank;
-                    MarkProjectChanged();
-                    LoadSelectedObjectAppearances(blank);
-                    AnimateSelectedListItem(item);
-                    StatusBar.MessageQueue?.Enqueue("Object successfully deleted.");
-                    return;
+                    uint id = group[i].Id;
+                    if (!selected.Contains(id))
+                        continue;
+                    if (IsLegacy && i != group.Count - 1)
+                        group[i] = CreateObject(id);
+                    else
+                    {
+                        removed.Add(id);
+                        group.RemoveAt(i);
+                    }
                 }
-                selected = [item];
-            }
-            foreach (var item in selected)
-            {
-                group.Remove(FindAppearance(item.Id));
-                MarkProjectChanged();
-                items.Remove(item);
-            }
-            ObjListView.SelectedIndex = Math.Min(index, ObjListView.Items.Count - 1);
+                for (int i = items.Count - 1; i >= 0; i--)
+                {
+                    if (removed.Contains(items[i].Id))
+                        items.RemoveAt(i);
+                }
 
-            StatusBar.MessageQueue?.Enqueue("Object successfully deleted.");
+                int last = ObjListView.Items.Count - 1;
+                ObjListView.SelectedIndex = scrollToEnd ? last : Math.Min(index, last);
+            }
+            finally
+            {
+                deletingObjects = false;
+            }
+            LoadObjectSelection();
+            thumbnails.Refresh(ObjListView, AnimateSelectedListItem);
+            if (scrollToEnd && ObjListView.Items.Count > 0)
+            {
+                ObjListView.ScrollIntoView(ObjListView.Items[^1]);
+                Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() =>
+                {
+                    var scroll = Utils.FindVisualChild<ScrollViewer>(ObjListView);
+                    if (scroll == null)
+                        return;
+                    scroll.ScrollToEnd();
+                    scroll.UpdateLayout();
+                    if (scroll.VerticalOffset < scroll.ScrollableHeight)
+                        scroll.ScrollToEnd();
+                }));
+            }
+            StatusBar.ShowMessage("Object successfully deleted.");
         }
 
         private void A_FlagIdCheck_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -272,20 +318,24 @@ namespace Assets_Editor
 
             if (id <= (ObjectMenu.SelectedIndex == 1 ? 100 : 0) || FindAppearance((uint)id) != null)
             {
-                StatusBar.MessageQueue?.Enqueue("Invalid Id, make sure the Id is unique.");
+                StatusBar.ShowMessage("Invalid Id, make sure the Id is unique.");
                 return;
             }
             CurrentObjectAppearance.Id = (uint)id;
-            StatusBar.MessageQueue?.Enqueue("Valid Id.");
+            RecordDraft("object ID");
+            StatusBar.ShowMessage("Valid Id.");
         }
 
         internal void AnimateSelectedListItem(ShowList showList)
         {
-            if (ObjListView.ItemContainerGenerator.ContainerFromItem(showList) is not ListViewItem)
+            if (ObjListView.ItemContainerGenerator.ContainerFromItem(showList) is not ListViewItem container)
                 return;
 
             showList.ClearThumbnail();
-            var appearance = FindAppearance(showList.Id);
+            var groupItems = ObjectGroup.Group;
+            int position = ObjListView.ItemContainerGenerator.IndexFromContainer(container);
+            var appearance = position >= 0 && position < groupItems.Count && groupItems[position].Id == showList.Id
+                ? groupItems[position] : FindAppearance(showList.Id);
             if (appearance == null || appearance.FrameGroup.Count == 0)
                 return;
 
@@ -296,17 +346,23 @@ namespace Assets_Editor
             }
             showList.Exported = ExportGroup.Any(a => a.Id == showList.Id);
 
-            var group = appearance.FrameGroup[0].Clone();
+            var group = appearance.FrameGroup[0];
             var info = group.SpriteInfo;
+            if (info == null)
+                return;
             int frameCount = Math.Max(1, info.Animation?.SpritePhase.Count ?? 0);
             int x = ObjectMenu.SelectedIndex is 0 or 2 ? Math.Clamp((int)info.PatternWidth - 1, 0, 2) : 0;
             int y = ObjectMenu.SelectedIndex == 2 ? Math.Clamp((int)info.PatternHeight - 1, 0, 1) : 0;
-            thumbnails.Load(showList, frameCount, frame =>
+            var ids = new uint[frameCount];
+            for (int frame = 0; frame < frameCount; frame++)
             {
                 int index = GetSpriteIndex(group, 0, x, y, 0, frame);
-                var stream = MainWindow.getSpriteStream((int)info.SpriteId[index]);
-                return Utils.CreateObjectThumbnail(stream);
-            });
+                if ((uint)index >= info.SpriteId.Count)
+                    return;
+                ids[frame] = info.SpriteId[index];
+            }
+            bool scaleInView = ScaleInView(ObjListView);
+            thumbnails.Load(showList, frameCount, frame => ReadSpriteThumbnail(ids[frame], scaleInView));
         }
 
         private void LoadLegacyThumbnail(ShowList showList, Appearance appearance)
@@ -322,10 +378,5 @@ namespace Assets_Editor
             });
         }
 
-        private void ObjListView_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
-        {
-            if (IsLegacy && Utils.FindAncestorOrSelf<ListViewItem>(e.OriginalSource as DependencyObject)?.DataContext is ShowList item)
-                ClipboardManager.CopyText(item.Id.ToString(), "Object ID", StatusBar);
-        }
     }
 }

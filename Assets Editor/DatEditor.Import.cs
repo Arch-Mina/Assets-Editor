@@ -149,8 +149,8 @@ namespace Assets_Editor
                 int y = (currentSpriteIndex / spritesPerRow) * spriteSize.Height;
 
                 graphics.DrawImage(System.Drawing.Image.FromStream(spriteInfo.Stream), x, y, spriteSize.Width, spriteSize.Height);
-                MainWindow.SprLists[importSprCounter] = spriteInfo.Stream;
-                MarkProjectChanged();
+                SetSprite(importSprCounter, spriteInfo.Stream);
+
                 MainWindow.AllSprList.Add(new ShowList() { Id = (uint)importSprCounter });
                 importSprIdList[(uint)spriteInfo.OriginalIndex] = (uint)importSprCounter;
                 importSprCounter++;
@@ -260,7 +260,7 @@ namespace Assets_Editor
             foreach (var catalog in catalogList)
             {
                 MainWindow.catalog.Add(catalog);
-                MarkProjectChanged();
+
             }
 
             foreach (Appearance appearance in appearances.Outfit)
@@ -276,7 +276,7 @@ namespace Assets_Editor
                     appearance.Id = MainWindow.appearances.Outfit[^1].Id + 1;
                 }
                 MainWindow.appearances.Outfit.Add(appearance.Clone());
-                MarkProjectChanged();
+
                 ThingsOutfit.Add(new ShowList() { Id = appearance.Id });
             }
 
@@ -318,14 +318,14 @@ namespace Assets_Editor
                 {
                     // no greater id found → append at end
                     MainWindow.appearances.Object.Add(appearance.Clone());
-                    MarkProjectChanged();
+
                     ThingsItem.Add(new ShowList() { Id = appearance.Id });
                 }
                 else
                 {
                     // insert at the found index to fill gaps and keep lists in sync
                     MainWindow.appearances.Object.Insert(insertIndex, appearance.Clone());
-                    MarkProjectChanged();
+
                     ThingsItem.Insert(insertIndex, new ShowList() { Id = appearance.Id });
                 }
             }
@@ -342,7 +342,7 @@ namespace Assets_Editor
                     appearance.Id = MainWindow.appearances.Effect[^1].Id + 1;
                 }
                 MainWindow.appearances.Effect.Add(appearance.Clone());
-                MarkProjectChanged();
+
                 ThingsEffect.Add(new ShowList() { Id = appearance.Id });
             }
 
@@ -358,7 +358,7 @@ namespace Assets_Editor
                     appearance.Id = MainWindow.appearances.Missile[^1].Id + 1;
                 }
                 MainWindow.appearances.Missile.Add(appearance.Clone());
-                MarkProjectChanged();
+
                 ThingsMissile.Add(new ShowList() { Id = appearance.Id });
             }
         }
@@ -566,7 +566,7 @@ namespace Assets_Editor
             foreach (var cat in catalogList)
             {
                 MainWindow.catalog.Add(cat);
-                MarkProjectChanged();
+
             }
 
             // Clear embedded sprite data and insert into master lists as single appearance (OBD contains one appearance)
@@ -580,7 +580,7 @@ namespace Assets_Editor
                     appearance.Id = MainWindow.appearances.Outfit.Count > 0 ? MainWindow.appearances.Outfit[^1].Id + 1u : 1u;
                 }
                 MainWindow.appearances.Outfit.Add(appearance.Clone());
-                MarkProjectChanged();
+
                 ThingsOutfit.Add(new ShowList() { Id = appearance.Id });
             }
             else if (appearance.AppearanceType == APPEARANCE_TYPE.AppearanceObject)
@@ -610,13 +610,13 @@ namespace Assets_Editor
                 if (insertIndex == -1)
                 {
                     MainWindow.appearances.Object.Add(appearance.Clone());
-                    MarkProjectChanged();
+
                     ThingsItem.Add(new ShowList() { Id = appearance.Id });
                 }
                 else
                 {
                     MainWindow.appearances.Object.Insert(insertIndex, appearance.Clone());
-                    MarkProjectChanged();
+
                     ThingsItem.Insert(insertIndex, new ShowList() { Id = appearance.Id });
                 }
             }
@@ -628,7 +628,7 @@ namespace Assets_Editor
                     appearance.Id = MainWindow.appearances.Effect.Count > 0 ? MainWindow.appearances.Effect[^1].Id + 1u : 1u;
                 }
                 MainWindow.appearances.Effect.Add(appearance.Clone());
-                MarkProjectChanged();
+
                 ThingsEffect.Add(new ShowList() { Id = appearance.Id });
             }
             else if (appearance.AppearanceType == APPEARANCE_TYPE.AppearanceMissile)
@@ -639,7 +639,7 @@ namespace Assets_Editor
                     appearance.Id = MainWindow.appearances.Missile.Count > 0 ? MainWindow.appearances.Missile[^1].Id + 1u : 1u;
                 }
                 MainWindow.appearances.Missile.Add(appearance.Clone());
-                MarkProjectChanged();
+
                 ThingsMissile.Add(new ShowList() { Id = appearance.Id });
             }
         }
@@ -665,6 +665,7 @@ namespace Assets_Editor
                 return;
             }
 
+            using var edit = BeginProjectEdit("import objects", allGroups: true);
             int totalFilesToImport = openFileDialog.FileNames.Length;
 
             // Simple WinForms progress window (keeps things lightweight and animated)
@@ -787,7 +788,7 @@ namespace Assets_Editor
                 foreach (var cat in catalogList)
                 {
                     MainWindow.catalog.Add(cat);
-                    MarkProjectChanged();
+
                 }
 
                 // Remap sprite IDs for each appearance using global offsets
@@ -877,7 +878,7 @@ namespace Assets_Editor
                             appearance.Id = MainWindow.appearances.Outfit.Count > 0 ? MainWindow.appearances.Outfit[^1].Id + 1u : 1u;
                         }
                         MainWindow.appearances.Outfit.Add(appearance.Clone());
-                        MarkProjectChanged();
+
                         ThingsOutfit.Add(new ShowList() { Id = appearance.Id });
                     }
                     else if (appearance.AppearanceType == APPEARANCE_TYPE.AppearanceObject)
@@ -902,13 +903,13 @@ namespace Assets_Editor
                         if (insertIndex == -1)
                         {
                             MainWindow.appearances.Object.Add(appearance.Clone());
-                            MarkProjectChanged();
+
                             ThingsItem.Add(new ShowList() { Id = appearance.Id });
                         }
                         else
                         {
                             MainWindow.appearances.Object.Insert(insertIndex, appearance.Clone());
-                            MarkProjectChanged();
+
                             ThingsItem.Insert(insertIndex, new ShowList() { Id = appearance.Id });
                         }
                     }
@@ -919,7 +920,7 @@ namespace Assets_Editor
                             appearance.Id = MainWindow.appearances.Effect.Count > 0 ? MainWindow.appearances.Effect[^1].Id + 1u : 1u;
                         }
                         MainWindow.appearances.Effect.Add(appearance.Clone());
-                        MarkProjectChanged();
+
                         ThingsEffect.Add(new ShowList() { Id = appearance.Id });
                     }
                     else if (appearance.AppearanceType == APPEARANCE_TYPE.AppearanceMissile)
@@ -929,7 +930,7 @@ namespace Assets_Editor
                             appearance.Id = MainWindow.appearances.Missile.Count > 0 ? MainWindow.appearances.Missile[^1].Id + 1u : 1u;
                         }
                         MainWindow.appearances.Missile.Add(appearance.Clone());
-                        MarkProjectChanged();
+
                         ThingsMissile.Add(new ShowList() { Id = appearance.Id });
                     }
 
@@ -945,7 +946,7 @@ namespace Assets_Editor
             CollectionViewSource.GetDefaultView(SprListView.ItemsSource).Refresh();
 
             // show how many files were imported
-            StatusBar.MessageQueue?.Enqueue($"Imported {importedCount} file(s).", null, null, null, false, true, TimeSpan.FromSeconds(2));
+            StatusBar.ShowMessage($"Imported {importedCount} file(s).");
 
             // show error message on failed import
             if (hasErrors)
@@ -954,7 +955,7 @@ namespace Assets_Editor
             }
         }
 
-        private void ImportObject_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void ImportObject_Click(object sender, RoutedEventArgs e)
         {
             InternalImportItems();
         }

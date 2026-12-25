@@ -1,4 +1,4 @@
-# Assets Editor V2
+# Assets Editor
 
 Assets Editor is an open-source tool designed for modifying and managing client assets for both Tibia 12+ and Tibia 1098.
 

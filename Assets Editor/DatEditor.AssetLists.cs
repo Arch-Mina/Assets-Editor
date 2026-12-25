@@ -15,7 +15,6 @@ public sealed class AssetListView : ListView
     public void SelectRange(int first, int count)
     {
         SetSelectedItems(Enumerable.Range(first, count).Select(index => Items[index]).ToArray());
-        ScrollIntoView(Items[first]);
     }
 }
 
@@ -29,12 +28,28 @@ public partial class DatEditor
     private readonly List<DropFrame> outlined = [];
     private bool deferredClick;
     private long nextScroll;
+    private bool spriteSwapEnabled;
+
+    private void ToggleSpriteLock(object sender, RoutedEventArgs e)
+    {
+        spriteSwapEnabled = !spriteSwapEnabled;
+        UpdateSpriteLock();
+    }
+
+    private void UpdateSpriteLock()
+    {
+        if (SpritesPane.Template?.FindName("SpriteLock", SpritesPane) is not Button button)
+            return;
+        ((PackIcon)button.Content).Kind = spriteSwapEnabled ? PackIconKind.LockOpen : PackIconKind.Lock;
+        button.ToolTip = spriteSwapEnabled ? "Lock sprite swapping" : "Unlock sprite swapping";
+    }
 
     private void ConfigureAssetList(ListView list)
     {
         listViews[list] = (list.View, list.ItemContainerStyle, list.ItemsPanel);
         list.AllowDrop = true;
         list.PreviewMouseLeftButtonDown += AssetMouseDown;
+        list.PreviewMouseRightButtonDown += OpenAssetMenu;
         list.PreviewMouseLeftButtonUp += AssetMouseUp;
         list.PreviewMouseMove += AssetMouseMove;
         list.PreviewDragOver += AssetDragOver;
@@ -47,16 +62,12 @@ public partial class DatEditor
         var pane = (HeaderedContentControl)((Button)sender).TemplatedParent;
         var list = pane == ObjectsPane ? ObjListView : SprListView;
         var original = listViews[list];
+        (list == ObjListView ? thumbnails : spriteThumbnails).Clear();
         bool tiles = list.View != null;
         if (tiles)
         {
             list.View = null;
-            var style = new Style(typeof(ListViewItem), (Style)FindResource(typeof(ListViewItem)));
-            style.Setters.Add(new Setter(PaddingProperty, new Thickness(0)));
-            style.Setters.Add(new Setter(HorizontalContentAlignmentProperty, HorizontalAlignment.Center));
-            if (list == SprListView && IsModern)
-                style.Setters.Add(new Setter(ContextMenuProperty, list.FindResource("RowContextMenu")));
-            list.ItemContainerStyle = style;
+            list.ItemContainerStyle = (Style)FindResource("TileItem");
             list.ItemTemplate = (DataTemplate)FindResource("TileTemplate");
             list.ItemsPanel = (ItemsPanelTemplate)FindResource("TilePanel");
         }
@@ -68,6 +79,8 @@ public partial class DatEditor
             list.View = original.View;
         }
         var icon = (PackIcon)pane.Template.FindName("ViewIcon", pane);
+        TransitionAssist.SetDisableTransitions(list, false);
+        RippleAssist.SetIsDisabled(list, false);
         icon.Kind = tiles ? PackIconKind.ViewList : PackIconKind.ViewGrid;
         if (list.SelectedItem != null)
             list.ScrollIntoView(list.SelectedItem);
@@ -83,10 +96,74 @@ public partial class DatEditor
     private static ShowList? AssetAt(object source) =>
         Utils.FindAncestorOrSelf<ListViewItem>(source as DependencyObject)?.DataContext as ShowList;
 
+    private void OpenAssetMenu(object sender, MouseButtonEventArgs e)
+    {
+        var list = (AssetListView)sender;
+        if (AssetAt(e.OriginalSource) is not { } item)
+            return;
+
+        e.Handled = true;
+        if (!list.SelectedItems.Contains(item))
+            list.SelectRange(list.Items.IndexOf(item), 1);
+        var menu = new ContextMenu { PlacementTarget = list };
+        void Add(string header, Action action)
+        {
+            var entry = new MenuItem { Header = header };
+            entry.Click += (_, _) => action();
+            menu.Items.Add(entry);
+        }
+
+        void AddButton(Button button, string? header = null)
+        {
+            if (button.IsVisible && button.IsEnabled)
+                Add(header ?? (string)button.ToolTip, () => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
+        }
+
+        Add("Copy ID", () => ClipboardManager.CopyText(item.Id.ToString(), "ID", StatusBar));
+        menu.Items.Add(new Separator());
+        if (list == ObjListView)
+        {
+            AddButton(ObjectClone);
+            AddButton(CopyFlags);
+            AddButton(PasteFlags);
+            AddButton(ObjectSave);
+            AddButton(NewObject);
+            AddButton(DeleteObject);
+            if (AddExportObjectCounter.IsVisible)
+            {
+                AddButton(AddExportObject, "Add to / remove from export list");
+                Add("Clear export list", ClearExportList);
+            }
+            AddButton(ExportObject);
+            AddButton(ImportObject);
+        }
+        else
+        {
+            if (IsModern)
+                Add("Edit Sprite", () => EditSprite(item));
+            AddButton(SpriteExport);
+            AddButton(OpenSpriteManager);
+            AddButton(ImportSprite);
+            AddButton(DeleteSprite);
+            AddButton(ReplaceSprite);
+        }
+        menu.IsOpen = true;
+    }
+
     private void AssetMouseDown(object sender, MouseButtonEventArgs e)
     {
         var list = (ListView)sender;
         pressedItem = AssetAt(e.OriginalSource);
+        bool range = list.View == null && Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+        TransitionAssist.SetDisableTransitions(list, range);
+        RippleAssist.SetIsDisabled(list, range);
+        if (list == ObjListView && pressedItem != null && e.ClickCount == 2 && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            var pane = panes.Single(p => p.View == PropertiesPane);
+            if (pane.Layout.Hidden)
+                SetPaneVisible(pane, true);
+            pane.FloatingWindow?.Activate();
+        }
         pressedAt = e.GetPosition(list);
         deferredClick = pressedItem != null && Keyboard.Modifiers == ModifierKeys.None &&
             list.SelectedItems.Count > 1 && list.SelectedItems.Contains(pressedItem);
@@ -124,7 +201,7 @@ public partial class DatEditor
         var effects = DragDropEffects.Move;
         if (list == SprListView)
         {
-            effects |= DragDropEffects.Copy;
+            effects = spriteSwapEnabled ? DragDropEffects.Copy | DragDropEffects.Move : DragDropEffects.Copy;
             if (IsLegacy)
                 data.SetData(typeof(ShowList), pressedItem);
             else
@@ -150,7 +227,7 @@ public partial class DatEditor
     {
         if (AssetAt(e.OriginalSource) is not { } item || draggedIds.Length == 0)
             return -1;
-        if (list == SprListView && (item.Id == 0 || draggedIds[0] == 0))
+        if (list == SprListView && (!spriteSwapEnabled || item.Id == 0 || draggedIds[0] == 0))
             return -1;
         var container = Utils.FindAncestorOrSelf<ListViewItem>((DependencyObject)e.OriginalSource);
         int index = list.ItemContainerGenerator.IndexFromContainer(container);
@@ -223,13 +300,17 @@ public partial class DatEditor
         var moves = PlanSwap(draggedIds, first.Id);
         if (moves.Count == 0)
             return;
+        using var edit = BeginProjectEdit(dragList == ObjListView ? "swap objects" : "swap sprites", objects: dragList == ObjListView);
         if (dragList == ObjListView)
             SwapObjects(moves);
         else if (!SwapSprites(moves))
             return;
-        MarkProjectChanged();
+
         e.Effects = DragDropEffects.Move;
         dragList.SelectRange(index, draggedIds.Length);
+        if (dragList == ObjListView && !ReferenceEquals(loadedAppearance, FindAppearance(first.Id)))
+            LoadObjectSelection();
+        dragList.ScrollIntoView(first);
         RefreshAssetThumbnails();
     }
 
@@ -253,10 +334,12 @@ public partial class DatEditor
         thumbnails.Clear();
         foreach (var (from, to) in moves)
         {
-            var item = originals[from];
+            var item = originals[from].Clone();
             item.Id = to;
             group[indices[to]] = item;
         }
+        if (projectEdit != null)
+            projectEdit.ObjectMoves = moves;
         foreach (var item in ExportGroup)
             item.Id = moves.GetValueOrDefault(item.Id, item.Id);
         foreach (var change in transparentSheets.Where(change => change.ObjectType == group[0].AppearanceType))
