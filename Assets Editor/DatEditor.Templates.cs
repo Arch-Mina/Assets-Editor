@@ -16,7 +16,6 @@ public sealed class FlagTemplate
 
 public partial class DatEditor
 {
-    private TemplatesWindow? templatesWindow;
     internal event EventHandler? TemplateSourceChanged;
 
     internal List<FlagTemplate> Templates => IsModern
@@ -42,35 +41,6 @@ public partial class DatEditor
             if (element.Visibility == Visibility.Collapsed)
                 return true;
         return false;
-    }
-
-    private void RestoreTemplatesWindow(object? sender, EventArgs e)
-    {
-        ContentRendered -= RestoreTemplatesWindow;
-        if (templatesWindow == null)
-            ShowTemplatesWindow();
-    }
-
-    private void TemplatesMenu_Click(object sender, RoutedEventArgs e)
-    {
-        if (templatesWindow != null)
-        {
-            templatesWindow.Close();
-            return;
-        }
-        ShowTemplatesWindow();
-    }
-
-    private void ShowTemplatesWindow()
-    {
-        TemplatesMenu.IsChecked = true;
-        templatesWindow = new TemplatesWindow(this) { Owner = this };
-        templatesWindow.Closed += (_, _) =>
-        {
-            templatesWindow = null;
-            TemplatesMenu.IsChecked = false;
-        };
-        templatesWindow.Show();
     }
 
     internal Appearance? TemplateSource()

@@ -166,7 +166,6 @@ namespace Assets_Editor
 
             using var edit = BeginProjectEdit("import collection objects", allGroups: true);
             importSprCounter = MainWindow.AllSprList.Count;
-            importSprIdList.Clear();
             ImportAecAppearances(package);
             for (int category = 0; category < 4; category++)
                 FillObjectGaps(category);
@@ -191,7 +190,6 @@ namespace Assets_Editor
 
             using var edit = BeginProjectEdit("replace from collection", allGroups: true);
             importSprCounter = MainWindow.AllSprList.Count;
-            importSprIdList.Clear();
 
             int replaced = 0;
             for (int i = 0; i < n; i++)
@@ -251,32 +249,7 @@ namespace Assets_Editor
         private Appearance RemapCollectionAppearance(Appearance source)
         {
             Appearance clone = source.Clone();
-            importSprIdList.Clear();
-            var spriteStreams = new List<MemoryStream>();
-            foreach (var spr in clone.SpriteData)
-            {
-                spriteStreams.Add(new MemoryStream(spr.ToByteArray()));
-                importSprIdList[(uint)importSprIdList.Count] = 0;
-            }
-
-            var catalogList = CreateImportSpriteSheets(spriteStreams);
-            int counter = 0;
-            foreach (var frame in clone.FrameGroup)
-            {
-                if (frame.SpriteInfo == null)
-                    continue;
-
-                var ids = frame.SpriteInfo.SpriteId;
-                for (int s = 0; s < ids.Count; s++)
-                {
-                    ids[s] = importSprIdList[(uint)counter];
-                    counter++;
-                }
-            }
-
-            foreach (var catalog in catalogList)
-                MainWindow.catalog.Add(catalog);
-
+            PackAppearanceSprites(new[] { clone });
             clone.SpriteData.Clear();
             return clone;
         }

@@ -18,29 +18,18 @@
                 <ResourceDictionary Source="WrapListViewResources.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         <DataTemplate x:Key="SpritePaletteItemTemplate" DataType="{x:Type local:SpritePaletteItem}">
-            <Border Style="{StaticResource {x:Static local:WrapListViewResourceKeys.TileBorderStyle}}"
-                    Loaded="PaletteItem_Loaded"
-                    AllowDrop="True"
-                    DragEnter="ProjectSpriteItem_DragEnter"
-                    DragOver="ProjectSpriteItem_DragOver"
-                    Drop="ProjectSpriteItem_Drop">
-                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Stretch">
-                    <Border Style="{StaticResource {x:Static local:WrapListViewResourceKeys.SpriteWellStyle}}">
-                        <Image Source="{Binding Image}" Stretch="Uniform"
-                               RenderOptions.BitmapScalingMode="NearestNeighbor"
-                               Width="64" Height="64" MaxWidth="64" MaxHeight="64"
-                               VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                    </Border>
-                    <Border Style="{StaticResource {x:Static local:WrapListViewResourceKeys.IdBadgeStyle}}">
-                        <TextBlock Text="{Binding DisplayId}" Foreground="White" FontSize="10" FontWeight="SemiBold"
-                                   HorizontalAlignment="Center"/>
-                    </Border>
-                    <TextBlock Text="{Binding Name}" HorizontalAlignment="Stretch" TextAlignment="Center"
-                               FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
-                               TextTrimming="CharacterEllipsis" MaxHeight="28"
-                               ToolTip="{Binding Name}"/>
-                </StackPanel>
-            </Border>
+            <Grid Margin="4" Background="Transparent" Loaded="PaletteItem_Loaded"
+                  AllowDrop="True" DragEnter="ProjectSpriteItem_DragEnter"
+                  DragOver="ProjectSpriteItem_DragOver" Drop="ProjectSpriteItem_Drop"
+                  ToolTip="{Binding Name}">
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition Height="18"/>
+                </Grid.RowDefinitions>
+                <Image Style="{StaticResource TilePreview}" Source="{Binding Image}"/>
+                <TextBlock Grid.Row="1" Text="{Binding DisplayId}" HorizontalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" FontSize="11"/>
+            </Grid>
         </DataTemplate>
         </ResourceDictionary>
     </Window.Resources>
@@ -114,11 +103,17 @@
                                         </StackPanel>
                                     </Button>
                                 </UniformGrid>
-                                <TextBox DockPanel.Dock="Top"
-                                         Margin="4"
-                                         materialDesign:HintAssist.Hint="Search sprite id"
-                                         Text="{Binding ProjectSpriteFilter, UpdateSourceTrigger=PropertyChanged}"/>
-                                <ListView x:Name="ProjectSpritesList"
+                                <DockPanel DockPanel.Dock="Top">
+                                    <Control DockPanel.Dock="Right" Margin="4,0"
+                                             Template="{StaticResource TileZoomTemplate}"
+                                             DataContext="{Binding ElementName=ProjectSpritesList}"/>
+                                    <TextBox
+                                             Margin="4"
+                                             materialDesign:HintAssist.Hint="Search sprite id"
+                                             Text="{Binding ProjectSpriteFilter, UpdateSourceTrigger=PropertyChanged}"/>
+                                </DockPanel>
+                                <local:AssetListView x:Name="ProjectSpritesList" Style="{StaticResource {x:Type ListView}}"
+                                          ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True"
                                           ItemsSource="{Binding ProjectSpritesView}"
                                           ItemTemplate="{StaticResource SpritePaletteItemTemplate}"
                                           SelectionMode="Extended"
@@ -127,8 +122,8 @@
                                           PreviewMouseLeftButtonDown="PaletteList_PreviewMouseLeftButtonDown"
                                           PreviewMouseMove="PaletteList_PreviewMouseMove"
                                           PreviewMouseLeftButtonUp="PaletteList_PreviewMouseLeftButtonUp"
-                                          ItemsPanel="{StaticResource {x:Static local:WrapListViewResourceKeys.VirtualizingItemsPanel}}"
-                                          ItemContainerStyle="{StaticResource {x:Static local:WrapListViewResourceKeys.ListViewItemStyle}}"/>
+                                          ItemsPanel="{StaticResource TilePanel}"
+                                          ItemContainerStyle="{StaticResource TileItem}"/>
                             </DockPanel>
                         </TabItem>
 
@@ -154,11 +149,17 @@
                                         </StackPanel>
                                     </Button>
                                 </UniformGrid>
-                                <TextBox DockPanel.Dock="Top"
-                                         Margin="4"
-                                         materialDesign:HintAssist.Hint="Search external sprites"
-                                         Text="{Binding ExternalSpriteFilter, UpdateSourceTrigger=PropertyChanged}"/>
-                                <ListView x:Name="ExternalSpritesList"
+                                <DockPanel DockPanel.Dock="Top">
+                                    <Control DockPanel.Dock="Right" Margin="4,0"
+                                             Template="{StaticResource TileZoomTemplate}"
+                                             DataContext="{Binding ElementName=ExternalSpritesList}"/>
+                                    <TextBox
+                                             Margin="4"
+                                             materialDesign:HintAssist.Hint="Search external sprites"
+                                             Text="{Binding ExternalSpriteFilter, UpdateSourceTrigger=PropertyChanged}"/>
+                                </DockPanel>
+                                <local:AssetListView x:Name="ExternalSpritesList" Style="{StaticResource {x:Type ListView}}"
+                                          ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True"
                                           ItemsSource="{Binding ExternalSpritesView}"
                                           ItemTemplate="{StaticResource SpritePaletteItemTemplate}"
                                           SelectionMode="Extended"
@@ -166,8 +167,8 @@
                                           PreviewMouseLeftButtonDown="PaletteList_PreviewMouseLeftButtonDown"
                                           PreviewMouseMove="PaletteList_PreviewMouseMove"
                                           PreviewMouseLeftButtonUp="PaletteList_PreviewMouseLeftButtonUp"
-                                          ItemsPanel="{StaticResource {x:Static local:WrapListViewResourceKeys.VirtualizingItemsPanel}}"
-                                          ItemContainerStyle="{StaticResource {x:Static local:WrapListViewResourceKeys.ListViewItemStyle}}"/>
+                                          ItemsPanel="{StaticResource TilePanel}"
+                                          ItemContainerStyle="{StaticResource TileItem}"/>
                             </DockPanel>
                         </TabItem>
                     </TabControl>

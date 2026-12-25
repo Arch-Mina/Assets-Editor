@@ -1,12 +1,9 @@
-<Window x:Class="Assets_Editor.TemplatesWindow"
+<UserControl x:Class="Assets_Editor.TemplatesWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Templates" Width="440" Height="420" MinWidth="350" MinHeight="240"
-        Style="{StaticResource MaterialDesignWindow}" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -16,11 +13,10 @@
             </StackPanel>
         </ScrollViewer>
         <DockPanel Grid.Row="1" Margin="0,10">
-            <Button DockPanel.Dock="Right" Content="Template editor" Click="EditTemplates_Click"/>
-            <Button DockPanel.Dock="Left" Content="Next" Click="Next_Click"/>
-            <CheckBox x:Name="AutoAdvance" Content="Auto" Margin="12,0,0,0" VerticalAlignment="Center"
+            <Button DockPanel.Dock="Right" Content="Template editor" Padding="8,0" Click="EditTemplates_Click"/>
+            <Button DockPanel.Dock="Left" Content="Next" Padding="8,0" Click="Next_Click"/>
+            <CheckBox x:Name="AutoAdvance" Content="Auto" Margin="6,0,0,0" VerticalAlignment="Center"
                       ToolTip="Automatically move to the next object after applying a template."/>
         </DockPanel>
-        <Button Grid.Row="2" Content="Close" HorizontalAlignment="Center" Width="100" Click="Close_Click" IsCancel="True"/>
     </Grid>
-</Window>
+</UserControl>

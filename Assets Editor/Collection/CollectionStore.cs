@@ -111,7 +111,7 @@ namespace Assets_Editor.Collection
 
             foreach (var record in sidecar.Entries)
             {
-                if (string.IsNullOrWhiteSpace(record.Hash))
+                if (record?.Hash is not { Length: 64 } hash || !hash.All(Uri.IsHexDigit))
                     continue;
 
                 string entryPath = Path.Combine(_entriesDir, record.Hash + ".aec");
@@ -423,7 +423,9 @@ namespace Assets_Editor.Collection
                 }
                 catch
                 {
-                    // If rename fails, still re-key in memory; next Add may rewrite.
+                    // Keep the original file reachable if the migration could not move it.
+                    byNewHash[oldHash] = entry;
+                    continue;
                 }
 
                 _deletedLocally.Add(oldHash);
@@ -481,12 +483,9 @@ namespace Assets_Editor.Collection
 
         private static void WriteAllBytesAtomic(string finalPath, byte[] bytes)
         {
-            string tmpPath = finalPath + ".tmp";
+            string tmpPath = finalPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
             File.WriteAllBytes(tmpPath, bytes);
-            // File.Replace requires the destination to exist on some platforms,
-            // so prefer Move with overwrite semantics.
-            if (File.Exists(finalPath)) File.Delete(finalPath);
-            File.Move(tmpPath, finalPath);
+            File.Move(tmpPath, finalPath, overwrite: true);
         }
 
         /// <summary>
@@ -511,7 +510,7 @@ namespace Assets_Editor.Collection
 
             foreach (var rec in onDisk.Entries)
             {
-                if (string.IsNullOrWhiteSpace(rec.Hash)) continue;
+                if (rec?.Hash is not { Length: 64 } hash || !hash.All(Uri.IsHexDigit)) continue;
                 if (_deletedLocally.Contains(rec.Hash)) continue;
                 merged[rec.Hash] = rec;
             }
@@ -538,10 +537,7 @@ namespace Assets_Editor.Collection
             string json = JsonConvert.SerializeObject(sidecar, Formatting.Indented);
             Directory.CreateDirectory(_root);
 
-            string tmpPath = _sidecarPath + ".tmp";
-            File.WriteAllText(tmpPath, json);
-            if (File.Exists(_sidecarPath)) File.Delete(_sidecarPath);
-            File.Move(tmpPath, _sidecarPath);
+            WriteAllBytesAtomic(_sidecarPath, System.Text.Encoding.UTF8.GetBytes(json));
         }
 
         /// <summary>

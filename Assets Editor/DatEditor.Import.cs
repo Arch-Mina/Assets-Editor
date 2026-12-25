@@ -155,7 +155,9 @@ namespace Assets_Editor
                 int x = (currentSpriteIndex % spritesPerRow) * spriteSize.Width;
                 int y = (currentSpriteIndex / spritesPerRow) * spriteSize.Height;
 
-                graphics.DrawImage(System.Drawing.Image.FromStream(spriteInfo.Stream), x, y, spriteSize.Width, spriteSize.Height);
+                spriteInfo.Stream.Position = 0;
+                using var sprite = System.Drawing.Image.FromStream(spriteInfo.Stream);
+                graphics.DrawImage(sprite, x, y, spriteSize.Width, spriteSize.Height);
                 SetSprite(importSprCounter, spriteInfo.Stream);
 
                 MainWindow.AllSprList.Add(new ShowList() { Id = (uint)importSprCounter });
@@ -182,97 +184,41 @@ namespace Assets_Editor
             ImportAecAppearances(appearances);
         }
 
-        internal void ImportAecAppearances(Appearances appearances)
+        private void PackAppearanceSprites(IEnumerable<Appearance> appearances)
         {
             var spriteStreams = new List<MemoryStream>();
-            foreach (Appearance appearance in appearances.Outfit)
+            var slots = new List<Google.Protobuf.Collections.RepeatedField<uint>>();
+            foreach (var appearance in appearances)
             {
-                foreach (var spr in appearance.SpriteData)
-                {
-                    spriteStreams.Add(new MemoryStream(spr.ToByteArray()));
-                    importSprIdList.Add((uint)importSprIdList.Count, 0);
-                }
-            }
-            foreach (Appearance appearance in appearances.Object)
-            {
-                foreach (var spr in appearance.SpriteData)
-                {
-                    spriteStreams.Add(new MemoryStream(spr.ToByteArray()));
-                    importSprIdList.Add((uint)importSprIdList.Count, 0);
-                }
-            }
-            foreach (Appearance appearance in appearances.Effect)
-            {
-                foreach (var spr in appearance.SpriteData)
-                {
-                    spriteStreams.Add(new MemoryStream(spr.ToByteArray()));
-                    importSprIdList.Add((uint)importSprIdList.Count, 0);
-                }
-            }
-            foreach (Appearance appearance in appearances.Missile)
-            {
-                foreach (var spr in appearance.SpriteData)
-                {
-                    spriteStreams.Add(new MemoryStream(spr.ToByteArray()));
-                    importSprIdList.Add((uint)importSprIdList.Count, 0);
-                }
+                if (appearance.FrameGroup.Count == 0 || appearance.FrameGroup.Any(group => group.SpriteInfo == null))
+                    throw new InvalidDataException($"Appearance {appearance.Id} has incomplete frame groups.");
+
+                var groups = appearance.FrameGroup.Select(group => group.SpriteInfo.SpriteId).ToList();
+                int expected = groups.Sum(ids => ids.Count);
+                if (expected == 0 || expected != appearance.SpriteData.Count)
+                    throw new InvalidDataException(
+                        $"Appearance {appearance.Id} has {expected} sprite slots and {appearance.SpriteData.Count} images.");
+
+                slots.AddRange(groups);
+                foreach (var image in appearance.SpriteData)
+                    spriteStreams.Add(new MemoryStream(image.ToByteArray()));
             }
 
-            List<MainWindow.Catalog> catalogList = CreateImportSpriteSheets(spriteStreams);
-            int counter = 0;
-            foreach (Appearance appearance in appearances.Outfit)
+            importSprIdList.Clear();
+            var catalogs = CreateImportSpriteSheets(spriteStreams);
+            uint index = 0;
+            foreach (var ids in slots)
             {
-                for (int i = 0; i < appearance.FrameGroup.Count; i++)
-                {
-                    for (int s = 0; s < appearance.FrameGroup[i].SpriteInfo.SpriteId.Count; s++)
-                    {
-                        appearance.FrameGroup[i].SpriteInfo.SpriteId[s] = importSprIdList[(uint)counter];
-                        counter++;
-                    }
-                }
+                for (int i = 0; i < ids.Count; i++)
+                    ids[i] = importSprIdList[index++];
             }
+            MainWindow.catalog.AddRange(catalogs);
+        }
 
-            foreach (Appearance appearance in appearances.Object)
-            {
-                for (int i = 0; i < appearance.FrameGroup.Count; i++)
-                {
-                    for (int s = 0; s < appearance.FrameGroup[i].SpriteInfo.SpriteId.Count; s++)
-                    {
-                        appearance.FrameGroup[i].SpriteInfo.SpriteId[s] = importSprIdList[(uint)counter];
-                        counter++;
-                    }
-                }
-            }
-
-            foreach (Appearance appearance in appearances.Effect)
-            {
-                for (int i = 0; i < appearance.FrameGroup.Count; i++)
-                {
-                    for (int s = 0; s < appearance.FrameGroup[i].SpriteInfo.SpriteId.Count; s++)
-                    {
-                        appearance.FrameGroup[i].SpriteInfo.SpriteId[s] = importSprIdList[(uint)counter];
-                        counter++;
-                    }
-                }
-            }
-
-            foreach (Appearance appearance in appearances.Missile)
-            {
-                for (int i = 0; i < appearance.FrameGroup.Count; i++)
-                {
-                    for (int s = 0; s < appearance.FrameGroup[i].SpriteInfo.SpriteId.Count; s++)
-                    {
-                        appearance.FrameGroup[i].SpriteInfo.SpriteId[s] = importSprIdList[(uint)counter];
-                        counter++;
-                    }
-                }
-            }
-
-            foreach (var catalog in catalogList)
-            {
-                MainWindow.catalog.Add(catalog);
-
-            }
+        internal void ImportAecAppearances(Appearances appearances)
+        {
+            PackAppearanceSprites(appearances.Outfit.Concat(appearances.Object)
+                .Concat(appearances.Effect).Concat(appearances.Missile));
 
             foreach (Appearance appearance in appearances.Outfit)
             {

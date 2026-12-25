@@ -600,12 +600,12 @@ namespace Assets_Editor
                     return;
                 }
 
-                HandleModernSpriteDrop(frameData.FrameGroup, frameData.Index);
+                uint spriteId = frameData.FrameGroup.SpriteInfo.SpriteId[frameData.Index];
                 image.Source = spriteItem.Image.Source;
                 image.ToolTip = $"Sprite ID: {frameData.Index}";
                 var bitmapImage = ConvertImageSourceToBitmapImage(spriteItem.Image.Source);
                 if (bitmapImage != null)
-                    CurrentAppearanceObject.SetSpriteImage((uint)frameData.Index, bitmapImage);
+                    CurrentAppearanceObject.SetSpriteImage(spriteId, bitmapImage);
 
                 ShowNotification($"Sprite dropped successfully at position {frameData.Position}!");
             }
@@ -626,12 +626,6 @@ namespace Assets_Editor
 
         private static bool ValidateSpriteSize(SpriteItem spriteItem, Image targetImage) =>
             Math.Abs(spriteItem.Width - targetImage.Width) < 1 && Math.Abs(spriteItem.Height - targetImage.Height) < 1;
-
-        private static void HandleModernSpriteDrop(FrameGroup frameGroup, int targetIndex)
-        {
-            if (targetIndex < frameGroup.SpriteInfo.SpriteId.Count)
-                frameGroup.SpriteInfo.SpriteId[targetIndex] = (uint)targetIndex;
-        }
 
         private void SpritesheetDrop_DragEnter(object sender, DragEventArgs e)
         {
@@ -782,19 +776,6 @@ namespace Assets_Editor
             int defaultFrameSize = Sprite.DefaultSize;
             int frameCount = (sheetWidth / defaultFrameSize) * (sheetHeight / defaultFrameSize);
             return frameCount <= 0 ? (1, sheetWidth, sheetHeight) : (frameCount, defaultFrameSize, defaultFrameSize);
-        }
-
-        private int CalculateTemplateSpriteCount(FrameGroup frameGroup)
-        {
-            if (frameGroup?.SpriteInfo == null)
-                return 0;
-
-            var spriteInfo = frameGroup.SpriteInfo;
-            int patternFrames = spriteInfo.Animation?.SpritePhase.Count ?? 1;
-            if (patternFrames < 1)
-                patternFrames = 1;
-
-            return (int)(spriteInfo.PatternWidth * spriteInfo.PatternHeight * spriteInfo.Layers * spriteInfo.PatternDepth) * patternFrames;
         }
 
         private void HandleSpritesheetFromSprite(SpriteItem spriteItem)
@@ -1003,21 +984,8 @@ namespace Assets_Editor
             CurrentAppearanceObject.FrameDataList != null &&
             CurrentAppearanceObject.FrameDataList.Count > 0;
 
-        private int GetMaxSpritesNeeded()
-        {
-            int maxSpritesNeeded = 0;
-            foreach (var frameGroup in CurrentAppearanceObject.Appearance.FrameGroup)
-            {
-                if (frameGroup?.SpriteInfo?.SpriteId == null)
-                    continue;
-
-                maxSpritesNeeded += O_DropReset.IsChecked != true
-                    ? CalculateTemplateSpriteCount(frameGroup)
-                    : frameGroup.SpriteInfo.SpriteId.Count;
-            }
-
-            return maxSpritesNeeded;
-        }
+        private int GetMaxSpritesNeeded() =>
+            CurrentAppearanceObject.Appearance.FrameGroup.Sum(group => group.SpriteInfo.SpriteId.Count);
 
         private int GetExpectedSpriteWidth() =>
             !isApngMode ? CurrentAppearanceObject.ObjWidth * GetSpriteSize() : O_ObjectWidth?.Value ?? GetSpriteSize();
@@ -1030,48 +998,33 @@ namespace Assets_Editor
             if (O_DropReset.IsChecked != true)
                 return;
 
-            CurrentAppearanceObject.SpriteImageData?.Clear();
-            bool keepLayerSlots = TryGetEffectLayerImport(out _, out _);
-            foreach (var frameGroup in CurrentAppearanceObject.Appearance.FrameGroup)
-            {
-                var spriteIds = frameGroup.SpriteInfo?.SpriteId;
-                if (spriteIds == null)
-                    continue;
-
-                if (!keepLayerSlots)
-                {
-                    spriteIds.Clear();
-                    continue;
-                }
-
-                int count = CalculateTemplateSpriteCount(frameGroup);
-                spriteIds.Clear();
-                for (int i = 0; i < count; i++)
-                    spriteIds.Add((uint)i);
-            }
+            CurrentAppearanceObject.SpriteImageData.Clear();
         }
 
         private int GetStartSpriteIndex()
         {
-            if (O_DropReset.IsChecked == true || CurrentAppearanceObject.SpriteImageData == null || CurrentAppearanceObject.SpriteImageData.Count == 0)
+            if (O_DropReset.IsChecked == true)
                 return 0;
 
-            if (!TryGetEffectLayerImport(out _, out int layerSlots))
-                return CurrentAppearanceObject.SpriteImageData.Count;
+            if (TryGetEffectLayerImport(out _, out int layerSlots))
+            {
+                int filled = 0;
+                while (filled < layerSlots && CurrentAppearanceObject.SpriteImageData.ContainsKey((uint)MapImportIndex(filled)))
+                    filled++;
+                return filled;
+            }
 
-            int filled = 0;
-            while (filled < layerSlots && CurrentAppearanceObject.SpriteImageData.ContainsKey((uint)MapImportIndex(filled)))
-                filled++;
-            return filled;
+            return CurrentAppearanceObject.Appearance.FrameGroup
+                .SelectMany(group => group.SpriteInfo.SpriteId)
+                .TakeWhile(id => CurrentAppearanceObject.SpriteImageData.ContainsKey(id))
+                .Count();
         }
 
         private int GetImportLimit(int maxSpritesNeeded, int startIndex)
         {
-            if (isApngMode)
-                return maxSpritesNeeded;
             if (TryGetEffectLayerImport(out _, out int layerSlots))
                 return Math.Max(0, layerSlots - startIndex);
-            return int.MaxValue;
+            return Math.Max(0, maxSpritesNeeded - startIndex);
         }
 
         private string DescribeImportTarget(int maxSpritesNeeded)
@@ -1135,12 +1088,16 @@ namespace Assets_Editor
         private void StoreImportedSprite(int spriteId, BitmapImage image)
         {
             int storageIndex = MapImportIndex(spriteId);
-            var spriteIdList = CurrentAppearanceObject.Appearance.FrameGroup[GetSelectedGroup()].SpriteInfo.SpriteId;
-            while (spriteIdList.Count <= storageIndex)
-                spriteIdList.Add((uint)spriteIdList.Count);
-            int actualSpriteId = (int)spriteIdList[storageIndex];
-            CurrentAppearanceObject.SetSpriteImage((uint)actualSpriteId, image);
-            spriteIdList[storageIndex] = (uint)storageIndex;
+            foreach (var group in CurrentAppearanceObject.Appearance.FrameGroup)
+            {
+                var ids = group.SpriteInfo.SpriteId;
+                if (storageIndex < ids.Count)
+                {
+                    CurrentAppearanceObject.SetSpriteImage(ids[storageIndex], image);
+                    return;
+                }
+                storageIndex -= ids.Count;
+            }
         }
 
         private void AddExportObject_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)

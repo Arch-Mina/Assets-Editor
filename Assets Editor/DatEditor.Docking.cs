@@ -57,6 +57,8 @@ namespace Assets_Editor
             AddPane(ObjectsPane, ObjectsListMenu, 0, 245);
             AddPane(PropertiesPane, ObjectPropertiesMenu, 1, 730);
             AddPane(SpritesPane, SpriteListMenu, 2, 225);
+            TemplatesPane.Content = new TemplatesWindow(this);
+            AddPane(TemplatesPane, TemplatesMenu, 2, 270);
             RestoreAssetView(ObjectsPane, ObjListView);
             RestoreAssetView(SpritesPane, SprListView);
             SpritesPane.Loaded += (_, _) => UpdateSpriteLock();
@@ -66,8 +68,6 @@ namespace Assets_Editor
             SprListView.SizeChanged += ResizeSpriteColumn;
 
             BuildWorkspace();
-            if (settings.TemplatesVisible)
-                ContentRendered += RestoreTemplatesWindow;
             if (panes.Any(p => !p.Layout.Hidden && p.Layout.FloatingBounds.HasValue))
                 ContentRendered += RestoreFloatingPanes;
         }
@@ -85,8 +85,14 @@ namespace Assets_Editor
         private void AddPane(HeaderedContentControl view, MenuItem menu, int column, double width)
         {
             var saved = MainWindow.SettingsList.EditorLayout?.GetValueOrDefault(view.Name);
-            var layout = saved is { Column: >= 0 and < 3, Row: >= 0 and < 3, Width: > 0 and < 100000, Height: > 0 and < 100000 }
+            var layout = saved is { Column: >= 0 and < 4, Row: >= 0 and < 4, Width: > 0 and < 100000, Height: > 0 and < 100000 }
                 ? saved : new PaneLayout { Column = column, Width = width };
+            if (view == TemplatesPane && layout != saved)
+            {
+                layout.Hidden = !MainWindow.SettingsList.TemplatesVisible;
+                layout.Row = panes.Count(p => p.Layout.Column == column);
+                layout.FloatingBounds = new Rect(100, 100, 440, 420);
+            }
             if (layout.FloatingBounds is { } bounds && (bounds.IsEmpty || !double.IsFinite(bounds.Width + bounds.Height + bounds.X + bounds.Y)))
                 layout.FloatingBounds = null;
             var pane = new Pane(view, menu, layout);
@@ -112,7 +118,7 @@ namespace Assets_Editor
                     pane.Layout.FloatingBounds = window.RestoreBounds;
             }
             MainWindow.SettingsList.EditorLayout = panes.ToDictionary(p => p.View.Name, p => p.Layout);
-            MainWindow.SettingsList.TemplatesVisible = templatesWindow != null;
+            MainWindow.SettingsList.TemplatesVisible = !panes.Single(p => p.View == TemplatesPane).Layout.Hidden;
             if (!RestoreBounds.IsEmpty)
             {
                 MainWindow.SettingsList.EditorBounds = RestoreBounds;

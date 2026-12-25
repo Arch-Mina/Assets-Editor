@@ -10,49 +10,15 @@
         Title="DatEditor" Height="880" Width="1220" MinWidth="780" MinHeight="480" materialDesign:ShadowAssist.CacheMode="{x:Null}" Loaded="Window_Loaded"
         Style="{StaticResource MaterialDesignWindow}">
     <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="WrapListViewResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
         <local:ArithmeticConverter x:Key="ArithmeticConverter" />
         <local:NullableColorToBrushConverter x:Key="NullableColorToBrushConverter" />
         <local:BooleanInverter x:Key="BooleanInverter"/>
         <local:BooleanOrInverterConverter x:Key="BooleanOrInverterConverter"/>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
-        <ItemsPanelTemplate x:Key="TilePanel">
-            <local:AssetTilePanel/>
-        </ItemsPanelTemplate>
-        <Style x:Key="TileItem" TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListViewItem">
-                        <Grid Background="Transparent">
-                            <Border x:Name="Hover" Background="{DynamicResource MaterialDesignBody}" Opacity="0"/>
-                            <Border x:Name="Selection" Background="{DynamicResource MaterialDesignBody}" Opacity="0"/>
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Hover" Property="Opacity" Value="0.05"/>
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Selection" Property="Opacity" Value="0.085"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <DataTemplate x:Key="TileTemplate">
-            <Grid Width="56" Height="70">
-                <Grid.RowDefinitions>
-                    <RowDefinition/>
-                    <RowDefinition Height="18"/>
-                </Grid.RowDefinitions>
-                <Image Source="{Binding Image}" Stretch="Uniform" StretchDirection="DownOnly" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
-                <TextBlock Grid.Row="1" Text="{Binding Id}" HorizontalAlignment="Center" FontSize="11"/>
-                <Ellipse Width="6" Height="6" VerticalAlignment="Top" HorizontalAlignment="Left" Fill="DodgerBlue"
-                         Visibility="{Binding Exported, Converter={StaticResource BoolToVis}}"/>
-            </Grid>
-        </DataTemplate>
         <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource MaterialDesignIconButton}">
             <Setter Property="Width" Value="28"/>
             <Setter Property="Height" Value="28"/>
@@ -68,6 +34,8 @@
                                 <DockPanel DockPanel.Dock="Top" Background="{DynamicResource PrimaryHueMidBrush}" Height="30">
                                     <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Content="{materialDesign:PackIcon Close}"
                                             ToolTip="Close" Click="ClosePane_Click"/>
+                                    <Control x:Name="TileZoom" Foreground="{DynamicResource PrimaryHueMidForegroundBrush}" DockPanel.Dock="Right" Visibility="Collapsed"
+                                                    Template="{StaticResource TileZoomTemplate}"/>
                                     <Button x:Name="ViewSwitch" DockPanel.Dock="Right" Style="{StaticResource ToolButton}"
                                             ToolTip="Switch list / tile view" Click="ToggleAssetView">
                                         <materialDesign:PackIcon x:Name="ViewIcon" Kind="ViewGrid" Width="18" Height="18"/>
@@ -94,6 +62,9 @@
                             <Trigger Property="Name" Value="PropertiesPane">
                                 <Setter TargetName="ViewSwitch" Property="Visibility" Value="Collapsed"/>
                             </Trigger>
+                            <Trigger Property="Name" Value="TemplatesPane">
+                                <Setter TargetName="ViewSwitch" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
                             <Trigger Property="Name" Value="SpritesPane">
                                 <Setter TargetName="SpriteLock" Property="Visibility" Value="Visible"/>
                             </Trigger>
@@ -105,6 +76,7 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        </ResourceDictionary>
     </Window.Resources>
     <Grid x:Name="MainContent" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
         <Grid.IsHitTestVisible>
@@ -328,6 +300,14 @@
                                 <materialDesign:PackIcon Kind="LayersSearchOutline" />
                             </MenuItem.Icon>
                         </MenuItem>
+                    </MenuItem>
+                    <MenuItem Header="_Edit">
+                        <MenuItem x:Name="UndoMenu" Header="Undo" InputGestureText="Ctrl+Z" Click="Undo_Click"/>
+                        <MenuItem x:Name="RedoMenu" Header="Redo" InputGestureText="Ctrl+Y" Click="Redo_Click"/>
+                        <Separator/>
+                        <MenuItem Header="History..." Click="History_Click"/>
+                    </MenuItem>
+                    <MenuItem Header="_Tools">
                         <MenuItem x:Name="SpriteStudioMenu" Header="Sprite Studio" Click="SpriteStudio_Click">
                             <MenuItem.Icon>
                                 <materialDesign:PackIcon Kind="Palette" />
@@ -343,14 +323,7 @@
                                 <materialDesign:PackIcon Kind="MathLog" />
                             </MenuItem.Icon>
                         </MenuItem>
-                    </MenuItem>
-                    <MenuItem Header="_Edit">
-                        <MenuItem x:Name="UndoMenu" Header="Undo" InputGestureText="Ctrl+Z" Click="Undo_Click"/>
-                        <MenuItem x:Name="RedoMenu" Header="Redo" InputGestureText="Ctrl+Y" Click="Redo_Click"/>
                         <Separator/>
-                        <MenuItem Header="History..." Click="History_Click"/>
-                    </MenuItem>
-                    <MenuItem Header="_Tools">
                         <MenuItem Header="Optimize Assets..." Click="OptimizeAssets_Click"/>
                         <MenuItem Header="Lua Script Editor" Click="OpenLuaWindow_Click">
                             <MenuItem.Icon>
@@ -362,7 +335,7 @@
                         <MenuItem x:Name="ObjectsListMenu" Header="Objects List" IsCheckable="True"/>
                         <MenuItem x:Name="ObjectPropertiesMenu" Header="Object Properties" IsCheckable="True"/>
                         <MenuItem x:Name="SpriteListMenu" Header="Sprite List" IsCheckable="True"/>
-                        <MenuItem x:Name="TemplatesMenu" Header="Templates" IsCheckable="True" Click="TemplatesMenu_Click"/>
+                        <MenuItem x:Name="TemplatesMenu" Header="Templates" IsCheckable="True"/>
                     </MenuItem>
                     <MenuItem Header="_About">
                         <MenuItem Header="About" Click="About_Click">
@@ -389,6 +362,7 @@
             </Grid>
         </DockPanel>
         <Grid x:Name="InitialPanels" Visibility="Collapsed">
+            <HeaderedContentControl x:Name="TemplatesPane" MinWidth="270" MinHeight="220" Style="{StaticResource ToolPane}"/>
             <HeaderedContentControl x:Name="ObjectsPane" MinWidth="270" MinHeight="220" Style="{StaticResource ToolPane}">
                 <Grid>
                     <Grid.RowDefinitions>

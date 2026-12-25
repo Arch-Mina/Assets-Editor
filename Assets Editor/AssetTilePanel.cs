@@ -9,8 +9,9 @@ namespace Assets_Editor;
 // Only create containers for the rows intersecting the viewport.
 public sealed class AssetTilePanel : VirtualizingPanel, IScrollInfo
 {
-    private const int TileWidth = 64;
-    private const int TileHeight = 78;
+    private int tileWidth = 64;
+    private int tileHeight = 82;
+    internal int Columns => columns;
     private int columns = 1;
     private int firstIndex;
 
@@ -18,15 +19,23 @@ public sealed class AssetTilePanel : VirtualizingPanel, IScrollInfo
     {
         var owner = ItemsControl.GetItemsOwner(this);
         int count = owner.Items.Count;
-        ViewportWidth = double.IsFinite(availableSize.Width) ? availableSize.Width : TileWidth;
-        ViewportHeight = double.IsFinite(availableSize.Height) ? availableSize.Height : TileHeight;
-        columns = Math.Max(1, (int)ViewportWidth / TileWidth);
-        ExtentHeight = Math.Ceiling((double)count / columns) * TileHeight;
+        int previousHeight = tileHeight;
+        int previousFirst = (int)(VerticalOffset / tileHeight) * columns;
+        var list = (AssetListView)owner;
+        tileWidth = list.PreviewSize + 8;
+        tileHeight = tileWidth + 18;
+        ViewportWidth = double.IsFinite(availableSize.Width) ? availableSize.Width : tileWidth;
+        ViewportHeight = double.IsFinite(availableSize.Height) ? availableSize.Height : tileHeight;
+        int newColumns = Math.Max(1, (int)ViewportWidth / tileWidth);
+        if (newColumns != columns || tileHeight != previousHeight)
+            VerticalOffset = previousFirst / newColumns * tileHeight;
+        columns = newColumns;
+        ExtentHeight = Math.Ceiling((double)count / columns) * tileHeight;
         VerticalOffset = Math.Clamp(VerticalOffset, 0, Math.Max(0, ExtentHeight - ViewportHeight));
         ScrollOwner?.InvalidateScrollInfo();
 
-        firstIndex = (int)(VerticalOffset / TileHeight) * columns;
-        int end = Math.Min(count, (int)Math.Ceiling((VerticalOffset + ViewportHeight) / TileHeight) * columns);
+        firstIndex = (int)(VerticalOffset / tileHeight) * columns;
+        int end = Math.Min(count, (int)Math.Ceiling((VerticalOffset + ViewportHeight) / tileHeight) * columns);
         var children = InternalChildren;
         var generator = ItemContainerGenerator;
         for (int i = children.Count - 1; i >= 0; i--)
@@ -50,7 +59,7 @@ public sealed class AssetTilePanel : VirtualizingPanel, IScrollInfo
                     InsertInternalChild(index - firstIndex, child);
                     generator.PrepareItemContainer(child);
                 }
-                child.Measure(new Size(ViewportWidth / columns, TileHeight));
+                child.Measure(new Size(ViewportWidth / columns, tileHeight));
             }
         }
         return new Size(ViewportWidth, ViewportHeight);
@@ -63,7 +72,7 @@ public sealed class AssetTilePanel : VirtualizingPanel, IScrollInfo
         {
             int index = firstIndex + i;
             InternalChildren[i].Arrange(new Rect(index % columns * width,
-                index / columns * TileHeight - VerticalOffset, width, TileHeight));
+                index / columns * tileHeight - VerticalOffset, width, tileHeight));
         }
         return size;
     }
@@ -81,11 +90,11 @@ public sealed class AssetTilePanel : VirtualizingPanel, IScrollInfo
 
     protected override void BringIndexIntoView(int index)
     {
-        double top = index / columns * TileHeight;
+        double top = index / columns * tileHeight;
         if (top < VerticalOffset)
             SetVerticalOffset(top);
-        else if (top + TileHeight > VerticalOffset + ViewportHeight)
-            SetVerticalOffset(top + TileHeight - ViewportHeight);
+        else if (top + tileHeight > VerticalOffset + ViewportHeight)
+            SetVerticalOffset(top + tileHeight - ViewportHeight);
     }
 
     public Rect MakeVisible(Visual visual, Rect rectangle)
@@ -116,8 +125,8 @@ public sealed class AssetTilePanel : VirtualizingPanel, IScrollInfo
     public double ViewportHeight { get; private set; }
     public double VerticalOffset { get; private set; }
     public double HorizontalOffset => 0;
-    public void LineUp() => SetVerticalOffset(VerticalOffset - TileHeight);
-    public void LineDown() => SetVerticalOffset(VerticalOffset + TileHeight);
+    public void LineUp() => SetVerticalOffset(VerticalOffset - tileHeight);
+    public void LineDown() => SetVerticalOffset(VerticalOffset + tileHeight);
     public void PageUp() => SetVerticalOffset(VerticalOffset - ViewportHeight);
     public void PageDown() => SetVerticalOffset(VerticalOffset + ViewportHeight);
     public void MouseWheelUp() => LineUp();

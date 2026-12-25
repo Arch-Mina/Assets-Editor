@@ -12,20 +12,131 @@ namespace Assets_Editor;
 
 public sealed class AssetListView : ListView
 {
-    private ShowList? rangeAnchor;
+    private const int DefaultPreviewSize = 56;
+    private const int MinPreviewSize = 32;
+    private const int MaxPreviewSize = 160;
 
-    internal void SelectThrough(ShowList target)
+    public static readonly RoutedCommand ZoomIn = new();
+    public static readonly RoutedCommand ZoomOut = new();
+    public static readonly RoutedCommand ResetZoom = new();
+    public static readonly DependencyProperty PreviewSizeProperty = DependencyProperty.Register(
+        nameof(PreviewSize), typeof(int), typeof(AssetListView), new FrameworkPropertyMetadata(DefaultPreviewSize));
+
+    public int PreviewSize
     {
-        if (rangeAnchor == null || !SelectedItems.Contains(rangeAnchor))
-            rangeAnchor = SelectedItem as ShowList ?? target;
+        get => (int)GetValue(PreviewSizeProperty);
+        private set => SetValue(PreviewSizeProperty, value);
+    }
+
+    private object? rangeAnchor;
+
+    public AssetListView()
+    {
+        CommandBindings.Add(new CommandBinding(ZoomIn, (_, _) => ChangeZoom(1), (_, e) => e.CanExecute = PreviewSize < MaxPreviewSize));
+        CommandBindings.Add(new CommandBinding(ZoomOut, (_, _) => ChangeZoom(-1), (_, e) => e.CanExecute = PreviewSize > MinPreviewSize));
+        CommandBindings.Add(new CommandBinding(ResetZoom, (_, _) => ChangeZoom(0), (_, e) => e.CanExecute = PreviewSize != DefaultPreviewSize));
+    }
+
+    private void ChangeZoom(int direction)
+    {
+        var current = FocusedItem() ?? SelectedItem;
+        PreviewSize = direction == 0 ? DefaultPreviewSize : Math.Clamp(PreviewSize + direction * 8, MinPreviewSize, MaxPreviewSize);
+        if (current != null)
+        {
+            UpdateLayout();
+            ScrollIntoView(current);
+        }
+    }
+
+    protected override void OnPreviewMouseWheel(MouseWheelEventArgs e)
+    {
+        if (View == null && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            ChangeZoom(Math.Sign(e.Delta));
+            e.Handled = true;
+            return;
+        }
+        base.OnPreviewMouseWheel(e);
+    }
+
+    private object? FocusedItem()
+    {
+        if (ContainerFromElement(this, Keyboard.FocusedElement as DependencyObject) is ListViewItem container)
+        {
+            var item = ItemContainerGenerator.ItemFromContainer(container);
+            if (SelectedItems.Contains(item))
+                return item;
+        }
+        return null;
+    }
+
+    protected override void OnPreviewMouseLeftButtonDown(MouseButtonEventArgs e)
+    {
+        if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) &&
+            ContainerFromElement(this, e.OriginalSource as DependencyObject) is ListViewItem container)
+            rangeAnchor = ItemContainerGenerator.ItemFromContainer(container);
+        base.OnPreviewMouseLeftButtonDown(e);
+    }
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        if (e.Handled || View != null)
+            return;
+
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.D0 or Key.NumPad0)
+        {
+            ChangeZoom(0);
+            e.Handled = true;
+            return;
+        }
+
+        if (Keyboard.Modifiers is not (ModifierKeys.None or ModifierKeys.Shift) ||
+            e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down) || Items.Count == 0)
+            return;
+
+        e.Handled = true;
+        MoveSelection(e.Key, Keyboard.Modifiers == ModifierKeys.Shift);
+    }
+
+    private void MoveSelection(Key key, bool extend)
+    {
+        var current = FocusedItem() ?? SelectedItem;
+        int index = current == null ? -1 : Items.IndexOf(current);
+        int step = key switch
+        {
+            Key.Left => -1,
+            Key.Right => 1,
+            Key.Up => -(Utils.FindVisualChild<AssetTilePanel>(this)?.Columns ?? 1),
+            _ => Utils.FindVisualChild<AssetTilePanel>(this)?.Columns ?? 1
+        };
+        int next = index < 0 ? 0 : index + step;
+        if (next < 0 || next >= Items.Count)
+            return;
+
+        var target = Items[next];
+        if (!extend)
+            rangeAnchor = target;
+        else if (rangeAnchor == null || !SelectedItems.Contains(rangeAnchor))
+            rangeAnchor = current ?? target;
+
+        ScrollIntoView(target);
+        if (ItemContainerGenerator.ContainerFromIndex(next) == null)
+            UpdateLayout();
+        (ItemContainerGenerator.ContainerFromIndex(next) as ListViewItem)?.Focus();
+        SelectThrough(target);
+    }
+
+    internal void SelectThrough(object target)
+    {
+        if (rangeAnchor == null || !Items.Contains(rangeAnchor))
+            rangeAnchor = SelectedItem ?? target;
 
         int start = Items.IndexOf(rangeAnchor);
         int end = Items.IndexOf(target);
         if (start >= 0 && end >= 0)
             SelectRange(Math.Min(start, end), Math.Abs(start - end) + 1);
     }
-
-    internal void SetRangeAnchor(ShowList item) => rangeAnchor = item;
 
     public void SelectRange(int first, int count)
     {
@@ -83,6 +194,11 @@ public partial class DatEditor
     {
         if (pane.Template?.FindName("ViewIcon", pane) is PackIcon icon)
             icon.Kind = list.View == null ? PackIconKind.ViewList : PackIconKind.ViewGrid;
+        if (pane.Template?.FindName("TileZoom", pane) is Control zoom)
+        {
+            zoom.DataContext = list;
+            zoom.Visibility = list.View == null ? Visibility.Visible : Visibility.Collapsed;
+        }
     }
 
     private void ToggleAssetView(object sender, RoutedEventArgs e)
@@ -200,8 +316,6 @@ public partial class DatEditor
             e.Handled = true;
             return;
         }
-        if (pressedItem != null && !modifiers.HasFlag(ModifierKeys.Shift))
-            list.SetRangeAnchor(pressedItem);
         if (list == ObjListView && pressedItem != null && e.ClickCount == 2 && modifiers == ModifierKeys.None)
         {
             var pane = panes.Single(p => p.View == PropertiesPane);

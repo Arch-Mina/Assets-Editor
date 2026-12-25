@@ -444,6 +444,10 @@ namespace Assets_Editor.Collection
                 var sources = dragSet.Take(take).Select(v => v.Entry.Appearance).ToList();
                 _host.ApplyCollectionReplace(op, sources);
             }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Collection replacement failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
             finally
             {
                 _dragActive = false;

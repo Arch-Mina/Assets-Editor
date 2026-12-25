@@ -70,16 +70,16 @@ namespace Assets_Editor
         public virtual SpriteEditResult CreateSheet(int tileWidth, int tileHeight) =>
             SpriteEditResult.Fail("Creating sprite sheets is not implemented for this repository yet.");
 
-        protected static BitmapImage StreamToBitmap(Stream stream)
+        protected static BitmapImage StreamToBitmap(MemoryStream stream)
         {
             if (stream == null || !stream.CanRead || stream.Length == 0)
                 return null;
 
-            stream.Seek(0, SeekOrigin.Begin);
+            using var copy = new MemoryStream(stream.ToArray(), writable: false);
             var image = new BitmapImage();
             image.BeginInit();
             image.CacheOption = BitmapCacheOption.OnLoad;
-            image.StreamSource = stream;
+            image.StreamSource = copy;
             image.EndInit();
             image.Freeze();
             return image;
@@ -217,6 +217,8 @@ namespace Assets_Editor
                 return SpriteEditResult.Fail("Sprite 0 cannot be replaced.");
             if (MainWindow.MainSprStorage == null)
                 return SpriteEditResult.Fail("Legacy sprite storage is not loaded.");
+            if (!MainWindow.SprLists.ContainsKey((int)id))
+                return SpriteEditResult.Fail($"Sprite {id} is missing from the project.");
 
             using var edit = Editor.JoinOrBeginProjectEdit("replace sprite", objects: false);
             using Bitmap bitmap = BitmapSourceToBitmap(image, SpriteSize, SpriteSize);
@@ -290,7 +292,7 @@ namespace Assets_Editor
             {
                 if (MainWindow.SprLists == null)
                     return null;
-                if (!MainWindow.SprLists.ContainsKey((int)id) && Editor.GetSheetData(id) == null)
+                if (!MainWindow.SprLists.ContainsKey((int)id))
                     return null;
                 return StreamToBitmap(MainWindow.getSpriteStream((int)id));
             }
@@ -349,6 +351,11 @@ namespace Assets_Editor
         {
             if (image == null)
                 return SpriteEditResult.Fail("No sprite image was provided.");
+
+            if (id == 0)
+                return SpriteEditResult.Fail("Sprite 0 cannot be replaced.");
+            if (!MainWindow.SprLists.ContainsKey((int)id))
+                return SpriteEditResult.Fail($"Sprite {id} is missing from the project.");
 
             MainWindow.Catalog sheet = Editor.GetSheetData(id);
             if (sheet == null)
@@ -427,7 +434,7 @@ namespace Assets_Editor
             for (int i = 0; i < capacity; i++)
             {
                 uint id = firstId + (uint)i;
-                Editor.SetSprite((int)id, BitmapSourceToPngStream(blank));
+                Editor.SetSprite((int)id, null);
                 AddShowListItem(id, blank);
             }
 

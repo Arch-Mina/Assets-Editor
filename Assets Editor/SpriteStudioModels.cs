@@ -116,7 +116,7 @@ namespace Assets_Editor
             }
         }
 
-        public string DisplayId => ProjectSpriteId?.ToString() ?? "external";
+        public string DisplayId => ProjectSpriteId?.ToString() ?? Name;
 
         public event PropertyChangedEventHandler PropertyChanged;
 

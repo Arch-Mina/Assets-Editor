@@ -3,7 +3,7 @@ using System.Windows.Controls;
 
 namespace Assets_Editor;
 
-public partial class TemplatesWindow : Window
+public partial class TemplatesWindow : UserControl
 {
     private readonly DatEditor editor;
     private TemplateEditor? templateEditor;
@@ -46,7 +46,7 @@ public partial class TemplatesWindow : Window
             return;
         }
 
-        templateEditor = new TemplateEditor(editor) { Owner = this };
+        templateEditor = new TemplateEditor(editor) { Owner = Window.GetWindow(this) ?? editor };
         templateEditor.Closed += (_, _) =>
         {
             templateEditor = null;
@@ -54,6 +54,4 @@ public partial class TemplatesWindow : Window
         };
         templateEditor.Show();
     }
-
-    private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }

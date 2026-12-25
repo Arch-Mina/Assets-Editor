@@ -314,6 +314,11 @@ public partial class DatEditor
                 list.RemoveRange(spriteCount, list.Count - spriteCount);
             while (list.Count < spriteCount)
                 list.Add(new ShowList { Id = (uint)list.Count });
+            foreach (int id in sprites.Keys)
+            {
+                if ((uint)id < (uint)list.Count)
+                    list[id].ClearThumbnail();
+            }
             CollectionViewSource.GetDefaultView(SprListView.ItemsSource).Refresh();
         }
         foreach (var window in OwnedWindows.OfType<SprEditor>())
