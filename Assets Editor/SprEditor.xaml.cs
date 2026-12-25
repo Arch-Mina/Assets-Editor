@@ -58,6 +58,7 @@ namespace Assets_Editor
         private int focusedIndex = 0;
         private BitmapSource emptyBitmapSource;
         private Catalog CurrentSheet = null;
+        internal Catalog EditedSheet => CurrentSheet;
         private readonly EditHistory sheetHistory = new();
         private int sheetRevision;
         private int savedSheetRevision;
