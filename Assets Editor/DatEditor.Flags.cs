@@ -22,7 +22,8 @@ namespace Assets_Editor
                 flags = CurrentObjectAppearance.Flags = new();
                 MainWindow.Log("Missing flags for appearance id " + CurrentObjectAppearance.Id);
             }
-            Tab1.Header = $"AppearanceFlags (id: {CurrentObjectAppearance.Id})";
+            int count = ObjListView.SelectedItems.Count;
+            Tab1.Header = count > 1 ? $"AppearanceFlags (bulk edit: {count} objects selected)" : $"AppearanceFlags (id: {CurrentObjectAppearance.Id})";
             A_FlagGround.IsChecked = flags.Bank != null;
             A_FlagGroundSpeed.Value = (flags.Bank != null && flags.Bank.HasWaypoints) ? (int)flags.Bank.Waypoints : 0;
             A_FlagClip.IsChecked = flags.Clip;
@@ -242,11 +243,19 @@ namespace Assets_Editor
 
         private void A_FlagAutomapColor_ValueChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
         {
+            if (A_FlagAutomapColor.Value == null)
+                A_FlagAutomapColorPicker.SelectedColor = null;
+            else if (A_FlagAutomapColor.Value == 0)
+                A_FlagAutomapColorPicker.SelectedColor = Utils.Get8Bit(0);
             Utils.SafeSetColor(A_FlagAutomapColor.Value, A_FlagAutomapColorPicker);
         }
 
         private void A_FlagLightColor_ValueChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
         {
+            if (A_FlagLightColor.Value == null)
+                A_FlagLightColorPicker.SelectedColor = null;
+            else if (A_FlagLightColor.Value == 0)
+                A_FlagLightColorPicker.SelectedColor = Utils.Get8Bit(0);
             Utils.SafeSetColor(A_FlagLightColor.Value, A_FlagLightColorPicker);
         }
 
@@ -293,6 +302,8 @@ namespace Assets_Editor
         {
             if (ObjListView.SelectedItem is not ShowList item || !isObjectLoaded)
                 return false;
+            if (ObjListView.SelectedItems.Count > 1)
+                return SaveBatchFlags();
 
             var (group, _) = ObjectGroup;
             var original = FindAppearance(item.Id);

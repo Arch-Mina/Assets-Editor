@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
@@ -34,6 +35,42 @@ namespace Assets_Editor
                 start.ReturnToStart();
             else
                 Application.Current.Shutdown();
+        }
+
+        private static readonly Geometry MixedFlagGeometry = Geometry.Parse(
+            "F0 M5,3 H19 A2,2 0 0 1 21,5 V19 A2,2 0 0 1 19,21 H5 A2,2 0 0 1 3,19 V5 A2,2 0 0 1 5,3 Z M8,8 H16 V16 H8 Z");
+
+        private void UpdateFlagCheckBox(object sender, RoutedEventArgs e)
+        {
+            var check = (CheckBox)sender;
+            if (check.Template?.FindName("Graphic", check) is not System.Windows.Shapes.Path graphic ||
+                VisualTreeHelper.GetParent(graphic) is not Canvas canvas)
+                return;
+
+            var square = canvas.Children.OfType<System.Windows.Shapes.Path>()
+                .FirstOrDefault(path => path.Data == MixedFlagGeometry);
+            if (check.IsChecked != null)
+            {
+                if (square != null)
+                    canvas.Children.Remove(square);
+                graphic.Visibility = Visibility.Visible;
+                return;
+            }
+
+            if (square == null)
+            {
+                square = new System.Windows.Shapes.Path { Data = MixedFlagGeometry, IsHitTestVisible = false };
+                square.SetBinding(System.Windows.Shapes.Path.FillProperty,
+                    new System.Windows.Data.Binding("Fill") { Source = graphic });
+                canvas.Children.Add(square);
+            }
+            graphic.Visibility = Visibility.Hidden;
+        }
+
+        private void ObjectSaveCounter_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (ObjectSaveCounter.Template.FindName("PART_BadgeContainer", ObjectSaveCounter) is FrameworkElement badge)
+                badge.RenderTransform = new TranslateTransform(-5, 5);
         }
 
         private void Window_Loaded(object sender, RoutedEventArgs e)

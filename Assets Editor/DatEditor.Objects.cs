@@ -150,23 +150,18 @@ namespace Assets_Editor
         {
             if (deletingObjects)
                 return;
-            if (loadedAppearance != null && ObjListView.SelectedItem is ShowList selected &&
-                selected.Id == loadedAppearance.Id && ReferenceEquals(loadedAppearance, FindAppearance(selected.Id)))
-                return;
-
-            if (ObjListView.SelectedItems.Count == 0 && e.RemovedItems.Count > 0 &&
-                ObjListView.Items.Contains(e.RemovedItems[0]))
-            {
-                ObjListView.SelectedItem = e.RemovedItems[0];
-                return;
-            }
-
             LoadObjectSelection();
         }
 
         private void LoadObjectSelection()
         {
             var item = ObjListView.SelectedItem as ShowList;
+            int count = ObjListView.SelectedItems.Count;
+            ObjectSaveCounter.Badge = count > 1 ? count : null;
+            ObjectSave.ToolTip = count > 1 ? $"Save changes to {count} objects" : "Save Changes";
+            ObjectSave.IsEnabled = count > 0;
+            Tab1.IsEnabled = count > 0;
+            batchBaseline = null;
             var appearance = item == null ? null : FindAppearance(item.Id);
             if (appearance == null)
             {
@@ -207,6 +202,8 @@ namespace Assets_Editor
                 CurrentObjectAppearance.Flags ??= new();
             }
             LoadCurrentObjectAppearances();
+            if (ObjListView.SelectedItems.Count > 1)
+                LoadBatchFlags();
             hasPropertyChanges = false;
             isUpdatingFrame = true;
             try
