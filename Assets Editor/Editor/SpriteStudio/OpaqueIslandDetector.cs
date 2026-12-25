@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
 
 namespace Assets_Editor.Editor.SpriteStudio
 {
@@ -46,7 +44,7 @@ namespace Assets_Editor.Editor.SpriteStudio
     /// </summary>
     public static class OpaqueIslandDetector
     {
-        public static List<OpaqueIsland> Detect(Image<Rgba32> image, OpaqueIslandDetectOptions options = null)
+        public static List<OpaqueIsland> Detect(SpritePixels image, OpaqueIslandDetectOptions options = null)
         {
             options ??= new OpaqueIslandDetectOptions();
             var results = new List<OpaqueIsland>();
@@ -92,7 +90,7 @@ namespace Assets_Editor.Editor.SpriteStudio
         /// Crops an island into a new image with optional transparent padding.
         /// Only pixels belonging to the island are copied.
         /// </summary>
-        public static Image<Rgba32> Extract(Image<Rgba32> source, OpaqueIsland island, int padding = 0)
+        public static SpritePixels Extract(SpritePixels source, OpaqueIsland island, int padding = 0)
         {
             if (source == null || island == null)
                 throw new ArgumentNullException();
@@ -100,7 +98,7 @@ namespace Assets_Editor.Editor.SpriteStudio
             padding = Math.Max(0, padding);
             int outW = island.Width + padding * 2;
             int outH = island.Height + padding * 2;
-            var output = new Image<Rgba32>(outW, outH);
+            var output = new SpritePixels(outW, outH);
 
             for (int y = 0; y < island.Height; y++)
             for (int x = 0; x < island.Width; x++)

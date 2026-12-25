@@ -202,7 +202,7 @@ namespace Assets_Editor.Editor.SpriteStudio
             }
         }
 
-        private static void BlendNormal(
+        internal static void BlendNormal(
             byte aB, byte aG, byte aR, byte aA,
             byte bB, byte bG, byte bR, byte bA,
             out byte oB, out byte oG, out byte oR, out byte oA)

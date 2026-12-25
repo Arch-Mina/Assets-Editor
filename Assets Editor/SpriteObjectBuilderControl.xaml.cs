@@ -1,6 +1,6 @@
 using Google.Protobuf;
 using MaterialDesignThemes.Wpf;
-using SixLabors.ImageSharp.Formats.Png;
+using Assets_Editor.Editor.SpriteStudio;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -1228,34 +1228,26 @@ namespace Assets_Editor
                 return;
 
             uint delayMs = (uint)Math.Max(1, Math.Round(GetPreviewFrameIntervalMs()));
-            var frameDelay = new SixLabors.ImageSharp.Rational(delayMs, 1000);
-            var firstBitmap = ConvertSpriteGridToBitmap(animationFrames[0].SpriteGrid);
-            if (firstBitmap == null)
+            try
             {
-                ShowNotification("Failed to render APNG frame.");
-                return;
+                var frames = animationFrames.Select(frame => ConvertSpriteGridToBitmap(frame.SpriteGrid)).ToList();
+                if (frames.Any(frame => frame == null))
+                {
+                    ShowNotification("Failed to render APNG frame.");
+                    return;
+                }
+
+                using var output = new MemoryStream();
+                AnimatedPng.Save(output, frames, delayMs, isLooping);
+                using var file = File.Create(exportPath.FileName);
+                output.Position = 0;
+                output.CopyTo(file);
+                ShowNotification("APNG exported successfully.");
             }
-
-            using var baseImage = ImageSharpConverter.FromBitmapSource(firstBitmap);
-            using var apng = baseImage.Clone();
-            var pngMetadata = SixLabors.ImageSharp.MetadataExtensions.GetPngMetadata(apng.Metadata);
-            pngMetadata.AnimateRootFrame = true;
-            pngMetadata.RepeatCount = isLooping ? 0u : 1u;
-            SixLabors.ImageSharp.MetadataExtensions.GetPngMetadata(apng.Frames.RootFrame.Metadata).FrameDelay = frameDelay;
-
-            for (int i = 1; i < animationFrames.Count; i++)
+            catch (Exception ex)
             {
-                var frameBitmap = ConvertSpriteGridToBitmap(animationFrames[i].SpriteGrid);
-                if (frameBitmap == null)
-                    continue;
-                using var frameImage = ImageSharpConverter.FromBitmapSource(frameBitmap);
-                var addedFrame = apng.Frames.AddFrame(frameImage.Frames.RootFrame);
-                SixLabors.ImageSharp.MetadataExtensions.GetPngMetadata(addedFrame.Metadata).FrameDelay = frameDelay;
+                ShowNotification($"Failed to export APNG: {ex.Message}");
             }
-
-            using var output = File.Create(exportPath.FileName);
-            apng.Save(output, new PngEncoder());
-            ShowNotification("APNG exported successfully.");
         }
 
         private void PlayPauseButton_Click(object sender, RoutedEventArgs e)

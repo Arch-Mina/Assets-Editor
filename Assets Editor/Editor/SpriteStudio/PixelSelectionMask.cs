@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Windows;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
 
 namespace Assets_Editor.Editor.SpriteStudio
 {
@@ -57,7 +55,7 @@ namespace Assets_Editor.Editor.SpriteStudio
         }
 
         public static PixelSelectionMask FromFloodFill(
-            Image<Rgba32> image,
+            SpritePixels image,
             int seedX,
             int seedY,
             int tolerance,
@@ -89,8 +87,8 @@ namespace Assets_Editor.Editor.SpriteStudio
         /// (uses <paramref name="preferredSeedX"/>/<paramref name="preferredSeedY"/> for contiguous fill when possible).
         /// </summary>
         public static PixelSelectionMask FromSeedColor(
-            Image<Rgba32> image,
-            Rgba32 seedColor,
+            SpritePixels image,
+            BgraPixel seedColor,
             int tolerance,
             bool contiguous,
             bool sampleAlpha,
@@ -144,7 +142,7 @@ namespace Assets_Editor.Editor.SpriteStudio
             return mask;
         }
 
-        public static PixelSelectionMask AllOpaque(Image<Rgba32> image, byte alphaThreshold = 1)
+        public static PixelSelectionMask AllOpaque(SpritePixels image, byte alphaThreshold = 1)
         {
             var mask = new PixelSelectionMask(image.Width, image.Height);
             for (int y = 0; y < image.Height; y++)
@@ -212,11 +210,11 @@ namespace Assets_Editor.Editor.SpriteStudio
         }
 
         private static void FloodFillContiguous(
-            Image<Rgba32> image,
+            SpritePixels image,
             PixelSelectionMask mask,
             int seedX,
             int seedY,
-            Rgba32 seed,
+            BgraPixel seed,
             int tolerance,
             bool sampleAlpha,
             byte alphaThreshold)
@@ -245,9 +243,9 @@ namespace Assets_Editor.Editor.SpriteStudio
         }
 
         private static void SelectMatchingPixels(
-            Image<Rgba32> image,
+            SpritePixels image,
             PixelSelectionMask mask,
-            Rgba32 seed,
+            BgraPixel seed,
             int tolerance,
             bool sampleAlpha,
             byte alphaThreshold)
@@ -263,7 +261,7 @@ namespace Assets_Editor.Editor.SpriteStudio
             }
         }
 
-        private static int ColorDistance(Rgba32 a, Rgba32 b, bool sampleAlpha)
+        private static int ColorDistance(BgraPixel a, BgraPixel b, bool sampleAlpha)
         {
             int dr = Math.Abs(a.R - b.R);
             int dg = Math.Abs(a.G - b.G);

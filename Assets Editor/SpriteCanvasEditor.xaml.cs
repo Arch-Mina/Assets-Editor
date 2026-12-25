@@ -13,11 +13,7 @@ using Microsoft.Win32;
 using System.IO;
 using System.Diagnostics;
 using System.Threading.Tasks;
-using System.Buffers;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
-using SixLabors.ImageSharp.Memory;
+using SkiaSharp;
 using MaterialDesignThemes.Wpf;
 using System.Runtime.InteropServices;
 using System.Windows.Threading;
@@ -199,122 +195,6 @@ namespace Assets_Editor
             
             var bounds = new Rect(left, top, width, height);
             return new ImageInfo(image, bounds);
-        }
-    }
-
-    // Simplified ImageSharp helper for Tibia (PNG/BMP only)
-    public static class ImageSharpConverter
-    {
-        // Direct file operations for Tibia formats
-        public static SixLabors.ImageSharp.Image<Rgba32> LoadImage(string filePath) => 
-            SixLabors.ImageSharp.Image.Load<Rgba32>(filePath);
-
-        public static void SaveImage(SixLabors.ImageSharp.Image<Rgba32> image, string filePath) => 
-            image.Save(filePath);
-
-        // Tibia-specific format support
-        public static void SaveAsPng(SixLabors.ImageSharp.Image<Rgba32> image, string filePath) => 
-            image.SaveAsPng(filePath);
-
-        public static void SaveAsBmp(SixLabors.ImageSharp.Image<Rgba32> image, string filePath) => 
-            image.SaveAsBmp(filePath);
-
-
-        // WPF conversion (only when absolutely necessary)
-        public static SixLabors.ImageSharp.Image<Rgba32> FromBitmapSource(BitmapSource bitmapSource) =>
-            bitmapSource?.Format == PixelFormats.Bgra32
-                ? SixLabors.ImageSharp.Image.LoadPixelData<Rgba32>(GetPixels(bitmapSource), bitmapSource.PixelWidth, bitmapSource.PixelHeight)
-                : FromBitmapSource(new FormatConvertedBitmap(bitmapSource, PixelFormats.Bgra32, null, 0));
-
-        public static BitmapSource ToBitmapSource(SixLabors.ImageSharp.Image<Rgba32> image) =>
-            BitmapSource.Create(image.Width, image.Height, 96, 96, PixelFormats.Bgra32, null, GetPixels(image), image.Width * 4);
-
-        // Memory-optimized pixel operations
-        private static byte[] GetPixels(BitmapSource bitmapSource)
-        {
-            var pixels = new byte[bitmapSource.PixelWidth * bitmapSource.PixelHeight * 4];
-            bitmapSource.CopyPixels(pixels, bitmapSource.PixelWidth * 4, 0);
-            
-            // Convert BGRA to RGBA for ImageSharp
-            for (int i = 0; i < pixels.Length; i += 4)
-            {
-                byte b = pixels[i];     // Blue
-                byte g = pixels[i + 1]; // Green
-                byte r = pixels[i + 2]; // Red
-                byte a = pixels[i + 3]; // Alpha
-                
-                pixels[i] = r;     // Red
-                pixels[i + 1] = g; // Green
-                pixels[i + 2] = b; // Blue
-                pixels[i + 3] = a; // Alpha
-            }
-            
-            return pixels;
-        }
-
-        private static byte[] GetPixels(SixLabors.ImageSharp.Image<Rgba32> image)
-        {
-            var pixels = new byte[image.Width * image.Height * 4];
-            image.ProcessPixelRows(accessor =>
-            {
-                for (int y = 0; y < accessor.Height; y++)
-                {
-                    var row = accessor.GetRowSpan(y);
-                    for (int x = 0; x < row.Length; x++)
-                    {
-                        int i = (y * image.Width + x) * 4;
-                        pixels[i] = row[x].B;
-                        pixels[i + 1] = row[x].G;
-                        pixels[i + 2] = row[x].R;
-                        pixels[i + 3] = row[x].A;
-                    }
-                }
-            });
-            return pixels;
-        }
-
-        // Coordinate conversion helper
-        public static SixLabors.ImageSharp.Rectangle ToImageSharpRect(
-            Rect wpfRect, Rect imageBounds, int pixelWidth, int pixelHeight)
-        {
-            return new SixLabors.ImageSharp.Rectangle(
-                (int)((wpfRect.X - imageBounds.X) * pixelWidth / imageBounds.Width),
-                (int)((wpfRect.Y - imageBounds.Y) * pixelHeight / imageBounds.Height),
-                (int)(wpfRect.Width * pixelWidth / imageBounds.Width),
-                (int)(wpfRect.Height * pixelHeight / imageBounds.Height)
-            );
-        }
-
-        // WPF Image to ImageSharp conversion
-        public static SixLabors.ImageSharp.Image<Rgba32> ConvertImageToImageSharp(System.Windows.Controls.Image wpfImage) =>
-            wpfImage?.Source is BitmapSource bitmapSource ? FromBitmapSource(bitmapSource) : null;
-    }
-
-
-    // Simplified ImageSharp operations for Tibia sprite editing
-    public static class ImageSharpOperations
-    {
-        // Crop image - used for slicing
-        public static SixLabors.ImageSharp.Image<Rgba32> CropImage(SixLabors.ImageSharp.Image<Rgba32> source, SixLabors.ImageSharp.Rectangle area) =>
-            source.Clone(x => x.Crop(area));
-
-        // Convert transparency to magenta - used for BMP export
-        public static SixLabors.ImageSharp.Image<Rgba32> ConvertTransparencyToMagenta(SixLabors.ImageSharp.Image<Rgba32> source)
-        {
-            var result = source.Clone();
-            result.ProcessPixelRows(accessor =>
-            {
-                for (int y = 0; y < accessor.Height; y++)
-                {
-                    var row = accessor.GetRowSpan(y);
-                    for (int x = 0; x < row.Length; x++)
-                    {
-                        if (row[x].A == 0)
-                            row[x] = new SixLabors.ImageSharp.PixelFormats.Rgba32(255, 0, 255, 255);
-                    }
-                }
-            });
-            return result;
         }
     }
 
@@ -2516,18 +2396,17 @@ namespace Assets_Editor
             int contentOffsetX = origLeft - newLeft;
             int contentOffsetY = origTop - newTop;
 
-            using var imageSharp = ImageSharpConverter.FromBitmapSource(oldSource);
-            if (imageSharp == null)
+            var pixels = SpritePixels.FromBitmapSource(oldSource);
+            if (pixels == null)
             {
                 CancelSpriteCanvasResize();
                 return;
             }
 
-            using var resized = new Image<Rgba32>(newW, newH);
-            resized.Mutate(ctx =>
-                ctx.DrawImage(imageSharp, new SixLabors.ImageSharp.Point(contentOffsetX, contentOffsetY), 1f));
+            var resized = new SpritePixels(newW, newH);
+            resized.Draw(pixels, contentOffsetX, contentOffsetY);
 
-            var newSource = ImageSharpConverter.ToBitmapSource(resized);
+            var newSource = resized.ToBitmapSource();
             var oldPos = new System.Windows.Point(origLeft, origTop);
             var newPos = new System.Windows.Point(newLeft, newTop);
 
@@ -3087,13 +2966,13 @@ namespace Assets_Editor
                             }
                         }
                         
-                        using var image = ImageSharpConverter.LoadImage(file);
+                        int frameCount = AnimatedPng.FrameCount(file);
 
                         // Multi-frame PNG (APNG): offer to extract each frame onto the canvas
-                        if (image.Frames.Count > 1)
+                        if (frameCount > 1)
                         {
                             var extract = MessageBox.Show(
-                                $"This PNG has {image.Frames.Count} animation frames (APNG).\n\n" +
+                                $"This PNG has {frameCount} animation frames (APNG).\n\n" +
                                 $"Extract each frame onto the canvas?" +
                                 (_isAnimationTimelineEnabled
                                     ? "\n\nFrames will also be added to the Animation Timeline."
@@ -3104,13 +2983,14 @@ namespace Assets_Editor
 
                             if (extract == MessageBoxResult.Yes)
                             {
-                                dropPosition = ProcessApngFrameExtraction(image, file, dropPosition);
+                                dropPosition = ProcessApngFrameExtraction(file, dropPosition);
                                 continue;
                             }
                         }
 
                         // Normal processing for single-frame files or when user declines extraction
-                        AddSpriteToCanvas(image, dropPosition, file);
+                        var image = SpritePixels.Load(file);
+                        AddSpriteToCanvas(image.ToBitmapSource(), dropPosition, file);
                         
                         // Move to next position using the actual image width
                         dropPosition.X += image.Width;
@@ -3122,9 +3002,9 @@ namespace Assets_Editor
                             dropPosition.Y += _gridHeight;
                         }
                     }
-                    catch
+                    catch (Exception ex)
                     {
-                        // Skip invalid files - ImageSharp will handle format validation
+                        ShowNotification($"Failed to load {System.IO.Path.GetFileName(file)}: {ex.Message}");
                     }
                 }
             }
@@ -3258,20 +3138,19 @@ namespace Assets_Editor
         {
             try
             {
-                using var imageSharp = ImageSharpConverter.FromBitmapSource((BitmapSource)sprite.Source);
-                if (imageSharp == null) return null;
+                var pixels = SpritePixels.FromBitmapSource((BitmapSource)sprite.Source);
+                if (pixels == null) return null;
                 
                 int x = (int)spriteRelativePos.X;
                 int y = (int)spriteRelativePos.Y;
                 
                 // Bounds check
-                if (x < 0 || x >= imageSharp.Width || y < 0 || y >= imageSharp.Height)
+                if (x < 0 || x >= pixels.Width || y < 0 || y >= pixels.Height)
                     return null;
                 
                 // Get the pixel color
-                var pixel = imageSharp[x, y];
-                
-                // Convert ImageSharp color to WPF color
+                var pixel = pixels[x, y];
+
                 return System.Windows.Media.Color.FromArgb(
                     pixel.A,
                     pixel.R,
@@ -3462,7 +3341,7 @@ namespace Assets_Editor
             var spriteBounds = GetElementBounds(clickedSprite);
             var (seedX, seedY) = ToPixelCoordinates(clickedBitmap, spriteBounds, spriteRelativePos);
 
-            using var clickedImage = ImageSharpConverter.FromBitmapSource(clickedBitmap);
+            var clickedImage = SpritePixels.FromBitmapSource(clickedBitmap);
             if (clickedImage == null)
                 return;
 
@@ -3489,7 +3368,7 @@ namespace Assets_Editor
                     if (sprite.Source is not BitmapSource targetBitmap)
                         continue;
 
-                    using var targetImage = ImageSharpConverter.FromBitmapSource(targetBitmap);
+                    var targetImage = SpritePixels.FromBitmapSource(targetBitmap);
                     if (targetImage == null)
                         continue;
 
@@ -3604,8 +3483,8 @@ namespace Assets_Editor
                 if (sprite.Source is not BitmapSource bitmapSource)
                     return null;
 
-                using var imageSharp = ImageSharpConverter.FromBitmapSource(bitmapSource);
-                if (imageSharp == null)
+                var pixels = SpritePixels.FromBitmapSource(bitmapSource);
+                if (pixels == null)
                     return null;
 
                 var spriteBounds = GetElementBounds(sprite);
@@ -3616,7 +3495,7 @@ namespace Assets_Editor
                 bool sampleAlpha = _magicWandOptionsPanel?.SampleAlpha ?? false;
 
                 return PixelSelectionMask.FromFloodFill(
-                    imageSharp, seedX, seedY, tolerance, contiguous, sampleAlpha);
+                    pixels, seedX, seedY, tolerance, contiguous, sampleAlpha);
             }
             catch (Exception ex)
             {
@@ -3814,7 +3693,7 @@ namespace Assets_Editor
             {
                 if (sprite.Source is not BitmapSource bs)
                     continue;
-                using var image = ImageSharpConverter.FromBitmapSource(bs);
+                var image = SpritePixels.FromBitmapSource(bs);
                 if (image == null)
                     continue;
                 var mask = PixelSelectionMask.AllOpaque(image);
@@ -3832,18 +3711,18 @@ namespace Assets_Editor
 
         private static BitmapSource ApplyMaskClearToBitmap(BitmapSource source, PixelSelectionMask mask)
         {
-            using var image = ImageSharpConverter.FromBitmapSource(source);
+            var image = SpritePixels.FromBitmapSource(source);
             if (image == null)
                 return source;
 
-            using var output = image.Clone();
+            var output = image.Clone();
             for (int y = 0; y < output.Height; y++)
             for (int x = 0; x < output.Width; x++)
             {
                 if (mask[x, y])
-                    output[x, y] = new Rgba32(0, 0, 0, 0);
+                    output[x, y] = default;
             }
-            return ImageSharpConverter.ToBitmapSource(output);
+            return output.ToBitmapSource();
         }
 
         private void DeleteMaskedPixels()
@@ -5037,47 +4916,12 @@ namespace Assets_Editor
         {
             try
             {
-                using var image = ImageSharpConverter.LoadImage(imagePath);
-                AddSpriteToCanvas(image, position, imagePath);
+                var image = SpritePixels.Load(imagePath);
+                AddSpriteToCanvas(image.ToBitmapSource(), position, imagePath);
             }
             catch (Exception ex)
             {
                 ShowNotification($"Failed to load Tibia sprite: {ex.Message}");
-            }
-        }
-
-        /// <summary>
-        /// Adds a Tibia sprite image to the canvas at the specified position.
-        /// The sprite will be rendered with pixel-perfect settings (no stretching, nearest neighbor).
-        /// </summary>
-        /// <param name="image">ImageSharp Rgba32 image containing the sprite</param>
-        /// <param name="position">Position on canvas where sprite will be placed</param>
-        /// <param name="imagePath">Optional image path for naming the sprite</param>
-        public System.Windows.Controls.Image AddSpriteToCanvas(SixLabors.ImageSharp.Image<Rgba32> image, System.Windows.Point position, string imagePath = null)
-        {
-            try
-            {
-                // Create pixel-perfect sprite image using helper method
-                var sprite = CreatePixelArtImage(
-                    ImageSharpConverter.ToBitmapSource(image),
-                    image.Width,
-                    image.Height
-                );
-                
-                // Ensure proper transparency handling
-                sprite.OpacityMask = null;
-                
-                position = SnapToGrid(position);
-                SetCanvasPosition(sprite, position.X, position.Y, clampToBounds: false);
-                
-                SpriteCanvas.Children.Add(sprite);
-                AddSpriteToList(sprite, imagePath);
-                return sprite;
-            }
-            catch (Exception ex)
-            {
-                ShowNotification($"Failed to add Tibia sprite to canvas: {ex.Message}");
-                return null;
             }
         }
 
@@ -5653,7 +5497,7 @@ namespace Assets_Editor
             if (originalImage?.Source is not BitmapSource)
                 return false;
 
-            using var sourceImage = ImageSharpConverter.FromBitmapSource((BitmapSource)originalImage.Source);
+            var sourceImage = SpritePixels.FromBitmapSource((BitmapSource)originalImage.Source);
             if (sourceImage == null)
                 return false;
 
@@ -5668,7 +5512,7 @@ namespace Assets_Editor
                 int cropW = (int)pixelBounds.Width;
                 int cropH = (int)pixelBounds.Height;
 
-                using var cropped = new Image<Rgba32>(cropW, cropH);
+                var cropped = new SpritePixels(cropW, cropH);
                 for (int y = 0; y < cropH; y++)
                 for (int x = 0; x < cropW; x++)
                 {
@@ -5676,23 +5520,23 @@ namespace Assets_Editor
                     int sy = y0 + y;
                     cropped[x, y] = mask[sx, sy]
                         ? sourceImage[sx, sy]
-                        : new Rgba32(0, 0, 0, 0);
+                        : default;
                 }
 
-                extracted = ImageSharpConverter.ToBitmapSource(cropped);
+                extracted = cropped.ToBitmapSource();
                 canvasRect = PixelMaskBoundsToCanvasRect(
                     imageBounds, pixelBounds, sourceImage.Width, sourceImage.Height);
 
                 if (cut)
                 {
-                    using var cutout = sourceImage.Clone();
+                    var cutout = sourceImage.Clone();
                     for (int sy = 0; sy < mask.Height; sy++)
                     for (int sx = 0; sx < mask.Width; sx++)
                     {
                         if (mask[sx, sy])
-                            cutout[sx, sy] = new Rgba32(0, 0, 0, 0);
+                            cutout[sx, sy] = default;
                     }
-                    punchedSource = ImageSharpConverter.ToBitmapSource(cutout);
+                    punchedSource = cutout.ToBitmapSource();
                 }
 
                 return true;
@@ -5702,26 +5546,16 @@ namespace Assets_Editor
             if (intersection.IsEmpty)
                 return false;
 
-            var cropArea = ImageSharpConverter.ToImageSharpRect(intersection, imageBounds, sourceImage.Width, sourceImage.Height);
-            using (var cropped = sourceImage.Clone(ctx => ctx.Crop(cropArea)))
-            {
-                extracted = ImageSharpConverter.ToBitmapSource(cropped);
-                canvasRect = intersection;
-            }
+            var cropArea = ToPixelRectangle(intersection, imageBounds, sourceImage.Width, sourceImage.Height);
+            extracted = sourceImage.Crop(cropArea).ToBitmapSource();
+            canvasRect = intersection;
 
             if (cut)
             {
-                using var cutout = sourceImage.Clone();
-                cutout.ProcessPixelRows(accessor =>
-                {
-                    for (int y = cropArea.Y; y < cropArea.Y + cropArea.Height && y < accessor.Height; y++)
-                    {
-                        var pixelRow = accessor.GetRowSpan(y);
-                        for (int x = cropArea.X; x < cropArea.X + cropArea.Width && x < pixelRow.Length; x++)
-                            pixelRow[x] = new Rgba32(0, 0, 0, 0);
-                    }
-                });
-                punchedSource = ImageSharpConverter.ToBitmapSource(cutout);
+                var cutout = sourceImage.Clone();
+                for (int y = cropArea.Top; y < cropArea.Bottom; y++)
+                    cutout.Row(y).Slice(cropArea.X, cropArea.Width).Clear();
+                punchedSource = cutout.ToBitmapSource();
             }
 
             return true;
@@ -5878,7 +5712,7 @@ namespace Assets_Editor
             
             try
             {
-                using var sourceImage = ImageSharpConverter.FromBitmapSource((BitmapSource)originalImage.Source);
+                var sourceImage = SpritePixels.FromBitmapSource((BitmapSource)originalImage.Source);
                 if (sourceImage == null) return slicedSprites;
 
                 // Calculate the range of grid cells that intersect with the image
@@ -5901,14 +5735,13 @@ namespace Assets_Editor
                         var intersection = Rect.Intersect(imageBounds, cellRect);
                         if (intersection.IsEmpty) continue;
 
-                        // Convert intersection to ImageSharp rectangle (pixel coords)
-                        var cropArea = ImageSharpConverter.ToImageSharpRect(intersection, imageBounds, sourceImage.Width, sourceImage.Height);
+                        var cropArea = ToPixelRectangle(intersection, imageBounds, sourceImage.Width, sourceImage.Height);
 
-                        using var cropped = sourceImage.Clone(ctx => ctx.Crop(cropArea));
+                        var cropped = sourceImage.Crop(cropArea);
 
                         // Create pixel-perfect sprite using helper method
                         var croppedSprite = CreatePixelArtImage(
-                            ImageSharpConverter.ToBitmapSource(cropped),
+                            cropped.ToBitmapSource(),
                             intersection.Width,
                             intersection.Height
                         );
@@ -5933,6 +5766,15 @@ namespace Assets_Editor
             return slicedSprites;
         }
 
+        private static System.Drawing.Rectangle ToPixelRectangle(Rect area, Rect bounds, int width, int height)
+        {
+            return new System.Drawing.Rectangle(
+                (int)((area.X - bounds.X) * width / bounds.Width),
+                (int)((area.Y - bounds.Y) * height / bounds.Height),
+                (int)(area.Width * width / bounds.Width),
+                (int)(area.Height * height / bounds.Height));
+        }
+
         private System.Windows.Controls.Image MergeImagesInGrid(List<ImageInfo> imagesToMerge, double mergedLeft, double mergedTop, double mergedWidth, double mergedHeight)
         {
             try
@@ -5943,8 +5785,8 @@ namespace Assets_Editor
                 int height = (int)mergedHeight;
                 var gridRect = new Rect(mergedLeft, mergedTop, mergedWidth, mergedHeight);
 
-                // Collect ImageSharp sources, but cropped to grid
-                var imageSharpImages = new List<(SixLabors.ImageSharp.Image<Rgba32> Image, SixLabors.ImageSharp.Point Position)>();
+                var merged = new SpritePixels(width, height);
+                bool hasContent = false;
 
                 foreach (var info in imagesToMerge)
                 {
@@ -5953,49 +5795,32 @@ namespace Assets_Editor
                     if (intersection.IsEmpty || intersection.Width <= 0 || intersection.Height <= 0)
                         continue;
 
-                    using var src = ImageSharpConverter.ConvertImageToImageSharp(info.Image);
+                    var src = SpritePixels.FromBitmapSource(info.Image.Source as BitmapSource);
                     if (src == null) continue;
 
                     // Crop to intersection (convert to source-relative coordinates)
-                    var cropArea = ImageSharpConverter.ToImageSharpRect(
+                    var cropArea = ToPixelRectangle(
                         intersection, info.Bounds, src.Width, src.Height);
 
-                    using var cropped = src.Clone(ctx => ctx.Crop(cropArea));
-
-                    // Convert back to new image (deep copy so we can keep it after disposal)
-                    var copy = cropped.Clone();
-
-                    // Position relative to grid
-                    var pos = new SixLabors.ImageSharp.Point(
-                        (int)(intersection.X - mergedLeft),
-                        (int)(intersection.Y - mergedTop));
-
-                    imageSharpImages.Add((copy, pos));
+                    merged.Draw(src.Crop(cropArea), (int)(intersection.X - mergedLeft), (int)(intersection.Y - mergedTop));
+                    hasContent = true;
                 }
 
-                if (imageSharpImages.Count == 0) return null;
+                if (!hasContent) return null;
 
-                // Create empty target canvas (grid size)
-                using var mergedImageSharp = new SixLabors.ImageSharp.Image<SixLabors.ImageSharp.PixelFormats.Rgba32>(width, height);
-
-                foreach (var (img, pos) in imageSharpImages)
-                {
-                    mergedImageSharp.Mutate(ctx => ctx.DrawImage(img, pos, 1f));
-                    img.Dispose();
-                }
                 // Calculate the grid area bounds
                 int cropX = Math.Max(0, (int)(_gridOffsetX - mergedLeft));
                 int cropY = Math.Max(0, (int)(_gridOffsetY - mergedTop));
                 int cropW = Math.Min((int)_gridTotalWidth, width - cropX);
                 int cropH = Math.Min((int)_gridTotalHeight, height - cropY);
 
-                var rectangle = new SixLabors.ImageSharp.Rectangle(cropX, cropY, cropW, cropH);
+                var rectangle = new System.Drawing.Rectangle(cropX, cropY, cropW, cropH);
 
-                using var crop = mergedImageSharp.Clone(ctx => ctx.Crop(rectangle));
+                var crop = merged.Crop(rectangle);
                 
                 // Create pixel-perfect merged sprite using helper method
                 var mergedImage = CreatePixelArtImage(
-                    ImageSharpConverter.ToBitmapSource(crop),
+                    crop.ToBitmapSource(),
                     cropW,
                     cropH
                 );
@@ -7488,7 +7313,7 @@ namespace Assets_Editor
             var originalBitmap = sprite.Source as BitmapSource;
             if (originalBitmap == null) return;
 
-            using var img = ImageSharpConverter.FromBitmapSource(originalBitmap);
+            var img = SpritePixels.FromBitmapSource(originalBitmap);
             if (img == null) return;
 
             // Create two images: side A keeps pixels where (point-line) has sign >=0, side B for <=0
@@ -7509,22 +7334,18 @@ namespace Assets_Editor
                     if (d >= 0)
                     {
                         // keep in A, clear in B
-                        var pb = imgB[x, y];
-                        pb.A = 0; pb.R = 0; pb.G = 0; pb.B = 0;
-                        imgB[x, y] = pb;
+                        imgB[x, y] = default;
                     }
                     else
                     {
                         // keep in B, clear in A
-                        var pa = imgA[x, y];
-                        pa.A = 0; pa.R = 0; pa.G = 0; pa.B = 0;
-                        imgA[x, y] = pa;
+                        imgA[x, y] = default;
                     }
                 }
             }
 
-            var bmpA = ImageSharpConverter.ToBitmapSource(imgA);
-            var bmpB = ImageSharpConverter.ToBitmapSource(imgB);
+            var bmpA = imgA.ToBitmapSource();
+            var bmpB = imgB.ToBitmapSource();
 
             // Create two new sprites positioned at original
             var spriteA = new System.Windows.Controls.Image { Source = bmpA, Width = sprite.Width, Height = sprite.Height, Stretch = Stretch.Fill };
@@ -7562,7 +7383,7 @@ namespace Assets_Editor
 
             var originalBitmap = sprite.Source as BitmapSource;
             if (originalBitmap == null) return;
-            using var img = ImageSharpConverter.FromBitmapSource(originalBitmap);
+            var img = SpritePixels.FromBitmapSource(originalBitmap);
             if (img == null) return;
 
             // Build mirrored image of the selected side: reflect points over the axis line
@@ -7603,7 +7424,7 @@ namespace Assets_Editor
             int newW = maxX - minX + 1;
             int newH = maxY - minY + 1;
             if (newW <= 0 || newH <= 0) return;
-            var result = new SixLabors.ImageSharp.Image<Rgba32>(newW, newH);
+            var result = new SpritePixels(newW, newH);
 
             // Second pass: render destination-to-source to avoid collisions/holes
             int offX = -minX;
@@ -7645,17 +7466,10 @@ namespace Assets_Editor
                     {
                         result[dx, dy] = img[sx, sy];
                     }
-                    else
-                    {
-                        // Outside original bounds → transparent
-                        var p = result[dx, dy];
-                        p.A = 0; p.R = 0; p.G = 0; p.B = 0;
-                        result[dx, dy] = p;
-                    }
                 }
             }
 
-            var mirrored = ImageSharpConverter.ToBitmapSource(result);
+            var mirrored = result.ToBitmapSource();
             var newSprite = new System.Windows.Controls.Image { Source = mirrored, Width = newW, Height = newH, Stretch = Stretch.Fill };
             Canvas.SetLeft(newSprite, bounds.Left + minX);
             Canvas.SetTop(newSprite, bounds.Top + minY);
@@ -7946,7 +7760,7 @@ namespace Assets_Editor
                 if (sprite.Source is not BitmapSource bs)
                     continue;
 
-                using var image = ImageSharpConverter.FromBitmapSource(bs);
+                var image = SpritePixels.FromBitmapSource(bs);
                 if (image == null)
                     continue;
 
@@ -8071,7 +7885,7 @@ namespace Assets_Editor
                 if (sprite?.Source is not BitmapSource)
                     continue;
 
-                using var image = ImageSharpConverter.FromBitmapSource((BitmapSource)sprite.Source);
+                var image = SpritePixels.FromBitmapSource((BitmapSource)sprite.Source);
                 if (image == null)
                     continue;
 
@@ -8084,8 +7898,8 @@ namespace Assets_Editor
 
                 foreach (var item in group)
                 {
-                    using var cropped = OpaqueIslandDetector.Extract(image, item.Island, padding);
-                    var bmp = ImageSharpConverter.ToBitmapSource(cropped);
+                    var cropped = OpaqueIslandDetector.Extract(image, item.Island, padding);
+                    var bmp = cropped.ToBitmapSource();
                     var layer = CreatePixelArtImage(bmp, bmp.PixelWidth, bmp.PixelHeight);
                     layer.OpacityMask = null;
 
@@ -8382,9 +8196,8 @@ namespace Assets_Editor
             {
                 // Capture state BEFORE modification for undo
                 var originalSource = clickedSprite.Source as BitmapSource;
-                
-                // Convert current image to ImageSharp
-                using var image = ImageSharpConverter.FromBitmapSource(originalSource);
+
+                var image = SpritePixels.FromBitmapSource(originalSource);
                 if (image == null) return;
 
                 // Calculate click position relative to sprite
@@ -8398,31 +8211,14 @@ namespace Assets_Editor
 
                 // Brush size: single pixel for precise Tibia pixel art editing
                 // Apply color or transparency to the exact pixel clicked
-                image.ProcessPixelRows(accessor =>
+                if ((uint)pixelX < image.Width && (uint)pixelY < image.Height)
                 {
-                    if (pixelY >= 0 && pixelY < accessor.Height)
-                    {
-                        var row = accessor.GetRowSpan(pixelY);
-                        if (pixelX >= 0 && pixelX < row.Length)
-                        {
-                            if (_currentBrushColor.HasValue)
-                            {
-                                // Paint with selected color
-                                var color = _currentBrushColor.Value;
-                                row[pixelX] = new SixLabors.ImageSharp.PixelFormats.Rgba32(
-                                    color.R, color.G, color.B, color.A);
-                            }
-                            else
-                            {
-                                // Eraser mode - make transparent
-                                row[pixelX] = new SixLabors.ImageSharp.PixelFormats.Rgba32(0, 0, 0, 0);
-                            }
-                        }
-                    }
-                });
+                    var color = _currentBrushColor.GetValueOrDefault();
+                    image[pixelX, pixelY] = new BgraPixel(color.R, color.G, color.B, color.A);
+                }
 
                 // Update sprite source
-                var newSource = ImageSharpConverter.ToBitmapSource(image);
+                var newSource = image.ToBitmapSource();
                 clickedSprite.Source = newSource;
                 
                 // Create undo command for this brush stroke
@@ -8552,9 +8348,9 @@ namespace Assets_Editor
                         var image = images[0];
                         if (image.Source is BitmapSource bitmapSource)
                         {
-                            // Properly dispose ImageSharp image after saving
-                            using var imageSharp = ImageSharpConverter.FromBitmapSource(bitmapSource);
-                            ImageSharpConverter.SaveImage(imageSharp, saveDialog.FileName);
+
+                            var pixels = SpritePixels.FromBitmapSource(bitmapSource);
+                            pixels.Save(saveDialog.FileName);
                     ShowNotification($"💾 Tibia sprite exported successfully");
                 }
                         else
@@ -8579,8 +8375,8 @@ namespace Assets_Editor
                         foreach (var img in images.Where(img => img.Source is BitmapSource))
                         {
                             var filePath = System.IO.Path.Combine(folderDialog.SelectedPath, $"exported_sprite_{exportedCount + 1}.png");
-                            using var imageSharp = ImageSharpConverter.FromBitmapSource((BitmapSource)img.Source);
-                            ImageSharpConverter.SaveImage(imageSharp, filePath);
+                            var pixels = SpritePixels.FromBitmapSource((BitmapSource)img.Source);
+                            pixels.Save(filePath);
                             exportedCount++;
                         }
 
@@ -8813,8 +8609,8 @@ namespace Assets_Editor
                 return true;
             }
 
-            using var imageSharp = ImageSharpConverter.FromBitmapSource(bitmap);
-            if (imageSharp == null || !ContentAligner.TryGetOpaqueBounds(imageSharp, out var opaqueBounds))
+            var pixels = SpritePixels.FromBitmapSource(bitmap);
+            if (pixels == null || !ContentAligner.TryGetOpaqueBounds(pixels, out var opaqueBounds))
             {
                 ShowNotification("⚠️ Sprite has no opaque content for a pivot");
                 e.Handled = true;
@@ -8987,7 +8783,7 @@ namespace Assets_Editor
                     return;
                 }
 
-                using var refImage = ImageSharpConverter.FromBitmapSource(refBitmap);
+                var refImage = SpritePixels.FromBitmapSource(refBitmap);
                 if (refImage == null || !ContentAligner.TryGetOpaqueBounds(refImage, out var refBounds))
                 {
                     ShowNotification("⚠️ First selected sprite has no opaque pixels to match");
@@ -9022,14 +8818,14 @@ namespace Assets_Editor
                     continue;
                 }
 
-                using var imageSharp = ImageSharpConverter.FromBitmapSource(oldSource);
-                if (imageSharp == null)
+                var pixels = SpritePixels.FromBitmapSource(oldSource);
+                if (pixels == null)
                 {
                     skippedTransparent++;
                     continue;
                 }
 
-                if (!ContentAligner.TryGetOpaqueBounds(imageSharp, out var bounds))
+                if (!ContentAligner.TryGetOpaqueBounds(pixels, out var bounds))
                 {
                     skippedTransparent++;
                     continue;
@@ -9037,8 +8833,8 @@ namespace Assets_Editor
 
                 if (!ContentAligner.TryComputeDelta(
                         bounds,
-                        imageSharp.Width,
-                        imageSharp.Height,
+                        pixels.Width,
+                        pixels.Height,
                         horizontal,
                         vertical,
                         referenceAnchorX,
@@ -9058,11 +8854,10 @@ namespace Assets_Editor
 
                 maxAbsDelta = Math.Max(maxAbsDelta, Math.Max(Math.Abs(deltaX), Math.Abs(deltaY)));
 
-                using var aligned = new Image<Rgba32>(imageSharp.Width, imageSharp.Height);
-                aligned.Mutate(ctx =>
-                    ctx.DrawImage(imageSharp, new SixLabors.ImageSharp.Point(deltaX, deltaY), 1f));
+                var aligned = new SpritePixels(pixels.Width, pixels.Height);
+                aligned.Draw(pixels, deltaX, deltaY);
 
-                var newSource = ImageSharpConverter.ToBitmapSource(aligned);
+                var newSource = aligned.ToBitmapSource();
                 sprites.Add(imageElement);
                 oldSources.Add(oldSource is WriteableBitmap wb ? new WriteableBitmap(wb) : oldSource);
                 newSources.Add(newSource);
@@ -9124,14 +8919,14 @@ namespace Assets_Editor
                     continue;
                 }
 
-                using var imageSharp = ImageSharpConverter.FromBitmapSource(oldSource);
-                if (imageSharp == null)
+                var pixels = SpritePixels.FromBitmapSource(oldSource);
+                if (pixels == null)
                 {
                     skippedTransparent++;
                     continue;
                 }
 
-                if (!ContentAligner.TryGetOpaqueBounds(imageSharp, out var bounds))
+                if (!ContentAligner.TryGetOpaqueBounds(pixels, out var bounds))
                 {
                     skippedTransparent++;
                     continue;
@@ -9151,11 +8946,10 @@ namespace Assets_Editor
 
                 maxAbsDelta = Math.Max(maxAbsDelta, Math.Max(Math.Abs(deltaX), Math.Abs(deltaY)));
 
-                using var aligned = new Image<Rgba32>(imageSharp.Width, imageSharp.Height);
-                aligned.Mutate(ctx =>
-                    ctx.DrawImage(imageSharp, new SixLabors.ImageSharp.Point(deltaX, deltaY), 1f));
+                var aligned = new SpritePixels(pixels.Width, pixels.Height);
+                aligned.Draw(pixels, deltaX, deltaY);
 
-                var newSource = ImageSharpConverter.ToBitmapSource(aligned);
+                var newSource = aligned.ToBitmapSource();
                 sprites.Add(imageElement);
                 oldSources.Add(oldSource is WriteableBitmap wb ? new WriteableBitmap(wb) : oldSource);
                 newSources.Add(newSource);
@@ -10268,33 +10062,20 @@ namespace Assets_Editor
 
         private void StandardizeSprite(System.Windows.Controls.Image imageElement, BitmapSource oldSource, int targetWidth, int targetHeight)
         {
-            // Convert to ImageSharp
-            using var imageSharp = ImageSharpConverter.FromBitmapSource(oldSource);
-            if (imageSharp != null)
+
+            var pixels = SpritePixels.FromBitmapSource(oldSource);
+            if (pixels != null)
             {
                 // Create standardized image
-                using var standardizedImage = new SixLabors.ImageSharp.Image<SixLabors.ImageSharp.PixelFormats.Rgba32>(targetWidth, targetHeight);
-                
-                // Fill with transparent background
-                standardizedImage.ProcessPixelRows(accessor =>
-                {
-                    for (int y = 0; y < accessor.Height; y++)
-                    {
-                        var row = accessor.GetRowSpan(y);
-                        for (int x = 0; x < row.Length; x++)
-                        {
-                            row[x] = new SixLabors.ImageSharp.PixelFormats.Rgba32(0, 0, 0, 0);
-                        }
-                    }
-                });
+                var standardizedImage = new SpritePixels(targetWidth, targetHeight);
                 
                 // Center the original image
-                int centerX = (targetWidth - imageSharp.Width) / 2;
-                int centerY = (targetHeight - imageSharp.Height) / 2;
-                standardizedImage.Mutate(ctx => ctx.DrawImage(imageSharp, new SixLabors.ImageSharp.Point(centerX, centerY), 1f));
+                int centerX = (targetWidth - pixels.Width) / 2;
+                int centerY = (targetHeight - pixels.Height) / 2;
+                standardizedImage.Draw(pixels, centerX, centerY);
                 
                 // Convert to BitmapSource
-                var newSource = ImageSharpConverter.ToBitmapSource(standardizedImage);
+                var newSource = standardizedImage.ToBitmapSource();
                 
                 // Create and execute undo command
                 var command = new StandardizeSpriteCommand(
@@ -10320,20 +10101,20 @@ namespace Assets_Editor
         /// </summary>
         private bool TrimSprite(System.Windows.Controls.Image imageElement, BitmapSource oldSource)
         {
-            using var imageSharp = ImageSharpConverter.FromBitmapSource(oldSource);
-            if (imageSharp == null)
+            var pixels = SpritePixels.FromBitmapSource(oldSource);
+            if (pixels == null)
                 return false;
 
-            if (!TryGetOpaqueBounds(imageSharp, out var bounds))
+            if (!ContentAligner.TryGetOpaqueBounds(pixels, out var bounds))
                 return false;
 
             // Already tight — nothing to do
             if (bounds.X == 0 && bounds.Y == 0 &&
-                bounds.Width == imageSharp.Width && bounds.Height == imageSharp.Height)
+                bounds.Width == pixels.Width && bounds.Height == pixels.Height)
                 return false;
 
-            using var trimmed = imageSharp.Clone(ctx => ctx.Crop(bounds));
-            var newSource = ImageSharpConverter.ToBitmapSource(trimmed);
+            var trimmed = pixels.Crop(bounds);
+            var newSource = trimmed.ToBitmapSource();
 
             var command = new StandardizeSpriteCommand(
                 imageElement,
@@ -10347,41 +10128,6 @@ namespace Assets_Editor
 
             command.Execute();
             _undoRedoManager.AddCommand(command);
-            return true;
-        }
-
-        private static bool TryGetOpaqueBounds(SixLabors.ImageSharp.Image<Rgba32> image, out SixLabors.ImageSharp.Rectangle bounds)
-        {
-            int minX = image.Width;
-            int minY = image.Height;
-            int maxX = -1;
-            int maxY = -1;
-
-            image.ProcessPixelRows(accessor =>
-            {
-                for (int y = 0; y < accessor.Height; y++)
-                {
-                    var row = accessor.GetRowSpan(y);
-                    for (int x = 0; x < row.Length; x++)
-                    {
-                        if (row[x].A == 0)
-                            continue;
-
-                        if (x < minX) minX = x;
-                        if (x > maxX) maxX = x;
-                        if (y < minY) minY = y;
-                        if (y > maxY) maxY = y;
-                    }
-                }
-            });
-
-            if (maxX < minX || maxY < minY)
-            {
-                bounds = default;
-                return false;
-            }
-
-            bounds = new SixLabors.ImageSharp.Rectangle(minX, minY, maxX - minX + 1, maxY - minY + 1);
             return true;
         }
 
@@ -10559,7 +10305,7 @@ namespace Assets_Editor
         {
             try
             {
-                using var sourceImage = ImageSharpConverter.LoadImage(imagePath);
+                var sourceImage = SpritePixels.Load(imagePath);
                 if (sourceImage == null)
                 {
                     MessageBox.Show(
@@ -10577,7 +10323,7 @@ namespace Assets_Editor
                 foreach (var frame in frames)
                 {
                     // Create rectangle for this frame
-                    var frameRect = new SixLabors.ImageSharp.Rectangle(frame.X, frame.Y, frame.Width, frame.Height);
+                    var frameRect = new System.Drawing.Rectangle(frame.X, frame.Y, frame.Width, frame.Height);
                     
                     // Check if frame is within image bounds
                     if (frame.X < 0 || frame.Y < 0 || 
@@ -10588,14 +10334,14 @@ namespace Assets_Editor
                     }
 
                     // Crop the frame from the source image
-                    using var croppedFrame = sourceImage.Clone(ctx => ctx.Crop(frameRect));
+                    var croppedFrame = sourceImage.Crop(frameRect);
                     
                     // Standardize the frame to grid size
-                    using var standardizedFrame = StandardizeSpriteToGrid(croppedFrame);
+                    var standardizedFrame = StandardizeSpriteToGrid(croppedFrame);
                     
                     // Add to canvas with frame name
                     string frameName = $"{baseFileName}_frame{processedFrames + 1}";
-                    AddSpriteToCanvas(standardizedFrame, currentPosition, frameName);
+                    AddSpriteToCanvas(standardizedFrame.ToBitmapSource(), currentPosition, frameName);
                     
                     // Move to next position
                     currentPosition.X += _gridWidth;
@@ -10628,7 +10374,6 @@ namespace Assets_Editor
         /// Returns the next drop position after the last placed frame.
         /// </summary>
         private System.Windows.Point ProcessApngFrameExtraction(
-            SixLabors.ImageSharp.Image<Rgba32> apng,
             string imagePath,
             System.Windows.Point startPosition)
         {
@@ -10636,33 +10381,19 @@ namespace Assets_Editor
             string baseFileName = System.IO.Path.GetFileNameWithoutExtension(imagePath);
             var addedSprites = new List<System.Windows.Controls.Image>();
 
-            int startFrame = 0;
-            try
-            {
-                var pngMeta = SixLabors.ImageSharp.MetadataExtensions.GetPngMetadata(apng.Metadata);
-                // APNG default image may be excluded from the animation sequence.
-                if (!pngMeta.AnimateRootFrame && apng.Frames.Count > 1)
-                    startFrame = 1;
-            }
-            catch
-            {
-                // If metadata is missing/unreadable, extract every frame.
-            }
-
             int extracted = 0;
-            for (int i = startFrame; i < apng.Frames.Count; i++)
+            foreach (var frameImage in AnimatedPng.ReadFrames(imagePath))
             {
-                using var frameImage = apng.Frames.CloneFrame(i);
                 string frameName = $"{baseFileName}_frame{extracted + 1}";
                 var sprite = AddSpriteToCanvas(frameImage, currentPosition, frameName);
                 if (sprite != null)
                     addedSprites.Add(sprite);
 
-                currentPosition.X += Math.Max(_gridWidth, frameImage.Width);
+                currentPosition.X += Math.Max(_gridWidth, frameImage.PixelWidth);
                 if (currentPosition.X >= CANVAS_SIZE)
                 {
                     currentPosition.X = startPosition.X;
-                    currentPosition.Y += Math.Max(_gridHeight, frameImage.Height);
+                    currentPosition.Y += Math.Max(_gridHeight, frameImage.PixelHeight);
                 }
 
                 extracted++;
@@ -10692,7 +10423,7 @@ namespace Assets_Editor
             return currentPosition;
         }
 
-        private SixLabors.ImageSharp.Image<Rgba32> StandardizeSpriteToGrid(SixLabors.ImageSharp.Image<Rgba32> sourceImage)
+        private SpritePixels StandardizeSpriteToGrid(SpritePixels sourceImage)
         {
             // Round up to the nearest multiple of the project's sprite size
             // (32 for classic clients, 64 for upscaled legacy clients).
@@ -10704,27 +10435,14 @@ namespace Assets_Editor
             standardizedHeight = Math.Max(stdBlock, standardizedHeight);
             
             // Create a new image with standardized size
-            var standardizedImage = new SixLabors.ImageSharp.Image<SixLabors.ImageSharp.PixelFormats.Rgba32>(standardizedWidth, standardizedHeight);
-            
-            // Fill with transparent background
-            standardizedImage.ProcessPixelRows(accessor =>
-            {
-                for (int y = 0; y < accessor.Height; y++)
-                {
-                    var row = accessor.GetRowSpan(y);
-                    for (int x = 0; x < row.Length; x++)
-                    {
-                        row[x] = new SixLabors.ImageSharp.PixelFormats.Rgba32(0, 0, 0, 0); // Transparent
-                    }
-                }
-            });
+            var standardizedImage = new SpritePixels(standardizedWidth, standardizedHeight);
             
             // Calculate center position to place the original image
             int centerX = (standardizedWidth - sourceImage.Width) / 2;
             int centerY = (standardizedHeight - sourceImage.Height) / 2;
             
             // Draw the original image centered in the standardized image
-            standardizedImage.Mutate(ctx => ctx.DrawImage(sourceImage, new SixLabors.ImageSharp.Point(centerX, centerY), 1f));
+            standardizedImage.Draw(sourceImage, centerX, centerY);
             
             return standardizedImage;
         }
@@ -10965,7 +10683,7 @@ namespace Assets_Editor
             }
 
             ApplyTransformation(selectedSprites, "Flip Horizontal", image => 
-                image.Clone(ctx => ctx.Flip(SixLabors.ImageSharp.Processing.FlipMode.Horizontal)));
+                image.Flip(horizontal: true));
         }
 
         /// <summary>
@@ -10982,7 +10700,7 @@ namespace Assets_Editor
             }
 
             ApplyTransformation(selectedSprites, "Flip Vertical", image => 
-                image.Clone(ctx => ctx.Flip(SixLabors.ImageSharp.Processing.FlipMode.Vertical)));
+                image.Flip(horizontal: false));
         }
 
         /// <summary>
@@ -10999,7 +10717,7 @@ namespace Assets_Editor
             }
 
             ApplyTransformation(selectedSprites, "Rotate 90° CW", image => 
-                image.Clone(ctx => ctx.Rotate(90)));
+                image.RotateQuarterTurn(clockwise: true));
         }
 
         /// <summary>
@@ -11016,7 +10734,7 @@ namespace Assets_Editor
             }
 
             ApplyTransformation(selectedSprites, "Rotate 90° CCW", image => 
-                image.Clone(ctx => ctx.Rotate(270)));
+                image.RotateQuarterTurn(clockwise: false));
         }
 
         /// <summary>
@@ -11192,10 +10910,10 @@ namespace Assets_Editor
         }
 
         /// <summary>
-        /// Generic transformation helper - applies ImageSharp transformation with undo support
+
         /// </summary>
         private void ApplyTransformation(List<System.Windows.Controls.Image> sprites, string operationName,
-                                        Func<SixLabors.ImageSharp.Image<Rgba32>, SixLabors.ImageSharp.Image<Rgba32>> transform)
+                                        Func<SpritePixels, SpritePixels> transform)
         {
             try
             {
@@ -11208,12 +10926,11 @@ namespace Assets_Editor
                     var oldSource = sprite.Source as BitmapSource;
                     if (oldSource == null) continue;
 
-                    // Convert to ImageSharp, apply transformation, convert back
-                    using var imageSharp = ImageSharpConverter.FromBitmapSource(oldSource);
-                    if (imageSharp != null)
+                    var pixels = SpritePixels.FromBitmapSource(oldSource);
+                    if (pixels != null)
                     {
-                        using var transformed = transform(imageSharp);
-                        var newSource = ImageSharpConverter.ToBitmapSource(transformed);
+                        var transformed = transform(pixels);
+                        var newSource = transformed.ToBitmapSource();
                         
                         // Update sprite pixels and layout size (90° swaps W/H)
                         sprite.Source = newSource;
@@ -11433,84 +11150,62 @@ namespace Assets_Editor
             float alphaFactor,
             PixelSelectionMask mask = null)
         {
-            using var original = ImageSharpConverter.FromBitmapSource(source);
-            if (original == null) return source;
-
-            using var adjusted = original.Clone();
+            var adjusted = SpritePixels.FromBitmapSource(source);
+            if (adjusted == null) return source;
             ApplyColorAdjustmentToImage(
                 adjusted,
                 hueDegrees, saturationFactor, brightnessFactor, contrastFactor,
-                rOffset, gOffset, bOffset, alphaFactor);
-
-            if (mask == null || mask.Count == 0)
-                return ImageSharpConverter.ToBitmapSource(adjusted);
-
-            using var output = original.Clone();
-            for (int y = 0; y < output.Height; y++)
-            for (int x = 0; x < output.Width; x++)
-            {
-                if (mask[x, y])
-                    output[x, y] = adjusted[x, y];
-            }
-
-            return ImageSharpConverter.ToBitmapSource(output);
+                rOffset, gOffset, bOffset, alphaFactor, mask);
+            return adjusted.ToBitmapSource();
         }
 
         private static void ApplyColorAdjustmentToImage(
-            Image<Rgba32> image,
+            SpritePixels image,
             float hueDegrees, float saturationFactor,
             float brightnessFactor, float contrastFactor,
             int rOffset, int gOffset, int bOffset,
-            float alphaFactor)
+            float alphaFactor, PixelSelectionMask mask)
         {
-            bool anyHsl = hueDegrees != 0f
-                       || saturationFactor != 1f
-                       || brightnessFactor != 1f
-                       || contrastFactor != 1f;
-            if (anyHsl)
+            if (hueDegrees == 0 && saturationFactor == 1 && brightnessFactor == 1 && contrastFactor == 1 &&
+                rOffset == 0 && gOffset == 0 && bOffset == 0 && alphaFactor == 1)
+                return;
+
+            bool masked = mask != null && mask.Count > 0;
+            for (int y = 0; y < image.Height; y++)
             {
-                image.Mutate(ctx =>
+                var row = image.Row(y);
+                for (int x = 0; x < row.Length; x++)
                 {
-                    if (hueDegrees != 0f)       ctx.Hue(hueDegrees);
-                    if (saturationFactor != 1f) ctx.Saturate(saturationFactor);
-                    if (brightnessFactor != 1f) ctx.Brightness(brightnessFactor);
-                    if (contrastFactor != 1f)   ctx.Contrast(contrastFactor);
-                });
+                    if (masked && !mask[x, y])
+                        continue;
+                    var pixel = row[x];
+                    if (pixel.A == 0)
+                    {
+                        row[x] = default;
+                        continue;
+                    }
+
+                    var color = new SKColor(pixel.R, pixel.G, pixel.B);
+                    if (hueDegrees != 0 || saturationFactor != 1)
+                    {
+                        color.ToHsl(out float hue, out float saturation, out float lightness);
+                        hue = ((hue + hueDegrees) % 360 + 360) % 360;
+                        color = SKColor.FromHsl(hue, Math.Clamp(saturation * saturationFactor, 0, 100), lightness);
+                    }
+
+                    row[x] = new BgraPixel(
+                        AdjustChannel(color.Red, rOffset),
+                        AdjustChannel(color.Green, gOffset),
+                        AdjustChannel(color.Blue, bOffset),
+                        (byte)Math.Clamp((int)Math.Round(pixel.A * alphaFactor), 0, 255));
+                }
             }
 
-            bool anyChannel = rOffset != 0 || gOffset != 0 || bOffset != 0 || alphaFactor != 1f;
-
-            if (anyHsl || anyChannel)
+            byte AdjustChannel(byte value, int offset)
             {
-                image.ProcessPixelRows(accessor =>
-                {
-                    for (int y = 0; y < accessor.Height; y++)
-                    {
-                        var row = accessor.GetRowSpan(y);
-                        for (int x = 0; x < row.Length; x++)
-                        {
-                            var p = row[x];
-
-                            if (p.A == 0)
-                            {
-                                row[x] = new Rgba32(0, 0, 0, 0);
-                                continue;
-                            }
-
-                            int r = p.R + rOffset;
-                            int g = p.G + gOffset;
-                            int b = p.B + bOffset;
-                            int a = (int)Math.Round(p.A * alphaFactor);
-
-                            if (r < 0) r = 0; else if (r > 255) r = 255;
-                            if (g < 0) g = 0; else if (g > 255) g = 255;
-                            if (b < 0) b = 0; else if (b > 255) b = 255;
-                            if (a < 0) a = 0; else if (a > 255) a = 255;
-
-                            row[x] = new Rgba32((byte)r, (byte)g, (byte)b, (byte)a);
-                        }
-                    }
-                });
+                float brightness = Math.Min(255, value * brightnessFactor);
+                int contrast = (int)Math.Round((brightness - 127.5f) * contrastFactor + 127.5f);
+                return (byte)Math.Clamp(Math.Clamp(contrast, 0, 255) + offset, 0, 255);
             }
         }
 

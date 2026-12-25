@@ -1,7 +1,5 @@
 using System;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
+using System.Drawing;
 
 namespace Assets_Editor.Editor.SpriteStudio
 {
@@ -28,7 +26,7 @@ namespace Assets_Editor.Editor.SpriteStudio
         /// <summary>
         /// Opaque AABB using alpha &gt; <paramref name="alphaThreshold"/> (0 = any non-transparent).
         /// </summary>
-        public static bool TryGetOpaqueBounds(Image<Rgba32> image, out Rectangle bounds, byte alphaThreshold = 0)
+        public static bool TryGetOpaqueBounds(SpritePixels image, out Rectangle bounds, byte alphaThreshold = 0)
         {
             if (image == null)
                 throw new ArgumentNullException(nameof(image));
@@ -38,23 +36,20 @@ namespace Assets_Editor.Editor.SpriteStudio
             int maxX = -1;
             int maxY = -1;
 
-            image.ProcessPixelRows(accessor =>
+                        for (int y = 0; y < image.Height; y++)
             {
-                for (int y = 0; y < accessor.Height; y++)
+                var row = image.Row(y);
+                for (int x = 0; x < row.Length; x++)
                 {
-                    var row = accessor.GetRowSpan(y);
-                    for (int x = 0; x < row.Length; x++)
-                    {
-                        if (row[x].A <= alphaThreshold)
-                            continue;
+                    if (row[x].A <= alphaThreshold)
+                        continue;
 
-                        if (x < minX) minX = x;
-                        if (x > maxX) maxX = x;
-                        if (y < minY) minY = y;
-                        if (y > maxY) maxY = y;
-                    }
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
                 }
-            });
+            }
 
             if (maxX < minX || maxY < minY)
             {
@@ -235,8 +230,8 @@ namespace Assets_Editor.Editor.SpriteStudio
         /// Returns a new image with opaque content shifted. Canvas size is unchanged.
         /// Returns null when the sprite is fully transparent or already aligned (delta 0).
         /// </summary>
-        public static Image<Rgba32> Align(
-            Image<Rgba32> source,
+        public static SpritePixels Align(
+            SpritePixels source,
             ContentAlignHorizontal horizontal,
             ContentAlignVertical vertical,
             int? referenceAnchorX = null,
@@ -265,17 +260,16 @@ namespace Assets_Editor.Editor.SpriteStudio
             if (skipIfAlreadyAligned && deltaX == 0 && deltaY == 0)
                 return null;
 
-            var aligned = new Image<Rgba32>(source.Width, source.Height);
-            aligned.Mutate(ctx =>
-                ctx.DrawImage(source, new Point(deltaX, deltaY), 1f));
+            var aligned = new SpritePixels(source.Width, source.Height);
+            aligned.Draw(source, deltaX, deltaY);
             return aligned;
         }
 
         /// <summary>
         /// Align by manual pivot: shift so the content-normalized landmark lands on (targetX, targetY).
         /// </summary>
-        public static Image<Rgba32> AlignToPivot(
-            Image<Rgba32> source,
+        public static SpritePixels AlignToPivot(
+            SpritePixels source,
             double u,
             double v,
             int targetX,
@@ -295,9 +289,8 @@ namespace Assets_Editor.Editor.SpriteStudio
             if (skipIfAlreadyAligned && deltaX == 0 && deltaY == 0)
                 return null;
 
-            var aligned = new Image<Rgba32>(source.Width, source.Height);
-            aligned.Mutate(ctx =>
-                ctx.DrawImage(source, new Point(deltaX, deltaY), 1f));
+            var aligned = new SpritePixels(source.Width, source.Height);
+            aligned.Draw(source, deltaX, deltaY);
             return aligned;
         }
     }
