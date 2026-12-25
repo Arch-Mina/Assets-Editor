@@ -707,36 +707,36 @@
                                         </StackPanel>
                                         <CheckBox x:Name="A_FlagTopeffect" Content="Top Effect" Margin="0,5,0,0"/>
                                         <CheckBox x:Name="LegacyShowCharges" Content="Show Charges" Margin="0,5,0,0"/>
-                                        <StackPanel x:Name="A_FlagWingsCoords" Width="320" Height="100" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
-                                            <CheckBox VerticalAlignment="Top" x:Name="A_FlagWingsOffset" Content="Wings Offset (OTC)" Width="135" Padding="4,0,0,0"/>
+                                        <StackPanel x:Name="A_FlagWingsCoords" Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                            <CheckBox VerticalAlignment="Top" x:Name="A_FlagWingsOffset" Content="Wings Offset" Width="110" VerticalContentAlignment="Center"/>
 
                                             <StackPanel>
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Label Content="North" Width="32" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                    <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <Label Content="North" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                                     <xctk:IntegerUpDown x:Name="A_FlagWingsNorthX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
-                                                    <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                                     <xctk:IntegerUpDown x:Name="A_FlagWingsNorthY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
                                                 </StackPanel>
-                                                <StackPanel Margin="0,5,0,0" Orientation="Horizontal">
-                                                    <Label Content="East" Width="32" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                    <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
+                                                    <Label Content="East" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                                     <xctk:IntegerUpDown x:Name="A_FlagWingsEastX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
-                                                    <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                                     <xctk:IntegerUpDown x:Name="A_FlagWingsEastY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
                                                 </StackPanel>
-                                                <StackPanel Margin="0,5,0,0" Orientation="Horizontal">
-                                                    <Label Content="South" Width="32" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                    <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
+                                                    <Label Content="South" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                                     <xctk:IntegerUpDown x:Name="A_FlagWingsSouthX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
-                                                    <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                                     <xctk:IntegerUpDown x:Name="A_FlagWingsSouthY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
                                                 </StackPanel>
-                                                <StackPanel Margin="0,5,0,0" Orientation="Horizontal">
-                                                    <Label Content="West" Width="32" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                    <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
+                                                    <Label Content="West" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                                     <xctk:IntegerUpDown x:Name="A_FlagWingsWestX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
-                                                    <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                                     <xctk:IntegerUpDown x:Name="A_FlagWingsWestY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
                                                 </StackPanel>
                                             </StackPanel>
@@ -1016,7 +1016,7 @@
                                             <xctk:IntegerUpDown x:Name="A_SprAnimation" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="64" ValueChanged="A_Texture_ValueChanged"/>
                                         </StackPanel>
                                         <StackPanel x:Name="ModernDimensions">
-                                            <CheckBox x:Name="A_SprOpaque" Content="Is Opaque" HorizontalAlignment="Left" Margin="5,5,0,0" Click="SprOpaque_Click"/>
+                                            <CheckBox x:Name="A_SprOpaque" Content="Is Opaque" HorizontalAlignment="Left" Margin="0,5,0,0" Click="SprOpaque_Click"/>
                                         </StackPanel>
                                     </StackPanel>
                                     <GroupBox x:Name="BoundingBoxes" Header="Bounding Box" HorizontalAlignment="Left" VerticalAlignment="Top" Width="320" Margin="5,10,5,0">

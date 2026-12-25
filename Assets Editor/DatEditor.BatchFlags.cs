@@ -146,6 +146,24 @@ public partial class DatEditor
         Number(A_FlagMarketlevel, f => f.Market?.HasMinimumLevel == true ? (int)f.Market.MinimumLevel : null,
             (f, value) => { if (f.Market != null) f.Market.MinimumLevel = (uint)value; });
 
+        Toggle(A_FlagWingsOffset, f => f.WingsOffset != null, (f, value) => f.WingsOffset = value ? f.WingsOffset ?? new() : null);
+        Number(A_FlagWingsNorthX, f => f.WingsOffset?.HasNorthX == true ? (int)f.WingsOffset.NorthX : null,
+            (f, value) => { if (f.WingsOffset != null) f.WingsOffset.NorthX = (int)value; });
+        Number(A_FlagWingsNorthY, f => f.WingsOffset?.HasNorthY == true ? (int)f.WingsOffset.NorthY : null,
+            (f, value) => { if (f.WingsOffset != null) f.WingsOffset.NorthY = (int)value; });
+        Number(A_FlagWingsEastX, f => f.WingsOffset?.HasEastX == true ? (int)f.WingsOffset.EastX : null,
+            (f, value) => { if (f.WingsOffset != null) f.WingsOffset.EastX = (int)value; });
+        Number(A_FlagWingsEastY, f => f.WingsOffset?.HasEastY == true ? (int)f.WingsOffset.EastY : null,
+            (f, value) => { if (f.WingsOffset != null) f.WingsOffset.EastY = (int)value; });
+        Number(A_FlagWingsSouthX, f => f.WingsOffset?.HasSouthX == true ? (int)f.WingsOffset.SouthX : null,
+            (f, value) => { if (f.WingsOffset != null) f.WingsOffset.SouthX = (int)value; });
+        Number(A_FlagWingsSouthY, f => f.WingsOffset?.HasSouthY == true ? (int)f.WingsOffset.SouthY : null,
+            (f, value) => { if (f.WingsOffset != null) f.WingsOffset.SouthY = (int)value; });
+        Number(A_FlagWingsWestX, f => f.WingsOffset?.HasWestX == true ? (int)f.WingsOffset.WestX : null,
+            (f, value) => { if (f.WingsOffset != null) f.WingsOffset.WestX = (int)value; });
+        Number(A_FlagWingsWestY, f => f.WingsOffset?.HasWestY == true ? (int)f.WingsOffset.WestY : null,
+            (f, value) => { if (f.WingsOffset != null) f.WingsOffset.WestY = (int)value; });
+
         if (IsLegacy)
         {
             Toggle(A_FlagHookSouth, f => f.HookSouth, (f, value) => { if (value) f.HookSouth = true; else f.ClearHookSouth(); });
@@ -157,23 +175,6 @@ public partial class DatEditor
                 (f, value) => { if (f.Shift != null) f.Shift.A = (int)value; });
             Number(A_FlagShiftB, f => f.Shift?.HasB == true ? (int)f.Shift.B : null,
                 (f, value) => { if (f.Shift != null) f.Shift.B = (int)value; });
-            Toggle(A_FlagWingsOffset, f => f.WingsOffset != null, (f, value) => f.WingsOffset = value ? f.WingsOffset ?? new() : null);
-            Number(A_FlagWingsNorthX, f => f.WingsOffset?.HasNorthX == true ? (int)f.WingsOffset.NorthX : null,
-                (f, value) => { if (f.WingsOffset != null) f.WingsOffset.NorthX = (int)value; });
-            Number(A_FlagWingsNorthY, f => f.WingsOffset?.HasNorthY == true ? (int)f.WingsOffset.NorthY : null,
-                (f, value) => { if (f.WingsOffset != null) f.WingsOffset.NorthY = (int)value; });
-            Number(A_FlagWingsEastX, f => f.WingsOffset?.HasEastX == true ? (int)f.WingsOffset.EastX : null,
-                (f, value) => { if (f.WingsOffset != null) f.WingsOffset.EastX = (int)value; });
-            Number(A_FlagWingsEastY, f => f.WingsOffset?.HasEastY == true ? (int)f.WingsOffset.EastY : null,
-                (f, value) => { if (f.WingsOffset != null) f.WingsOffset.EastY = (int)value; });
-            Number(A_FlagWingsSouthX, f => f.WingsOffset?.HasSouthX == true ? (int)f.WingsOffset.SouthX : null,
-                (f, value) => { if (f.WingsOffset != null) f.WingsOffset.SouthX = (int)value; });
-            Number(A_FlagWingsSouthY, f => f.WingsOffset?.HasSouthY == true ? (int)f.WingsOffset.SouthY : null,
-                (f, value) => { if (f.WingsOffset != null) f.WingsOffset.SouthY = (int)value; });
-            Number(A_FlagWingsWestX, f => f.WingsOffset?.HasWestX == true ? (int)f.WingsOffset.WestX : null,
-                (f, value) => { if (f.WingsOffset != null) f.WingsOffset.WestX = (int)value; });
-            Number(A_FlagWingsWestY, f => f.WingsOffset?.HasWestY == true ? (int)f.WingsOffset.WestY : null,
-                (f, value) => { if (f.WingsOffset != null) f.WingsOffset.WestY = (int)value; });
             return fields;
         }
 

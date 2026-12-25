@@ -140,7 +140,12 @@ namespace Assets_Editor
             ImportSprite.Visibility = DeleteSprite.Visibility = ReplaceSprite.Visibility = legacy;
             TransparencyRow.Visibility = ModernHookRow.Visibility = modern;
             ReverseAddons.Visibility = ModernFlags.Visibility = modern;
-            LegacyHookRow.Visibility = LegacyShowCharges.Visibility = A_FlagWingsCoords.Visibility = legacy;
+            LegacyHookRow.Visibility = LegacyShowCharges.Visibility = legacy;
+            if (IsModern)
+            {
+                ((Panel)A_FlagWingsCoords.Parent).Children.Remove(A_FlagWingsCoords);
+                ModernDimensions.Children.Add(A_FlagWingsCoords);
+            }
             A_FlagMarketProfession.Visibility = modern;
             LegacyMarketProfession.Visibility = legacy;
             A_ExtendedShiftCoords.Visibility = Visibility.Collapsed;

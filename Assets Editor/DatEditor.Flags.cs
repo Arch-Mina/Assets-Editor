@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -84,6 +84,15 @@ namespace Assets_Editor
             A_FlagUnwrap.IsChecked = flags.Unwrap;
             A_FlagTopeffect.IsChecked = flags.Topeffect;
             A_FullInfo.Text = CurrentObjectAppearance.ToString();
+            A_FlagWingsOffset.IsChecked = flags.WingsOffset != null;
+            A_FlagWingsNorthX.Value = (flags.WingsOffset != null && flags.WingsOffset.HasNorthX) ? (int)flags.WingsOffset.NorthX : 0;
+            A_FlagWingsNorthY.Value = (flags.WingsOffset != null && flags.WingsOffset.HasNorthY) ? (int)flags.WingsOffset.NorthY : 0;
+            A_FlagWingsEastX.Value = (flags.WingsOffset != null && flags.WingsOffset.HasEastX) ? (int)flags.WingsOffset.EastX : 0;
+            A_FlagWingsEastY.Value = (flags.WingsOffset != null && flags.WingsOffset.HasEastY) ? (int)flags.WingsOffset.EastY : 0;
+            A_FlagWingsSouthX.Value = (flags.WingsOffset != null && flags.WingsOffset.HasSouthX) ? (int)flags.WingsOffset.SouthX : 0;
+            A_FlagWingsSouthY.Value = (flags.WingsOffset != null && flags.WingsOffset.HasSouthY) ? (int)flags.WingsOffset.SouthY : 0;
+            A_FlagWingsWestX.Value = (flags.WingsOffset != null && flags.WingsOffset.HasWestX) ? (int)flags.WingsOffset.WestX : 0;
+            A_FlagWingsWestY.Value = (flags.WingsOffset != null && flags.WingsOffset.HasWestY) ? (int)flags.WingsOffset.WestY : 0;
             if (IsLegacy)
                 LoadLegacyFlags(flags);
             else
@@ -96,15 +105,6 @@ namespace Assets_Editor
             A_FlagHookEast.IsChecked = flags.HookEast;
             A_FlagShiftA.Value = (flags.Shift != null && flags.Shift.HasA) ? (int)flags.Shift.A : 0;
             A_FlagShiftB.Value = (flags.Shift != null && flags.Shift.HasB) ? (int)flags.Shift.B : 0;
-            A_FlagWingsOffset.IsChecked = flags.WingsOffset != null;
-            A_FlagWingsNorthX.Value = (flags.WingsOffset != null && flags.WingsOffset.HasNorthX) ? (int)flags.WingsOffset.NorthX : 0;
-            A_FlagWingsNorthY.Value = (flags.WingsOffset != null && flags.WingsOffset.HasNorthY) ? (int)flags.WingsOffset.NorthY : 0;
-            A_FlagWingsEastX.Value = (flags.WingsOffset != null && flags.WingsOffset.HasEastX) ? (int)flags.WingsOffset.EastX : 0;
-            A_FlagWingsEastY.Value = (flags.WingsOffset != null && flags.WingsOffset.HasEastY) ? (int)flags.WingsOffset.EastY : 0;
-            A_FlagWingsSouthX.Value = (flags.WingsOffset != null && flags.WingsOffset.HasSouthX) ? (int)flags.WingsOffset.SouthX : 0;
-            A_FlagWingsSouthY.Value = (flags.WingsOffset != null && flags.WingsOffset.HasSouthY) ? (int)flags.WingsOffset.SouthY : 0;
-            A_FlagWingsWestX.Value = (flags.WingsOffset != null && flags.WingsOffset.HasWestX) ? (int)flags.WingsOffset.WestX : 0;
-            A_FlagWingsWestY.Value = (flags.WingsOffset != null && flags.WingsOffset.HasWestY) ? (int)flags.WingsOffset.WestY : 0;
             LegacyShowCharges.IsChecked = flags.Wearout;
             LegacyMarketProfession.SelectedIndex = flags.Market?.HasVocation == true ? (int)flags.Market.Vocation : 0;
         }
@@ -318,6 +318,7 @@ namespace Assets_Editor
             using var edit = BeginProjectEdit("save object");
             var flags = CurrentObjectAppearance.Flags;
             SaveCommonFlags(flags);
+            SaveWingsOffset(flags);
             if (IsLegacy)
             {
                 SaveLegacyFlags(flags);
@@ -643,7 +644,11 @@ namespace Assets_Editor
             else if ((flags.HasWearout))
                 flags.ClearWearout();
 
-            if (A_FlagWingsOffset.IsChecked == true && loadedVersion.HasFlag("WingsOffset")) {
+        }
+
+        private void SaveWingsOffset(AppearanceFlags flags)
+        {
+            if (A_FlagWingsOffset.IsChecked == true && (IsModern || loadedVersion.HasFlag("WingsOffset"))) {
                 flags.WingsOffset = new() {
                     NorthX = (int)A_FlagWingsNorthX.Value,
                     NorthY = (int)A_FlagWingsNorthY.Value,

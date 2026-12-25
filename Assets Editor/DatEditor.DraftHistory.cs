@@ -24,6 +24,7 @@ public partial class DatEditor
     private void TrackPropertyChanges()
     {
         propertyFields = Utils.GetLogicalChildCollection<Control>(PropertiesTab)
+            .Concat(IsModern ? Utils.GetLogicalChildCollection<Control>(A_FlagWingsCoords) : [])
             .Where(control => !string.IsNullOrEmpty(control.Name))
             .Select(control => (control, control switch
             {
@@ -40,6 +41,12 @@ public partial class DatEditor
         PropertiesTab.AddHandler(Selector.SelectionChangedEvent, new SelectionChangedEventHandler(PropertyChanged));
         PropertiesTab.AddHandler(TextBoxBase.TextChangedEvent, new TextChangedEventHandler(PropertyChanged));
         PropertiesTab.AddHandler(IntegerUpDown.ValueChangedEvent, new RoutedPropertyChangedEventHandler<object>(PropertyChanged));
+        if (IsModern)
+        {
+            A_FlagWingsCoords.AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler(PropertyChanged));
+            A_FlagWingsCoords.AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler(PropertyChanged));
+            A_FlagWingsCoords.AddHandler(IntegerUpDown.ValueChangedEvent, new RoutedPropertyChangedEventHandler<object>(PropertyChanged));
+        }
         A_FlagNPCData.RowEditEnding += (_, e) =>
         {
             if (e.EditAction == DataGridEditAction.Commit)
