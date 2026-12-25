@@ -970,12 +970,13 @@
                                                                   ToolTip="Show all layers. Turn off to drop sprites into the editor.">
                                                         <materialDesign:PackIcon Kind="Layers" Width="20" Height="20"/>
                                                     </ToggleButton>
+                                                    <Button x:Name="FlattenLayers" Content="Flatten" Height="35" Margin="5,0,0,0" Padding="6,0"
+                                                            Click="FlattenLayers_Click" ToolTip="Merge layers into one new sprite per frame and pattern, preserving all floor variants. Save changes first."/>
                                                 </StackPanel>
                                                 <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
                                                     <Label Content="Floor" Width="60"/>
-                                                    <xctk:IntegerUpDown x:Name="PreviewFloor" Width="80" Minimum="1" Value="1" ValueChanged="PreviewIndexChanged"/>
-                                                    <Button x:Name="FlattenLayers" Content="Flatten" Height="35" Margin="5,0,0,0" Padding="6,0"
-                                                            Click="FlattenLayers_Click" ToolTip="Flatten all frames and floors into one layer using new sprites. Save changes first."/>
+                                                    <xctk:IntegerUpDown x:Name="PreviewFloor" Width="80" Minimum="1" Value="1" ValueChanged="PreviewIndexChanged"
+                                                                        ToolTip="Preview the item variant for a map floor. The client selects variant (Z % number of variants) + 1."/>
                                                 </StackPanel>
                                             </StackPanel>
                                             <CheckBox x:Name="ShowBoundingBox" Content="Bounding Box" Margin="0,5,0,0" Click="BoundsPreviewChanged"/>
