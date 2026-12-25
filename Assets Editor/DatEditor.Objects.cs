@@ -98,16 +98,7 @@ namespace Assets_Editor
                     if (item.Id == ObjListViewSelectedIndex.Value)
                     {
                         ObjListView.SelectedItem = item;
-                        ScrollViewer scrollViewer = Utils.FindVisualChild<ScrollViewer>(ObjListView);
-                        VirtualizingStackPanel panel = Utils.FindVisualChild<VirtualizingStackPanel>(ObjListView);
-                        if (panel == null || scrollViewer == null)
-                            return;
-                        int offset = (int)panel.VerticalOffset;
-                        int maxOffset = (int)panel.ViewportHeight;
-                        if (ObjListView.SelectedIndex > offset + maxOffset || ObjListView.SelectedIndex < offset)
-                        {
-                            scrollViewer.ScrollToVerticalOffset(ObjListView.SelectedIndex);
-                        }
+                        ObjListView.ScrollIntoView(item);
                         break;
                     }
                 }

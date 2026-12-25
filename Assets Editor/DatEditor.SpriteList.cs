@@ -37,41 +37,14 @@ namespace Assets_Editor
             });
         }
 
-        private void SprListView_DragSpr(object sender, MouseEventArgs e)
-        {
-            if (e.LeftButton == MouseButtonState.Pressed)
-            {
-                var item = Utils.FindAncestorOrSelf<ListViewItem>((DependencyObject)e.OriginalSource);
-                if (item == null) return;
-                if (IsLegacy)
-                {
-                    if (SprListView.SelectedItem is ShowList tile)
-                        DragDrop.DoDragDrop(SprListView, tile, DragDropEffects.Copy);
-                    return;
-                }
-                var data = SprListView.SelectedItems.Cast<ShowList>().ToList();
-                DragDrop.DoDragDrop(SprListView, data, DragDropEffects.Copy);
-            }
-        }
-
         private void SprListViewSelectedIndex_ValueChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
         {
             if (SprListView.IsLoaded && e.NewValue != null)
             {
                 int nIndex = (int)e.NewValue;
                 SprListView.SelectedIndex = nIndex;
-                ScrollViewer scrollViewer = Utils.FindVisualChild<ScrollViewer>(SprListView);
-                VirtualizingStackPanel panel = Utils.FindVisualChild<VirtualizingStackPanel>(SprListView);
-                if (panel == null || scrollViewer == null)
-                    return;
-                int offset = (int)panel.VerticalOffset;
-                int maxOffset = (int)panel.ViewportHeight;
-                if (nIndex - maxOffset == offset)
-                    scrollViewer.ScrollToVerticalOffset(offset + 1);
-                else if (nIndex + 1 == offset)
-                    scrollViewer.ScrollToVerticalOffset(offset - 1);
-                else if (nIndex >= offset + maxOffset || nIndex < offset)
-                    scrollViewer.ScrollToVerticalOffset(SprListView.SelectedIndex);
+                if (SprListView.SelectedItem != null)
+                    SprListView.ScrollIntoView(SprListView.SelectedItem);
             }
         }
 

@@ -15,6 +15,21 @@
         <local:BooleanInverter x:Key="BooleanInverter"/>
         <local:BooleanOrInverterConverter x:Key="BooleanOrInverterConverter"/>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <ItemsPanelTemplate x:Key="TilePanel">
+            <local:AssetTilePanel/>
+        </ItemsPanelTemplate>
+        <DataTemplate x:Key="TileTemplate">
+            <Grid Width="56" Height="70">
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition Height="18"/>
+                </Grid.RowDefinitions>
+                <Image Source="{Binding Image}" Stretch="Uniform" StretchDirection="DownOnly" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                <TextBlock Grid.Row="1" Text="{Binding Id}" HorizontalAlignment="Center" FontSize="11"/>
+                <Ellipse Width="6" Height="6" VerticalAlignment="Top" HorizontalAlignment="Left" Fill="DodgerBlue"
+                         Visibility="{Binding Exported, Converter={StaticResource BoolToVis}}"/>
+            </Grid>
+        </DataTemplate>
         <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource MaterialDesignIconButton}">
             <Setter Property="Width" Value="28"/>
             <Setter Property="Height" Value="28"/>
@@ -30,6 +45,10 @@
                                 <DockPanel DockPanel.Dock="Top" Background="{DynamicResource PrimaryHueMidBrush}" Height="30">
                                     <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Content="{materialDesign:PackIcon Close}"
                                             ToolTip="Close" Click="ClosePane_Click"/>
+                                    <Button x:Name="ViewSwitch" DockPanel.Dock="Right" Style="{StaticResource ToolButton}"
+                                            ToolTip="Switch list / tile view" Click="ToggleAssetView">
+                                        <materialDesign:PackIcon x:Name="ViewIcon" Kind="ViewGrid" Width="18" Height="18"/>
+                                    </Button>
                                     <Button x:Name="SpriteHelp" DockPanel.Dock="Right" Style="{StaticResource ToolButton}"
                                             ToolTip="Help" Visibility="Collapsed"
                                             PreviewMouseLeftButtonDown="SpriteListHelp_PreviewMouseLeftButtonDown">
@@ -45,6 +64,9 @@
                             </DockPanel>
                         </Border>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="Name" Value="PropertiesPane">
+                                <Setter TargetName="ViewSwitch" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
                             <Trigger Property="Tag" Value="SpriteHelp">
                                 <Setter TargetName="SpriteHelp" Property="Visibility" Value="Visible"/>
                             </Trigger>
@@ -341,7 +363,7 @@
                         <TabItem Header="Effects"/>
                         <TabItem Header="Missiles"/>
                     </TabControl>
-                    <ListView Grid.Row="1" x:Name="ObjListView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" SelectionMode="Extended"  ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.ScrollChanged="ObjListView_ScrollChanged" SelectionChanged="ObjListView_SelectionChanged" SelectedIndex="0" Margin="0,5,0,0" PreviewMouseRightButtonDown="ObjListView_PreviewMouseRightButtonDown" AllowDrop="True" Drop="ObjListView_Drop" DragLeave="ObjListView_DragLeave" DragOver="ObjListView_DragOver">
+                    <local:AssetListView Style="{StaticResource {x:Type ListView}}" Grid.Row="1" x:Name="ObjListView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" SelectionMode="Extended"  ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.ScrollChanged="ObjListView_ScrollChanged" SelectionChanged="ObjListView_SelectionChanged" SelectedIndex="0" Margin="0,5,0,0" PreviewMouseRightButtonDown="ObjListView_PreviewMouseRightButtonDown" AllowDrop="True" Drop="ObjListView_Drop" DragLeave="ObjListView_DragLeave" DragOver="ObjListView_DragOver">
                         <ListView.View>
                             <GridView AllowsColumnReorder="False">
                                 <GridView.ColumnHeaderContainerStyle>
@@ -367,7 +389,7 @@
                                 </GridViewColumn>
                             </GridView>
                         </ListView.View>
-                    </ListView>
+                    </local:AssetListView>
                     <xctk:IntegerUpDown Grid.Row="2" x:Name="ObjListViewSelectedIndex" ParsingNumberStyle="Integer" ValueChanged="ObjListViewSelectedIndex_ValueChanged" Minimum="0" Focusable="False" Margin="0,5,0,0" Background="{DynamicResource MaterialDesignLightSeparatorBackground}"/>
                     <Border Grid.Row="3" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Top" HorizontalAlignment="Stretch" Margin="-1,5,-1,-1">
                         <Grid>
@@ -1006,11 +1028,11 @@
                         <RowDefinition Height="30"/>
                         <RowDefinition Height="40"/>
                     </Grid.RowDefinitions>
-                    <ListView Grid.Row="0" Grid.Column="0" Margin="0,5,0,0" x:Name="SprListView"
+                    <local:AssetListView Style="{StaticResource {x:Type ListView}}" Grid.Row="0" Grid.Column="0" Margin="0,5,0,0" x:Name="SprListView"
                               HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                               VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True"
                               SelectionMode="Extended" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                              ScrollViewer.ScrollChanged="SprListView_ScrollChanged" MouseMove="SprListView_DragSpr"
+                              ScrollViewer.ScrollChanged="SprListView_ScrollChanged"
                               SelectedIndex="0">
                         <ListView.Resources>
                             <ContextMenu x:Key="RowContextMenu">
@@ -1040,7 +1062,7 @@
                                 </GridViewColumn>
                             </GridView>
                         </ListView.View>
-                    </ListView>
+                    </local:AssetListView>
                     <xctk:IntegerUpDown Grid.Row="1" Grid.Column="0" x:Name="SprListViewSelectedIndex" ParsingNumberStyle="Integer" Value="{Binding ElementName=SprListView, Path=SelectedIndex, Mode=TwoWay}" ValueChanged="SprListViewSelectedIndex_ValueChanged" Minimum="0" Focusable="False" Background="{DynamicResource MaterialDesignLightSeparatorBackground}"/>
                     <Border Grid.Row="2" Grid.Column="0" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Top" HorizontalAlignment="Stretch" Margin="0,5,0,5">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">

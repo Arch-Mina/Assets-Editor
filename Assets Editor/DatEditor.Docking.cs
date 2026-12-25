@@ -51,7 +51,7 @@ namespace Assets_Editor
 
         private static void ResizeSpriteColumn(object sender, SizeChangedEventArgs e)
         {
-            if (!e.WidthChanged)
+            if (!e.WidthChanged || ((ListView)sender).View == null)
                 return;
             var columns = ((GridView)((ListView)sender).View).Columns;
             var sprite = columns[columns.Count - 1];

@@ -120,8 +120,8 @@ namespace Assets_Editor
             LegacyDimensions.Visibility = legacy;
             ModernDimensions.Visibility = BoundingBoxes.Visibility = modern;
             SprRandomPhase.Visibility = LoopTypeRow.Visibility = SprApplyForAll.Visibility = modern;
-            SprListView.SelectionMode = IsLegacy ? SelectionMode.Single : SelectionMode.Extended;
-            ObjListView.AllowDrop = IsLegacy;
+            ConfigureAssetList(ObjListView);
+            ConfigureAssetList(SprListView);
             ExportObject.ToolTip = IsLegacy ? "Export OBD" : "Export Objects";
             if (IsLegacy)
                 ConfigureLegacyFlags();

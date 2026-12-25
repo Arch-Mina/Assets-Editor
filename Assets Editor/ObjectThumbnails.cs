@@ -42,7 +42,7 @@ namespace Assets_Editor
             pending = list.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
             {
                 pending = null;
-                var panel = Utils.FindVisualChild<VirtualizingStackPanel>(list);
+                var panel = Utils.FindVisualChild<VirtualizingPanel>(list);
                 if (panel == null)
                 {
                     Clear();

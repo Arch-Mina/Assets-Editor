@@ -1,0 +1,265 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Documents;
+using System.Windows.Media;
+using MaterialDesignThemes.Wpf;
+
+namespace Assets_Editor;
+
+public sealed class AssetListView : ListView
+{
+    public void SelectRange(int first, int count)
+    {
+        SetSelectedItems(Enumerable.Range(first, count).Select(index => Items[index]).ToArray());
+        ScrollIntoView(Items[first]);
+    }
+}
+
+public partial class DatEditor
+{
+    private readonly Dictionary<ListView, (ViewBase View, Style Style, ItemsPanelTemplate Panel)> listViews = [];
+    private AssetListView? dragList;
+    private ShowList? pressedItem;
+    private Point pressedAt;
+    private uint[] draggedIds = [];
+    private readonly List<DropFrame> outlined = [];
+    private bool deferredClick;
+    private long nextScroll;
+
+    private void ConfigureAssetList(ListView list)
+    {
+        listViews[list] = (list.View, list.ItemContainerStyle, list.ItemsPanel);
+        list.AllowDrop = true;
+        list.PreviewMouseLeftButtonDown += AssetMouseDown;
+        list.PreviewMouseLeftButtonUp += AssetMouseUp;
+        list.PreviewMouseMove += AssetMouseMove;
+        list.PreviewDragOver += AssetDragOver;
+        list.PreviewDragLeave += (_, _) => ClearOutline();
+        list.PreviewDrop += AssetDrop;
+    }
+
+    private void ToggleAssetView(object sender, RoutedEventArgs e)
+    {
+        var pane = (HeaderedContentControl)((Button)sender).TemplatedParent;
+        var list = pane == ObjectsPane ? ObjListView : SprListView;
+        var original = listViews[list];
+        bool tiles = list.View != null;
+        if (tiles)
+        {
+            list.View = null;
+            var style = new Style(typeof(ListViewItem), (Style)FindResource(typeof(ListViewItem)));
+            style.Setters.Add(new Setter(PaddingProperty, new Thickness(0)));
+            style.Setters.Add(new Setter(HorizontalContentAlignmentProperty, HorizontalAlignment.Center));
+            if (list == SprListView && IsModern)
+                style.Setters.Add(new Setter(ContextMenuProperty, list.FindResource("RowContextMenu")));
+            list.ItemContainerStyle = style;
+            list.ItemTemplate = (DataTemplate)FindResource("TileTemplate");
+            list.ItemsPanel = (ItemsPanelTemplate)FindResource("TilePanel");
+        }
+        else
+        {
+            list.ItemTemplate = null;
+            list.ItemsPanel = original.Panel;
+            list.ItemContainerStyle = original.Style;
+            list.View = original.View;
+        }
+        var icon = (PackIcon)pane.Template.FindName("ViewIcon", pane);
+        icon.Kind = tiles ? PackIconKind.ViewList : PackIconKind.ViewGrid;
+        if (list.SelectedItem != null)
+            list.ScrollIntoView(list.SelectedItem);
+        RefreshAssetThumbnails();
+    }
+
+    private void RefreshAssetThumbnails()
+    {
+        thumbnails.Refresh(ObjListView, AnimateSelectedListItem);
+        RefreshSpriteThumbnails();
+    }
+
+    private static ShowList? AssetAt(object source) =>
+        Utils.FindAncestorOrSelf<ListViewItem>(source as DependencyObject)?.DataContext as ShowList;
+
+    private void AssetMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        var list = (ListView)sender;
+        pressedItem = AssetAt(e.OriginalSource);
+        pressedAt = e.GetPosition(list);
+        deferredClick = pressedItem != null && Keyboard.Modifiers == ModifierKeys.None &&
+            list.SelectedItems.Count > 1 && list.SelectedItems.Contains(pressedItem);
+        if (deferredClick)
+        {
+            list.CaptureMouse();
+            e.Handled = true;
+        }
+    }
+
+    private void AssetMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        var list = (ListView)sender;
+        if (pressedItem != null && deferredClick)
+        {
+            list.ReleaseMouseCapture();
+            ((AssetListView)list).SelectRange(list.Items.IndexOf(pressedItem), 1);
+        }
+        pressedItem = null;
+    }
+
+    private void AssetMouseMove(object sender, MouseEventArgs e)
+    {
+        var list = (ListView)sender;
+        if (pressedItem == null || e.LeftButton != MouseButtonState.Pressed || !list.SelectedItems.Contains(pressedItem))
+            return;
+        var delta = e.GetPosition(list) - pressedAt;
+        if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance)
+            return;
+
+        var selected = list.SelectedItems.Cast<ShowList>().OrderBy(item => item.Id).ToList();
+        var data = new DataObject();
+        data.SetData("DatEditor.Asset", list.Name);
+        var effects = DragDropEffects.Move;
+        if (list == SprListView)
+        {
+            effects |= DragDropEffects.Copy;
+            if (IsLegacy)
+                data.SetData(typeof(ShowList), pressedItem);
+            else
+                data.SetData(typeof(List<ShowList>), selected);
+        }
+        pressedItem = null;
+        list.ReleaseMouseCapture();
+        dragList = (AssetListView)list;
+        draggedIds = selected.Select(item => item.Id).ToArray();
+        try
+        {
+            DragDrop.DoDragDrop(list, data, effects);
+        }
+        finally
+        {
+            ClearOutline();
+            dragList = null;
+            draggedIds = [];
+        }
+    }
+
+    private int TargetIndex(ListView list, DragEventArgs e)
+    {
+        if (AssetAt(e.OriginalSource) is not { } item || draggedIds.Length == 0)
+            return -1;
+        if (list == SprListView && (item.Id == 0 || draggedIds[0] == 0))
+            return -1;
+        var container = Utils.FindAncestorOrSelf<ListViewItem>((DependencyObject)e.OriginalSource);
+        int index = list.ItemContainerGenerator.IndexFromContainer(container);
+        if (index < 0 || index > list.Items.Count - draggedIds.Length)
+            return -1;
+        var last = (ShowList)list.Items[index + draggedIds.Length - 1];
+        return last.Id == item.Id + draggedIds.Length - 1 ? index : -1;
+    }
+
+    private void AssetDragOver(object sender, DragEventArgs e)
+    {
+        if (sender != dragList || dragList == null)
+            return;
+        e.Handled = true;
+        double y = e.GetPosition(dragList).Y;
+        if ((y < 18 || y > dragList.ActualHeight - 18) && Environment.TickCount64 >= nextScroll)
+        {
+            var scroll = Utils.FindVisualChild<ScrollViewer>(dragList);
+            if (y < 18)
+                scroll?.LineUp();
+            else
+                scroll?.LineDown();
+            nextScroll = Environment.TickCount64 + 130;
+        }
+        int index = TargetIndex(dragList, e);
+        e.Effects = index < 0 ? DragDropEffects.None : DragDropEffects.Move;
+        if (index >= 0 && outlined.FirstOrDefault()?.AdornedElement == dragList.ItemContainerGenerator.ContainerFromIndex(index))
+            return;
+        ClearOutline();
+        if (index < 0)
+            return;
+        for (int i = 0; i < draggedIds.Length; i++)
+        {
+            if (dragList.ItemContainerGenerator.ContainerFromIndex(index + i) is not ListViewItem row)
+                break;
+            var frame = new DropFrame(row) { IsHitTestVisible = false };
+            outlined.Add(frame);
+            AdornerLayer.GetAdornerLayer(row)?.Add(frame);
+        }
+    }
+
+    private void ClearOutline()
+    {
+        foreach (var frame in outlined)
+            AdornerLayer.GetAdornerLayer(frame.AdornedElement)?.Remove(frame);
+        outlined.Clear();
+    }
+
+    private sealed class DropFrame(UIElement row) : Adorner(row)
+    {
+        protected override void OnRender(DrawingContext drawing)
+        {
+            var bounds = new Rect(AdornedElement.RenderSize);
+            bounds.Inflate(-1, -1);
+            drawing.DrawRoundedRectangle(null, new Pen(Brushes.DeepSkyBlue, 2), bounds, 3, 3);
+        }
+    }
+
+    private void AssetDrop(object sender, DragEventArgs e)
+    {
+        if (sender != dragList || dragList == null)
+            return;
+        ClearOutline();
+        e.Handled = true;
+        e.Effects = DragDropEffects.None;
+        int index = TargetIndex(dragList, e);
+        if (index < 0)
+            return;
+        var first = (ShowList)dragList.Items[index];
+        var moves = PlanSwap(draggedIds, first.Id);
+        if (moves.Count == 0)
+            return;
+        if (dragList == ObjListView)
+            SwapObjects(moves);
+        else if (!SwapSprites(moves))
+            return;
+        MarkProjectChanged();
+        e.Effects = DragDropEffects.Move;
+        dragList.SelectRange(index, draggedIds.Length);
+        RefreshAssetThumbnails();
+    }
+
+    // Displaced rows fill the freed IDs in ascending order, excluding overlaps.
+    private static Dictionary<uint, uint> PlanSwap(uint[] selected, uint start)
+    {
+        var targets = Enumerable.Range(0, selected.Length).Select(i => start + (uint)i).ToArray();
+        var moves = selected.Zip(targets).Where(pair => pair.First != pair.Second)
+            .ToDictionary(pair => pair.First, pair => pair.Second);
+        foreach (var (from, to) in targets.Except(selected).Zip(selected.Except(targets)))
+            moves.Add(from, to);
+        return moves;
+    }
+
+    private void SwapObjects(Dictionary<uint, uint> moves)
+    {
+        var group = ObjectGroup.Group;
+        var indices = group.Select((item, index) => (item.Id, index)).Where(pair => moves.ContainsKey(pair.Id))
+            .ToDictionary(pair => pair.Id, pair => pair.index);
+        var originals = indices.ToDictionary(pair => pair.Key, pair => group[pair.Value]);
+        thumbnails.Clear();
+        foreach (var (from, to) in moves)
+        {
+            var item = originals[from];
+            item.Id = to;
+            group[indices[to]] = item;
+        }
+        foreach (var item in ExportGroup)
+            item.Id = moves.GetValueOrDefault(item.Id, item.Id);
+        foreach (var change in transparentSheets.Where(change => change.ObjectType == group[0].AppearanceType))
+            change.ObjectId = moves.GetValueOrDefault(change.ObjectId, change.ObjectId);
+    }
+}
