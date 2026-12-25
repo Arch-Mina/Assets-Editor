@@ -66,6 +66,8 @@ namespace Assets_Editor
             SprListView.SizeChanged += ResizeSpriteColumn;
 
             BuildWorkspace();
+            if (settings.TemplatesVisible)
+                ContentRendered += RestoreTemplatesWindow;
             if (panes.Any(p => !p.Layout.Hidden && p.Layout.FloatingBounds.HasValue))
                 ContentRendered += RestoreFloatingPanes;
         }
@@ -110,6 +112,7 @@ namespace Assets_Editor
                     pane.Layout.FloatingBounds = window.RestoreBounds;
             }
             MainWindow.SettingsList.EditorLayout = panes.ToDictionary(p => p.View.Name, p => p.Layout);
+            MainWindow.SettingsList.TemplatesVisible = templatesWindow != null;
             if (!RestoreBounds.IsEmpty)
             {
                 MainWindow.SettingsList.EditorBounds = RestoreBounds;

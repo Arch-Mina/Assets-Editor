@@ -40,7 +40,7 @@ namespace Assets_Editor
         private static readonly Geometry MixedFlagGeometry = Geometry.Parse(
             "F0 M5,3 H19 A2,2 0 0 1 21,5 V19 A2,2 0 0 1 19,21 H5 A2,2 0 0 1 3,19 V5 A2,2 0 0 1 5,3 Z M8,8 H16 V16 H8 Z");
 
-        private void UpdateFlagCheckBox(object sender, RoutedEventArgs e)
+        internal void UpdateFlagCheckBox(object sender, RoutedEventArgs e)
         {
             var check = (CheckBox)sender;
             if (check.Template?.FindName("Graphic", check) is not System.Windows.Shapes.Path graphic ||

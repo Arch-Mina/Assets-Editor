@@ -167,6 +167,7 @@ namespace Assets_Editor
             {
                 StopAnimationPreview();
                 CurrentObjectAppearance = null;
+                TemplateSourceChanged?.Invoke(this, EventArgs.Empty);
                 Tab1.Header = "AppearanceFlags (id: none)";
                 loadedAppearance = null;
                 isObjectLoaded = false;
@@ -195,6 +196,7 @@ namespace Assets_Editor
             loadedAppearance = appearance;
             currentDraft = null;
             CurrentObjectAppearance = appearance.Clone();
+            TemplateSourceChanged?.Invoke(this, EventArgs.Empty);
             // Only the editable draft needs a sprite slot. The project entry stays empty until saved.
             if (CurrentObjectAppearance.FrameGroup.Count == 0)
             {

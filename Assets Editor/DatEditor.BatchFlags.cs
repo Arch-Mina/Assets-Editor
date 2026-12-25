@@ -10,7 +10,7 @@ namespace Assets_Editor;
 
 public partial class DatEditor
 {
-    private sealed record FlagField(Control Control, Func<Appearance, object?> Read, Action<Appearance, object> Write)
+    internal sealed record FlagField(Control Control, Func<Appearance, object?> Read, Action<Appearance, object> Write)
     {
         public object? Value => Control switch
         {
@@ -218,9 +218,9 @@ public partial class DatEditor
         Toggle(A_FlagProficiency, f => f.Proficiency != null, (f, value) => f.Proficiency = value ? f.Proficiency ?? new() : null);
         Number(A_FlagProficiencyId, f => f.Proficiency?.HasProficiencyId == true ? (int)f.Proficiency.ProficiencyId : null,
             (f, value) => { if (f.Proficiency != null) f.Proficiency.ProficiencyId = (uint)value; });
-        Number(A_FlagMinimumLevel, f => (int)f.MinimumLevel,
+        Number(A_FlagMinimumLevel, f => f.HasMinimumLevel ? (int)f.MinimumLevel : null,
             (f, value) => { if (value > 0) f.MinimumLevel = (uint)value; else f.ClearMinimumLevel(); });
-        Number(A_FlagWeaponType, f => (int)f.WeaponType,
+        Number(A_FlagWeaponType, f => f.HasWeaponType ? (int)f.WeaponType : null,
             (f, value) => { if (value > 0) f.WeaponType = (WEAPON_TYPE)value; else f.ClearWeaponType(); });
         Vocation(A_FlagProfessionAny, VOCATION.Any, true);
         Vocation(A_FlagRestrictVocAny, VOCATION.Any, false);
@@ -258,6 +258,8 @@ public partial class DatEditor
             foreach (var appearance in selected)
             {
                 var current = field.Read(appearance);
+                if (field.Control == A_FlagMinimumLevel || field.Control == A_FlagWeaponType)
+                    current ??= 0;
                 if (!first && !Equals(value, current))
                 {
                     value = null;
@@ -296,9 +298,18 @@ public partial class DatEditor
             changes.Add((field, value));
         }
         bool npcChanged = IsModern && !NpcDataList.SequenceEqual(batchNpcBaseline);
+        var ids = ApplyFlagChanges("save selected flags", changes,
+            npcChanged && A_FlagNPC.IsChecked != false ? NpcDataList : null);
+        StatusBar.ShowMessage($"Saved flags for {ids.Count} objects.");
+        return true;
+    }
+
+    private HashSet<uint> ApplyFlagChanges(string name, List<(FlagField Field, object Value)> changes,
+        IEnumerable<AppearanceFlagNPC>? npcData)
+    {
         var ids = ObjListView.SelectedItems.Cast<ShowList>().Select(row => row.Id).ToHashSet();
         var group = ObjectGroup.Group;
-        using var edit = BeginProjectEdit("save selected flags");
+        using var edit = BeginProjectEdit(name);
         for (int i = 0; i < group.Count; i++)
         {
             var original = group[i];
@@ -308,10 +319,10 @@ public partial class DatEditor
             updated.Flags ??= new AppearanceFlags();
             foreach (var (field, value) in changes)
                 field.Write(updated, value);
-            if (npcChanged && A_FlagNPC.IsChecked != false)
+            if (npcData != null)
             {
                 updated.Flags.Npcsaledata.Clear();
-                foreach (var npc in NpcDataList)
+                foreach (var npc in npcData)
                     updated.Flags.Npcsaledata.Add(npc.Clone());
             }
             if (original.Flags == null && updated.Flags.Equals(new AppearanceFlags()))
@@ -324,7 +335,6 @@ public partial class DatEditor
             group[i] = updated;
         }
         LoadObjectSelection();
-        StatusBar.ShowMessage($"Saved flags for {ids.Count} objects.");
-        return true;
+        return ids;
     }
 }

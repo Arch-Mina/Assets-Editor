@@ -351,6 +351,7 @@
                         <MenuItem x:Name="ObjectsListMenu" Header="Objects List" IsCheckable="True"/>
                         <MenuItem x:Name="ObjectPropertiesMenu" Header="Object Properties" IsCheckable="True"/>
                         <MenuItem x:Name="SpriteListMenu" Header="Sprite List" IsCheckable="True"/>
+                        <MenuItem x:Name="TemplatesMenu" Header="Templates" IsCheckable="True" Click="TemplatesMenu_Click"/>
                     </MenuItem>
                     <MenuItem Header="_About">
                         <MenuItem Header="About" Click="About_Click">
