@@ -392,7 +392,7 @@ public partial class MainWindow : Window
     private void RenamePreset_Click(object sender, RoutedEventArgs e) {
         // no preset to rename
         if (CurrentPresetDropdown.SelectedItem is not PresetSettings preset) {
-            StatusBar.ShowMessage("No preset selected!");
+            System.Windows.MessageBox.Show(this, "No preset selected!", Title);
             return;
         }
 
@@ -408,14 +408,14 @@ public partial class MainWindow : Window
     private void DeletePreset_Click(object sender, RoutedEventArgs e) {
         // no preset to delete
         if (CurrentPresetDropdown.SelectedItem == null) {
-            StatusBar.ShowMessage("No preset available!");
+            System.Windows.MessageBox.Show(this, "No preset available!", Title);
             return;
         }
 
         // some other object got there by accident
         // prevent crash
         if (CurrentPresetDropdown.SelectedItem is not PresetSettings preset) {
-            StatusBar.ShowMessage("Failed to remove preset!");
+            System.Windows.MessageBox.Show(this, "Failed to remove preset!", Title);
 
             return;
         }
@@ -433,7 +433,7 @@ public partial class MainWindow : Window
 
         // multiple presets available, delete current one
         if (SettingsList.Presets == null) {
-            StatusBar.ShowMessage("Failed to remove preset!");
+            System.Windows.MessageBox.Show(this, "Failed to remove preset!", Title);
             return;
         }
 
@@ -458,7 +458,7 @@ public partial class MainWindow : Window
     {
         string newName = PresetNameTextBox.Text.Trim();
         if (string.IsNullOrEmpty(newName)) {
-            StatusBar.ShowMessage("Preset name cannot be empty!");
+            System.Windows.MessageBox.Show(this, "Preset name cannot be empty!", Title);
             return;
         }
 
@@ -493,7 +493,8 @@ public partial class MainWindow : Window
     private void CopyAssetsPath(object sender, RoutedEventArgs e)
     {
         Dispatcher.Invoke(() => {
-            ClipboardManager.CopyText(AssetsPath.Text, "Path", StatusBar);
+            ClipboardManager.CopyText(AssetsPath.Text, "Path",
+                message => SetLoadingStatus(AssetsLoadingStatus.ASSETS_LOADING_INFO, message));
         });
     }
 
