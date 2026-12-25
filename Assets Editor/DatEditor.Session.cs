@@ -19,7 +19,9 @@ namespace Assets_Editor
 
         private bool HasUnsavedChanges()
         {
-            if (projectRevision != compiledRevision || OwnedWindows.OfType<SprEditor>().Any(window => window.HasUnsavedSheet))
+            if (projectRevision != compiledRevision ||
+                OwnedWindows.OfType<SprEditor>().Any(window => window.HasUnsavedSheet) ||
+                OwnedWindows.OfType<SpriteStudioWindow>().Any(window => window.HasUnsavedWork))
                 return true;
 
             return isObjectLoaded && hasPropertyChanges;
@@ -108,6 +110,8 @@ namespace Assets_Editor
                     if (!sheet.StageCurrentSheet())
                         return;
                 }
+                if (!ImportUnsavedStudioWork())
+                    return;
                 if (isObjectLoaded && hasPropertyChanges)
                 {
                     if (!SaveCurrentObject())

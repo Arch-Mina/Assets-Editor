@@ -1,0 +1,43 @@
+<UserControl x:Class="Assets_Editor.Controls.SpriteStudio.IslandSplitOptionsPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DesignHeight="36" d:DesignWidth="1100">
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <TextBlock Text="Detect Islands" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+
+        <Button Content="Detect" Padding="10,2" Margin="0,0,8,0"
+                ToolTip="Scan selected sprite(s) for opaque regions"
+                Click="DetectButton_Click"/>
+        <Button Content="Extract" Padding="10,2" Margin="0,0,12,0"
+                ToolTip="Create new sprites from checked islands"
+                Click="ExtractButton_Click"/>
+
+        <TextBlock Text="Min px:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+        <TextBox x:Name="MinPixelsBox" Width="40" Text="16" VerticalAlignment="Center"
+                 Margin="0,0,8,0" LostFocus="OptionChanged" KeyDown="OptionBox_KeyDown"/>
+
+        <TextBlock Text="Merge:" VerticalAlignment="Center" Margin="0,0,4,0"
+                   ToolTip="Cluster gap (px): join nearby particle fragments into one frame. Two solid frames will not merge."/>
+        <TextBox x:Name="MergeGapBox" Width="32" Text="16" VerticalAlignment="Center"
+                 Margin="0,0,8,0" LostFocus="OptionChanged" KeyDown="OptionBox_KeyDown"/>
+
+        <TextBlock Text="Pad:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+        <TextBox x:Name="PaddingBox" Width="32" Text="0" VerticalAlignment="Center"
+                 Margin="0,0,8,0" LostFocus="OptionChanged" KeyDown="OptionBox_KeyDown"/>
+
+        <CheckBox x:Name="RemoveSourceCheckBox" Content="Remove sheet"
+                  ToolTip="Delete the original sheet after extract"
+                  VerticalAlignment="Center" Margin="0,0,12,0"/>
+
+        <Button Content="All" Padding="8,2" Margin="0,0,4,0"
+                ToolTip="Keep all islands" Click="SelectAllButton_Click"/>
+        <Button Content="None" Padding="8,2" Margin="0,0,12,0"
+                ToolTip="Uncheck all islands" Click="SelectNoneButton_Click"/>
+
+        <TextBlock x:Name="StatusText" Text="Select a sheet, then Detect"
+                   VerticalAlignment="Center" Foreground="#FF666666" FontSize="11"/>
+    </StackPanel>
+</UserControl>

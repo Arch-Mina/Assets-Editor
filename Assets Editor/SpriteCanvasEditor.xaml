@@ -1,0 +1,1018 @@
+<UserControl x:Class="Assets_Editor.SpriteCanvasEditor"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Assets_Editor"
+        xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit" 
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        xmlns:spriteStudio="clr-namespace:Assets_Editor.Controls.SpriteStudio"
+        mc:Ignorable="d"
+        Focusable="True"
+        PreviewKeyDown="SpriteCanvasEditor_PreviewKeyDown">
+    <UserControl.Resources>
+        <!-- Checkerboard brush for transparency background -->
+        <DrawingBrush x:Key="CheckerboardBrush" 
+                      Viewport="0,0,20,20" 
+                      ViewportUnits="Absolute" 
+                      TileMode="Tile">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="#FFE0E0E0">
+                        <GeometryDrawing.Geometry>
+                            <RectangleGeometry Rect="0,0,20,20"/>
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <GeometryDrawing Brush="#FFF0F0F0">
+                        <GeometryDrawing.Geometry>
+                            <GeometryGroup>
+                                <RectangleGeometry Rect="0,0,10,10"/>
+                                <RectangleGeometry Rect="10,10,10,10"/>
+                            </GeometryGroup>
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+        
+    </UserControl.Resources>
+    
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/> <!-- Grid controls + tool options -->
+            <RowDefinition Height="30"/> <!-- Ruler/toolbar area -->
+            <RowDefinition Height="*"/>  <!-- Main canvas area -->
+            <RowDefinition x:Name="TimelineRowDefinition" Height="0"/> <!-- Animation timeline -->
+            <RowDefinition Height="25"/>  <!-- Status bar -->
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="70"/> <!-- Left toolbox -->
+            <ColumnDefinition Width="30"/> <!-- Left ruler -->
+            <ColumnDefinition Width="*"/>  <!-- Main canvas area -->
+            <ColumnDefinition Width="180"/> <!-- Right panel -->
+        </Grid.ColumnDefinitions>
+
+        <!-- Left Toolbox -->
+        <Border Grid.Row="0" Grid.Column="0" Grid.RowSpan="3"
+                Background="#FFF0F0F0" 
+                BorderBrush="#FFCCCCCC" 
+                BorderThickness="0,0,1,0">
+            <WrapPanel HorizontalAlignment="Center">
+                <TextBlock Text="Tools" FontWeight="Bold" Width="65" HorizontalAlignment="Center"/>
+                
+                <!-- Select Area Tool -->
+                <Button x:Name="SelectAreaTool" Width="30" Height="30" ToolTip="Select Area" 
+                        Click="SelectAreaTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon Select}">
+                </Button>
+                
+                <!-- Magic Wand Tool -->
+                <Button x:Name="MagicWandTool" Width="30" Height="30" ToolTip="Magic Wand - Select Similar Pixels" 
+                        Click="MagicWandTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon Wand}">
+                </Button>
+
+                <!-- Pixel Rectangle Select Tool -->
+                <Button x:Name="PixelRectSelectTool" Width="30" Height="30" ToolTip="Pixel Rectangle Select"
+                        Click="PixelRectSelectTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon SelectionDrag}">
+                </Button>
+                
+                <!-- Layer via Cut / Copy (from selection) -->
+                <Button x:Name="SliceSelectionTool" Width="30" Height="30"
+                        ToolTip="Layer via Cut — selection to new layer (Shift = Copy, keeps original)"
+                        Click="SliceSelectionTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ContentCut}">
+                </Button>
+                
+                <!-- Grid Slice Tool -->
+                <Button x:Name="GridSliceTool" Width="30" Height="30" ToolTip="Slice by Grid"
+                        Click="GridSliceTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon Grid}">
+                </Button>
+
+                <!-- Detect opaque islands on a spritesheet -->
+                <Button x:Name="IslandSplitTool" Width="30" Height="30"
+                        ToolTip="Detect Islands — split irregular spritesheet by opaque regions"
+                        Click="IslandSplitTool_Click" Style="{StaticResource MaterialDesignIconButton}"
+                        Content="{materialDesign:PackIcon VectorSquare}">
+                </Button>
+                
+                <!-- Merge Tool -->
+                <Button x:Name="MergeTool" Width="30" Height="30" ToolTip="Merge Grid Sprites"
+                        Click="MergeTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon Merge}">
+                </Button>
+                
+                <!-- Export Tool -->
+                <Button x:Name="ExportTool" Width="30" Height="30" ToolTip="Export Selected"
+                        Click="ExportTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon Download}">
+                </Button>
+                
+                <!-- Undo -->
+                <Button x:Name="UndoTool" Width="30" Height="30" ToolTip="Undo (Ctrl+Z)"
+                        Click="UndoTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon Undo}">
+                </Button>
+                
+                <!-- Redo -->
+                <Button x:Name="RedoTool" Width="30" Height="30" ToolTip="Redo (Ctrl+Y / Ctrl+Shift+Z)"
+                        Click="RedoTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon Redo}">
+                </Button>
+               
+                <!-- Color Picker -->
+                <xctk:ColorPicker x:Name="BrushColorPicker" Width="22" MaxDropDownWidth="510" Height="22" Margin="3,0,5,0"
+                                  ToolTip="Brush Color" ShowDropDownButton="False" 
+                                  SelectedColorChanged="BrushColorPicker_SelectedColorChanged"
+                                  ShowStandardColors="True" SelectedColor="Transparent"
+                                  ShowRecentColors="True"/>
+                
+                <!-- Eyedropper Tool -->
+                <Button x:Name="EyedropperTool" Width="30" Height="30" ToolTip="Eyedropper - Sample Color" 
+                        Click="EyedropperTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon Eyedropper}">
+                </Button>
+
+                <!-- Brush Tool -->
+                <Button x:Name="BrushTool" Width="30" Height="30" ToolTip="Brush Tool (Click to toggle)"
+                        Click="BrushTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon Brush}">
+                </Button>
+                
+                <!-- Delete Tool -->
+                <Button x:Name="DeleteTool" Width="30" Height="30" ToolTip="Delete Selected"
+                        Click="DeleteTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon Delete}">
+                </Button>
+                
+                <!-- Separator -->
+                <Separator  Width="65" HorizontalAlignment="Center" Background="#FFCCCCCC"/>
+                
+                <!-- Align Tools -->
+                <TextBlock Text="Align" FontWeight="Bold" Width="65" HorizontalAlignment="Center"/>
+
+                <!-- Align Horizontal -->
+                <Button x:Name="AlignCenterTool" Width="30" Height="30" ToolTip="Align Horizontal"
+                        Click="AlignCenterTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon AlignHorizontalDistribute}">
+                </Button>
+                
+                <!-- Align Vertical -->
+                <Button x:Name="AlignMiddleTool" Width="30" Height="30" ToolTip="Align Vertical"
+                        Click="AlignMiddleTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon AlignVerticalDistribute}">
+                </Button>
+                
+                <!-- Distribute Horizontally -->
+                <Button x:Name="DistributeHorizontalTool" Width="30" Height="30" ToolTip="Distribute Horizontally"
+                        Click="DistributeHorizontalTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon FormatHorizontalAlignCenter}">
+                </Button>
+                
+                <!-- Distribute Vertically -->
+                <Button x:Name="DistributeVerticalTool" Width="30" Height="30" ToolTip="Distribute Vertically"
+                        Click="DistributeVerticalTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon FormatVerticalAlignCenter}">
+                </Button>
+
+                <!-- Align Content (opaque pixels inside frames) -->
+                <Button x:Name="AlignContentTool" Width="30" Height="30"
+                        ToolTip="Align Content — shift opaque pixels inside frames (default: Right + Middle)"
+                        Click="AlignContentTool_Click" Style="{StaticResource MaterialDesignIconButton}"
+                        Content="{materialDesign:PackIcon FormatHorizontalAlignRight}">
+                </Button>
+
+                <!-- Onion Skin -->
+                <Button x:Name="OnionSkinTool" Width="30" Height="30"
+                        ToolTip="Onion Skin — ghost prev/next frames on the focused sprite"
+                        Click="OnionSkinTool_Click" Style="{StaticResource MaterialDesignIconButton}"
+                        Content="{materialDesign:PackIcon LayersTriple}">
+                </Button>
+
+                <!-- Live Composition Preview -->
+                <Button x:Name="CompositionPreviewTool" Width="30" Height="30"
+                        ToolTip="Composition Preview — pick slots A/B and see a live blended preview"
+                        Click="CompositionPreviewTool_Click" Style="{StaticResource MaterialDesignIconButton}"
+                        Content="{materialDesign:PackIcon Compare}">
+                </Button>
+
+                <!-- Animation Timeline -->
+                <Button x:Name="AnimationTimelineTool" Width="30" Height="30"
+                        ToolTip="Animation Timeline — filmstrip play/scrub with live preview"
+                        Click="AnimationTimelineTool_Click" Style="{StaticResource MaterialDesignIconButton}"
+                        Content="{materialDesign:PackIcon Filmstrip}">
+                </Button>
+                
+                <!-- Separator -->
+                <Separator  Width="65" HorizontalAlignment="Center" Background="#FFCCCCCC"/>
+                
+                <!-- Layer Management -->
+                <TextBlock Text="Layers"  FontWeight="Bold" Width="65" HorizontalAlignment="Center"/>
+                
+                <!-- Bring to Front -->
+                <Button x:Name="BringToFrontTool" Width="30" Height="30" ToolTip="Bring to Front"
+                        Click="BringToFrontTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ArrowUp}">
+                </Button>
+                
+                <!-- Send to Back -->
+                <Button x:Name="SendToBackTool" Width="30" Height="30" ToolTip="Send to Back"
+                        Click="SendToBackTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ArrowDown}">
+                </Button>
+
+                <!-- Separator -->
+                <Separator  Width="65" HorizontalAlignment="Center" Background="#FFCCCCCC"/>
+                
+                <!-- Transform Tools -->
+                <TextBlock Text="Transform" FontWeight="Bold" Width="65" HorizontalAlignment="Center"/>
+                
+                <!-- Flip Horizontal -->
+                <Button x:Name="FlipHorizontalTool" Width="30" Height="30" ToolTip="Flip Horizontal"
+                        Click="FlipHorizontalTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon FlipHorizontal}">
+                </Button>
+                
+                <!-- Flip Vertical -->
+                <Button x:Name="FlipVerticalTool" Width="30" Height="30" ToolTip="Flip Vertical"
+                        Click="FlipVerticalTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon FlipVertical}">
+                </Button>
+                
+                <!-- Rotate 90° CW -->
+                <Button x:Name="Rotate90CWTool" Width="30" Height="30" ToolTip="Rotate 90°"
+                        Click="Rotate90CWTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon RotateRightVariant}">
+                </Button>
+                
+                <!-- Rotate 90° CCW -->
+                <Button x:Name="Rotate90CCWTool" Width="30" Height="30" ToolTip="Rotate 90° CCW"
+                        Click="Rotate90CCWTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon RotateLeftVariant}">
+                </Button>
+                
+                <!-- Rotate 45° -->
+                <Button x:Name="Rotate45Tool" Width="30" Height="30" ToolTip="Rotate 45° (Rotsprite)"
+                        Click="Rotate45Tool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon RotateRight}">
+                </Button>
+                
+                <!-- Rotate 45° CCW -->
+                <Button x:Name="Rotate45CCWTool" Width="30" Height="30" ToolTip="Rotate 45° CCW (Rotsprite)"
+                        Click="Rotate45CCWTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon RotateLeft}">
+                </Button>
+
+                <!-- Rotate by custom angle -->
+                <Button x:Name="RotateAngleTool" Width="30" Height="30" ToolTip="Rotate by Angle (Rotsprite)"
+                        Click="RotateAngleTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon AngleAcute}">
+                </Button>
+                
+                <!-- Standardize Tool -->
+                <Button x:Name="StandardizeTool" Width="30" Height="30" ToolTip="Standardize Sprite Size"
+                        Click="StandardizeTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ImageSizeSelectLarge}">
+                </Button>
+
+                <!-- Boundary-Locked Mirror/Slice Tool -->
+                <Button x:Name="BoundaryMirrorTool" Width="30" Height="30" ToolTip="Mirror/Slice Tool"
+                        Click="BoundaryMirrorTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ImageOffOutline}">
+                </Button>
+
+                <!-- Separator -->
+                <Separator  Width="65" HorizontalAlignment="Center" Background="#FFCCCCCC"/>
+                
+                <!-- Info Button -->
+                <Button x:Name="InfoTool" Width="30" Height="30" ToolTip="Show Help &amp; Shortcuts (F1)"
+                        Click="InfoTool_Click" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon Information}">
+                </Button>
+            </WrapPanel>
+        </Border>
+
+        <!-- Grid Controls + Tool Options -->
+        <Border Grid.Row="0" Grid.Column="2" 
+                Background="#FFF8F8F8" 
+                BorderBrush="#FFCCCCCC" 
+                BorderThickness="0,0,0,1">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="10,5" VerticalAlignment="Center">
+                    <TextBlock Text="Grid Width:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                    <TextBox x:Name="GridWidthTextBox" Text="32" Width="50" Margin="0,0,15,0" TextChanged="GridSizeTextBox_TextChanged"/>
+                    <TextBlock Text="Grid Height:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                    <TextBox x:Name="GridHeightTextBox" Text="32" Width="50" Margin="0,0,15,0" TextChanged="GridSizeTextBox_TextChanged"/>
+                    <TextBlock Text="Offset X:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                    <TextBox x:Name="GridOffsetXTextBox" Text="0" Width="50" Margin="0,0,15,0" TextChanged="GridOffsetTextBox_TextChanged"/>
+                    <TextBlock Text="Offset Y:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                    <TextBox x:Name="GridOffsetYTextBox" Text="0" Width="50" Margin="0,0,15,0" TextChanged="GridOffsetTextBox_TextChanged"/>
+                    <CheckBox x:Name="ShowGridCheckBox" Content="Show Grid" IsChecked="True" Margin="0,0,15,0" Checked="ShowGridCheckBox_Changed" Unchecked="ShowGridCheckBox_Changed"/>
+                    <CheckBox x:Name="SnapToGridCheckBox" Content="Snap to Grid" IsChecked="True" Checked="SnapToGridCheckBox_Changed" Unchecked="SnapToGridCheckBox_Changed"/>
+                    <TextBlock Text="Background:" VerticalAlignment="Center" Margin="15,0,5,0"/>
+                    <ComboBox x:Name="BackgroundComboBox" Width="120" SelectionChanged="BackgroundComboBox_SelectionChanged">
+                        <ComboBoxItem Content="Checkerboard"/>
+                        <ComboBoxItem Content="Solid Dark" IsSelected="True"/>
+                        <ComboBoxItem Content="Solid Light"/>
+                        <ComboBoxItem Content="Grid Only"/>
+                        <ComboBoxItem Content="Transparent"/>
+                    </ComboBox>
+                </StackPanel>
+                <Border x:Name="ToolOptionsHost"
+                        Visibility="Collapsed"
+                        Background="#FFF0F0F0"
+                        BorderBrush="#FFCCCCCC"
+                        BorderThickness="0,1,0,0"
+                        Padding="10,6">
+                    <ContentPresenter x:Name="ToolOptionsPresenter"/>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- Top Ruler -->
+        <Border Grid.Row="1" Grid.Column="2" 
+                Background="#FFF5F5F5" 
+                BorderBrush="#FFCCCCCC" 
+                BorderThickness="0,0,0,1">
+            <Canvas x:Name="TopRuler" Height="30"
+                    Background="Transparent"/>
+        </Border>
+
+        <!-- Left Ruler -->
+        <Border Grid.Row="2" Grid.Column="1" 
+                Background="#FFF5F5F5" 
+                BorderBrush="#FFCCCCCC" 
+                BorderThickness="0,0,1,0">
+            <Canvas x:Name="LeftRuler" Width="30"
+                    Background="Transparent"/>
+        </Border>
+
+        <!-- Corner pieces -->
+        <Border Grid.Row="0" Grid.Column="1" 
+                Background="#FFF8F8F8" 
+                BorderBrush="#FFCCCCCC" 
+                BorderThickness="0,0,1,1"/>
+        <Border Grid.Row="1" Grid.Column="1" 
+                Background="#FFF5F5F5" 
+                BorderBrush="#FFCCCCCC" 
+                BorderThickness="0,0,1,1"/>
+
+        <!-- Main Canvas Area with checkerboard background and inner ScrollViewer -->
+        <Grid Grid.Row="2" Grid.Column="2"
+              Background="{StaticResource CheckerboardBrush}">
+            
+            <ScrollViewer x:Name="CanvasScrollViewer"
+                          HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Auto"
+                          CanContentScroll="True"
+                          ScrollChanged="CanvasScrollViewer_ScrollChanged"
+                          PreviewMouseWheel="CanvasScrollViewer_PreviewMouseWheel"
+                          PreviewMouseDown="CanvasScrollViewer_PreviewMouseDown"
+                          PreviewMouseMove="CanvasScrollViewer_PreviewMouseMove"
+                          PreviewMouseUp="CanvasScrollViewer_PreviewMouseUp"
+                          KeyboardNavigation.DirectionalNavigation="None"
+                          KeyboardNavigation.TabNavigation="None">
+                
+                <!-- Border to ensure proper layout and positioning -->
+                <Border x:Name="ZoomBorder"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top">
+                    <!-- Zoom container that will be transformed -->
+                    <Grid x:Name="ZoomContainer" HorizontalAlignment="Left" VerticalAlignment="Top">
+                        <!-- Container for the actual canvas - fixed 10000x10000 -->
+                               <Canvas x:Name="SpriteCanvas"
+                                       Width="10000" Height="10000"
+                                       ClipToBounds="True"
+                                       AllowDrop="True"
+                                       Drop="SpriteCanvas_Drop"
+                                       DragOver="SpriteCanvas_DragOver"
+                                       MouseLeftButtonDown="Canvas_MouseDown"
+                                       MouseMove="Canvas_MouseMove"
+                                       MouseLeftButtonUp="Canvas_MouseUp">
+                                   
+                                   <!-- Grid overlay -->
+                                   <Canvas x:Name="GridOverlay" 
+                                           Width="10000" Height="10000"
+                                           IsHitTestVisible="False"
+                                           Opacity="0.3"/>
+                                   
+                                   <!-- Grid Control Guides -->
+                                   <!-- X Offset Guide (Vertical) -->
+                                   <Rectangle x:Name="GridOffsetXGuide"
+                                              Width="1" Height="10000"
+                                              Fill="#FF2BC2"
+                                              Canvas.Left="0"
+                                              Opacity="0.9"
+                                              Cursor="SizeWE"/>
+                                   
+                                   <!-- Y Offset Guide (Horizontal) -->
+                                   <Rectangle x:Name="GridOffsetYGuide"
+                                              Width="10000" Height="1"
+                                              Fill="#FF2BC2"
+                                              Canvas.Top="0"
+                                              Opacity="0.9"
+                                              Cursor="SizeNS"/>
+                                   
+                                   <!-- Total Width Guide (Vertical) -->
+                                   <Rectangle x:Name="GridTotalWidthGuide"
+                                              Width="1" Height="10000"
+                                              Fill="#FF2BC2"
+                                              Canvas.Left="384"
+                                              Opacity="0.9"
+                                              Cursor="SizeWE"/>
+                                   
+                                   <!-- Total Height Guide (Horizontal) -->
+                                   <Rectangle x:Name="GridTotalHeightGuide"
+                                              Width="10000" Height="1"
+                                              Fill="#FF2BC2"
+                                              Canvas.Top="384"
+                                              Opacity="0.9"
+                                              Cursor="SizeNS"/>
+                                   
+                                   <!-- Pixel grid overlay for high zoom levels - MUST be last to appear over sprites -->
+                                   <Canvas x:Name="PixelGridOverlay" 
+                                           Width="10000" Height="10000"
+                                           IsHitTestVisible="False"
+                                           Opacity="0.2"
+                                           Visibility="Collapsed">
+                                       <Canvas.RenderTransform>
+                                           <ScaleTransform ScaleX="1" ScaleY="1"/>
+                                       </Canvas.RenderTransform>
+                                   </Canvas>
+                               </Canvas>
+                    </Grid>
+                </Border>
+            </ScrollViewer>
+        </Grid>
+        
+        <!-- Right Panel - Sprite List -->
+        <Border Grid.Row="0" Grid.Column="3" Grid.RowSpan="3"
+                Background="#FFF8F8F8" 
+                BorderBrush="#FFCCCCCC" 
+                BorderThickness="1,0,0,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                
+                <!-- Panel Header -->
+                <Border Grid.Row="0" Background="#FFE0E0E0" BorderBrush="#FFCCCCCC" BorderThickness="0,0,0,1">
+                    <TextBlock Text="Sprites In Canvas" FontWeight="Bold" HorizontalAlignment="Center" Margin="10,5"/>
+                </Border>
+                
+                <!-- Sprite List -->
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ListBox x:Name="SpriteListBox" HorizontalContentAlignment="Center"
+                             SelectionMode="Extended"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             ItemContainerStyle="{DynamicResource MaterialDesignListBoxItem}"
+                             MouseDoubleClick="SpriteListBox_MouseDoubleClick"
+                             SelectionChanged="SpriteListBox_SelectionChanged"
+                             PreviewMouseLeftButtonDown="SpriteListBox_PreviewMouseLeftButtonDown"
+                             MouseMove="SpriteListBox_MouseMove"
+                             MouseLeave="SpriteListBox_MouseLeave">
+                        <ListBox.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Focus on Sprite" Click="FocusOnSprite_Click"/>
+                                <MenuItem Header="Show / Hide on Canvas" Click="ToggleSpriteVisibilityFromList_Click"/>
+                                <MenuItem Header="Move Up" Click="MoveSpriteUpFromList_Click"/>
+                                <MenuItem Header="Move Down" Click="MoveSpriteDownFromList_Click"/>
+                                <MenuItem Header="Delete Sprite" Click="DeleteSpriteFromList_Click"/>
+                                <Separator/>
+                                <MenuItem Header="Export Sprite" Click="ExportSpriteFromList_Click"/>
+                            </ContextMenu>
+                        </ListBox.ContextMenu>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="White" 
+                                        BorderBrush="#FFCCCCCC" 
+                                        BorderThickness="1" 
+                                        Margin="5" 
+                                        Padding="5"
+                                        CornerRadius="3">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsVisible}" Value="False">
+                                                    <Setter Property="Opacity" Value="0.5"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        
+                                        <!-- Thumbnail -->
+                                        <Border Grid.Row="0" Grid.RowSpan="3" Grid.Column="0"
+                                                Width="32" Height="32"
+                                                Background="{StaticResource CheckerboardBrush}"
+                                                BorderBrush="#FFCCCCCC" 
+                                                BorderThickness="1"
+                                                Margin="0,0,10,0">
+                                            <Image Source="{Binding Source}" 
+                                                   Stretch="Uniform"
+                                                   RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                        </Border>
+                                        
+                                        <!-- Sprite Name -->
+                                        <TextBlock Grid.Row="0" Grid.Column="1"
+                                                   Text="{Binding Name}" 
+                                                   FontWeight="Bold" 
+                                                   FontSize="10"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        
+                                        <!-- Dimensions -->
+                                        <TextBlock Grid.Row="1" Grid.Column="1"
+                                                   Text="{Binding Dimensions}" 
+                                                   FontSize="9" 
+                                                   Foreground="#FF666666"
+                                                   Margin="0,2,0,0"/>
+                                        
+                                        <!-- Position -->
+                                        <TextBlock Grid.Row="2" Grid.Column="1"
+                                                   Text="{Binding Position}" 
+                                                   FontSize="9" 
+                                                   Foreground="#FF666666"
+                                                   Margin="0,2,0,0"/>
+
+                                        <StackPanel Grid.Row="0" Grid.RowSpan="3" Grid.Column="2"
+                                                    Orientation="Vertical"
+                                                    VerticalAlignment="Center"
+                                                    Margin="4,0,0,0">
+                                            <Button Width="22" Height="18" Padding="0"
+                                                    ToolTip="Move up in list"
+                                                    Tag="{Binding}"
+                                                    Click="SpriteMoveUp_Click"
+                                                    Style="{StaticResource MaterialDesignIconButton}">
+                                                <materialDesign:PackIcon Kind="ChevronUp" Width="14" Height="14"/>
+                                            </Button>
+                                            <Button Width="22" Height="18" Padding="0"
+                                                    ToolTip="Move down in list"
+                                                    Tag="{Binding}"
+                                                    Click="SpriteMoveDown_Click"
+                                                    Style="{StaticResource MaterialDesignIconButton}">
+                                                <materialDesign:PackIcon Kind="ChevronDown" Width="14" Height="14"/>
+                                            </Button>
+                                            <Button Width="22" Height="18" Padding="0" Margin="0,2,0,0"
+                                                    ToolTip="Show or hide on canvas"
+                                                    Tag="{Binding}"
+                                                    Click="SpriteVisibilityToggle_Click">
+                                                <Button.Style>
+                                                    <Style TargetType="Button" BasedOn="{StaticResource MaterialDesignIconButton}">
+                                                        <Setter Property="Content">
+                                                            <Setter.Value>
+                                                                <materialDesign:PackIcon Kind="Eye" Width="14" Height="14"/>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsVisible}" Value="False">
+                                                                <Setter Property="Content">
+                                                                    <Setter.Value>
+                                                                        <materialDesign:PackIcon Kind="EyeOff" Width="14" Height="14"/>
+                                                                    </Setter.Value>
+                                                                </Setter>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </ScrollViewer>
+                
+                <!-- Sprite Info Box -->
+                <Border Grid.Row="2" x:Name="SpriteInfoBox" Background="#FFE8E8E8" IsEnabled="False"
+                        BorderBrush="#FFCCCCCC" 
+                        BorderThickness="0,1,0,0"
+                        Padding="8">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        
+                        <!-- Header -->
+                        <TextBlock Grid.Row="0" Text="Sprite Info" 
+                                   FontWeight="Bold" FontSize="12" 
+                                   Margin="0,0,0,8" HorizontalAlignment="Center"/>
+                        
+                        <!-- Position Controls -->
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            
+                            <!-- X Position -->
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="X:" 
+                                       VerticalAlignment="Center" Margin="0,0,5,0" FontSize="10"/>
+                            <TextBox x:Name="SpriteXTextBox" Grid.Row="0" Grid.Column="1" 
+                                     Width="60" Height="20" FontSize="10" Margin="0,0,10,0"
+                                     TextChanged="SpritePositionTextBox_TextChanged"
+                                     VerticalAlignment="Center"/>
+                            
+                            <!-- Y Position -->
+                            <TextBlock Grid.Row="0" Grid.Column="2" Text="Y:" 
+                                       VerticalAlignment="Center" Margin="0,0,5,0" FontSize="10"/>
+                            <TextBox x:Name="SpriteYTextBox" Grid.Row="0" Grid.Column="3" 
+                                     Width="60" Height="20" FontSize="10"
+                                     TextChanged="SpritePositionTextBox_TextChanged"
+                                     VerticalAlignment="Center"/>
+                            
+                        </Grid>
+                        
+                        <!-- Selected Sprite Info -->
+                        <TextBlock Grid.Row="2" x:Name="SelectedSpriteInfo" 
+                                   Text="No sprite selected" FontSize="9" 
+                                   Foreground="#FF666666" Margin="0,5,0,0" 
+                                   TextWrapping="Wrap" HorizontalAlignment="Center"/>
+                    </Grid>
+                </Border>
+
+                <!-- Color Adjustment Panel -->
+                <Border Grid.Row="3" BorderBrush="#FFCCCCCC" BorderThickness="0,1,0,0">
+                    <Expander x:Name="ColorAdjustExpander"
+                              Header="Color Adjust"
+                              IsExpanded="False"
+                              Background="#FFEFEFEF">
+                        <Grid x:Name="ColorAdjustPanel" IsEnabled="False" Margin="6,4,6,6">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="22"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="32"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Hue -->
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="H:" FontSize="10" VerticalAlignment="Center"/>
+                            <Slider   Grid.Row="0" Grid.Column="1" x:Name="HueSlider"
+                                      Minimum="-180" Maximum="180" Value="0"
+                                      SmallChange="1" LargeChange="10"
+                                      ValueChanged="ColorAdjustSlider_ValueChanged"
+                                      Height="25"
+                                      VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="0" Grid.Column="2" x:Name="HueValueText"
+                                       Text="0" FontSize="10" VerticalAlignment="Center"
+                                       TextAlignment="Right"/>
+
+                            <!-- Saturation -->
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="S:" FontSize="10" VerticalAlignment="Center"/>
+                            <Slider   Grid.Row="1" Grid.Column="1" x:Name="SaturationSlider"
+                                      Minimum="-100" Maximum="100" Value="0"
+                                      SmallChange="1" LargeChange="10"
+                                      ValueChanged="ColorAdjustSlider_ValueChanged"
+                                      Height="25"
+                                      VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="1" Grid.Column="2" x:Name="SaturationValueText"
+                                       Text="0" FontSize="10" VerticalAlignment="Center"
+                                       TextAlignment="Right"/>
+
+                            <!-- Brightness -->
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="L:" FontSize="10" VerticalAlignment="Center"
+                                       ToolTip="Lightness / Brightness"/>
+                            <Slider   Grid.Row="2" Grid.Column="1" x:Name="BrightnessSlider"
+                                      Minimum="-100" Maximum="100" Value="0"
+                                      SmallChange="1" LargeChange="10"
+                                      ValueChanged="ColorAdjustSlider_ValueChanged"
+                                      Height="25"
+                                      VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="2" Grid.Column="2" x:Name="BrightnessValueText"
+                                       Text="0" FontSize="10" VerticalAlignment="Center"
+                                       TextAlignment="Right"/>
+
+                            <!-- Contrast -->
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="C:" FontSize="10" VerticalAlignment="Center"
+                                       ToolTip="Contrast"/>
+                            <Slider   Grid.Row="3" Grid.Column="1" x:Name="ContrastSlider"
+                                      Minimum="-100" Maximum="100" Value="0"
+                                      SmallChange="1" LargeChange="10"
+                                      ValueChanged="ColorAdjustSlider_ValueChanged"
+                                      Height="25"
+                                      VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="3" Grid.Column="2" x:Name="ContrastValueText"
+                                       Text="0" FontSize="10" VerticalAlignment="Center"
+                                       TextAlignment="Right"/>
+
+                            <Separator Grid.Row="4" Grid.ColumnSpan="3" Margin="0,4,0,4" Background="#FFCCCCCC"/>
+
+                            <!-- Red tint -->
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="R:" FontSize="10" VerticalAlignment="Center"
+                                       Foreground="#CC0000"/>
+                            <Slider   Grid.Row="5" Grid.Column="1" x:Name="RedTintSlider"
+                                      Minimum="-100" Maximum="100" Value="0"
+                                      SmallChange="1" LargeChange="10"
+                                      ValueChanged="ColorAdjustSlider_ValueChanged"
+                                      Height="25"
+                                      VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="5" Grid.Column="2" x:Name="RedTintValueText"
+                                       Text="0" FontSize="10" VerticalAlignment="Center"
+                                       TextAlignment="Right"/>
+
+                            <!-- Green tint -->
+                            <TextBlock Grid.Row="6" Grid.Column="0" Text="G:" FontSize="10" VerticalAlignment="Center"
+                                       Foreground="#006600"/>
+                            <Slider   Grid.Row="6" Grid.Column="1" x:Name="GreenTintSlider"
+                                      Minimum="-100" Maximum="100" Value="0"
+                                      SmallChange="1" LargeChange="10"
+                                      ValueChanged="ColorAdjustSlider_ValueChanged"
+                                      Height="25"
+                                      VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="6" Grid.Column="2" x:Name="GreenTintValueText"
+                                       Text="0" FontSize="10" VerticalAlignment="Center"
+                                       TextAlignment="Right"/>
+
+                            <!-- Blue tint -->
+                            <TextBlock Grid.Row="7" Grid.Column="0" Text="B:" FontSize="10" VerticalAlignment="Center"
+                                       Foreground="#0044AA"/>
+                            <Slider   Grid.Row="7" Grid.Column="1" x:Name="BlueTintSlider"
+                                      Minimum="-100" Maximum="100" Value="0"
+                                      SmallChange="1" LargeChange="10"
+                                      ValueChanged="ColorAdjustSlider_ValueChanged"
+                                      Height="25"
+                                      VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="7" Grid.Column="2" x:Name="BlueTintValueText"
+                                       Text="0" FontSize="10" VerticalAlignment="Center"
+                                       TextAlignment="Right"/>
+
+                            <!-- Alpha / Opacity -->
+                            <TextBlock Grid.Row="8" Grid.Column="0" Text="A:" FontSize="10" VerticalAlignment="Center"
+                                       ToolTip="Opacity (alpha multiplier)"/>
+                            <Slider   Grid.Row="8" Grid.Column="1" x:Name="OpacitySlider"
+                                      Minimum="0" Maximum="100" Value="100"
+                                      SmallChange="1" LargeChange="10"
+                                      ValueChanged="ColorAdjustSlider_ValueChanged"
+                                      Height="25"
+                                      VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="8" Grid.Column="2" x:Name="OpacityValueText"
+                                       Text="100" FontSize="10" VerticalAlignment="Center"
+                                       TextAlignment="Right"/>
+
+                            <!-- Buttons -->
+                            <StackPanel Grid.Row="9" Grid.ColumnSpan="3"
+                                        Orientation="Horizontal"
+                                        HorizontalAlignment="Center"
+                                        Margin="0,6,0,0">
+                                <Button x:Name="ColorAdjustApplyButton"
+                                        Content="Apply"
+                                        Width="65" Height="24"
+                                        Margin="0,0,6,0"
+                                        Click="ColorAdjustApplyButton_Click"/>
+                                <Button x:Name="ColorAdjustResetButton"
+                                        Content="Reset"
+                                        Width="65" Height="24"
+                                        Click="ColorAdjustResetButton_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </Expander>
+                </Border>
+            </Grid>
+        </Border>
+        
+        <!-- Animation timeline (collapsible dock above status bar) -->
+        <spriteStudio:AnimationTimelinePanel x:Name="AnimationTimelineHost"
+                Grid.Row="3" Grid.ColumnSpan="4"
+                Visibility="Collapsed"
+                Panel.ZIndex="50"/>
+
+        <!-- Status bar for coordinates, zoom level, etc. -->
+        <Border Grid.Row="4" Grid.ColumnSpan="4" 
+                Background="#FFF5F5F5" 
+                BorderBrush="#FFCCCCCC" 
+                BorderThickness="0,1,0,0"
+                Height="25">
+            <StackPanel Orientation="Horizontal" Margin="10,0">
+                <TextBlock x:Name="CoordinatesText" Text="X: 0, Y: 0" Margin="0,0,20,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="ZoomText" Text="Zoom: 100%" Margin="0,0,20,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="GridText" Text="Grid: 32x32, ON" Margin="0,0,20,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="SelectionSizeText" Text="Selection: None" Margin="0,0,20,0" VerticalAlignment="Center" Foreground="#FF0066CC"/>
+                <CheckBox x:Name="ShowLoupeCheckBox"
+                          Content="Loupe"
+                          ToolTip="Show a mouse-following zoom preview in the bottom-right"
+                          VerticalAlignment="Center"
+                          Margin="10,0,0,0"
+                          Checked="ShowLoupeCheckBox_Changed"
+                          Unchecked="ShowLoupeCheckBox_Changed"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Live composition preview (bottom-left of canvas) -->
+        <spriteStudio:CompositionPreviewPanel x:Name="CompositionPreviewHost"
+                Grid.Row="2" Grid.Column="2"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Bottom"
+                Margin="10,0,0,10"
+                Visibility="Collapsed"
+                Panel.ZIndex="800"
+                IsHitTestVisible="True"/>
+
+        <!-- Mouse loupe preview (bottom-right of canvas) -->
+        <Border x:Name="LoupeHost"
+                Grid.Row="2" Grid.Column="2"
+                Width="252" Height="278"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Bottom"
+                Margin="0,0,10,10"
+                Background="#F2151515"
+                BorderBrush="#FFAAAAAA"
+                BorderThickness="1"
+                CornerRadius="2"
+                Visibility="Collapsed"
+                Panel.ZIndex="800"
+                IsHitTestVisible="True">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" Background="#FF2C2C2C" Padding="6,4">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Loupe" Foreground="White" FontSize="11" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="Zoom" Foreground="#FFCCCCCC" FontSize="10"
+                                   VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <ComboBox x:Name="LoupeZoomCombo"
+                                  Width="58"
+                                  Height="22"
+                                  FontSize="11"
+                                  SelectedIndex="2"
+                                  SelectionChanged="LoupeZoomCombo_SelectionChanged">
+                            <ComboBoxItem Content="1×" Tag="1"/>
+                            <ComboBoxItem Content="2×" Tag="2"/>
+                            <ComboBoxItem Content="4×" Tag="4"/>
+                            <ComboBoxItem Content="8×" Tag="8"/>
+                            <ComboBoxItem Content="16×" Tag="16"/>
+                        </ComboBox>
+                        <TextBlock x:Name="LoupeCoordText"
+                                   Foreground="#FFAAAAAA"
+                                   FontSize="10"
+                                   VerticalAlignment="Center"
+                                   Margin="10,0,0,0"
+                                   Text=""/>
+                    </StackPanel>
+                </Border>
+                <Grid Width="224" Height="224" Margin="14,8,14,14" ClipToBounds="True"
+                      HorizontalAlignment="Center">
+                    <Border x:Name="LoupeView"
+                            Background="#FF000000"
+                            BorderBrush="#FF666666"
+                            BorderThickness="1"
+                            SnapsToDevicePixels="True">
+                        <Border.LayoutTransform>
+                            <ScaleTransform ScaleX="1" ScaleY="1"/>
+                        </Border.LayoutTransform>
+                    </Border>
+                    <!-- Crosshair -->
+                    <Rectangle Width="1" HorizontalAlignment="Center" Fill="#99FFFFFF" IsHitTestVisible="False"/>
+                    <Rectangle Height="1" VerticalAlignment="Center" Fill="#99FFFFFF" IsHitTestVisible="False"/>
+                    <Ellipse Width="6" Height="6" HorizontalAlignment="Center" VerticalAlignment="Center"
+                             Stroke="#FFFFCC00" StrokeThickness="1" Fill="Transparent" IsHitTestVisible="False"/>
+                </Grid>
+            </DockPanel>
+        </Border>
+        
+        <!-- Snackbar for non-intrusive notifications -->
+        <materialDesign:Snackbar x:Name="StatusBar" 
+                                 MessageQueue="{Binding MessageQueue}" 
+                                 Grid.Row="0" 
+                                 Grid.Column="2" 
+                                 Grid.RowSpan="5" 
+                                 Panel.ZIndex="1000" 
+                                 HorizontalAlignment="Center" 
+                                 VerticalAlignment="Bottom" 
+                                 Margin="0,0,0,35"/>
+        
+        <!-- Standardize Dialog -->
+        <materialDesign:DialogHost x:Name="StandardizeDialogHost"
+                                  Identifier="SpriteCanvasStandardize"
+                                  Placement="Center" 
+                                  OverlayBackground="Gray">
+            <materialDesign:DialogHost.DialogContent>
+                <StackPanel Margin="20" MinWidth="300">
+                    <TextBlock x:Name="StandardizeTitleText" 
+                               Text="Standardize Sprite" 
+                               FontSize="16" 
+                               FontWeight="Bold" 
+                               Margin="0,0,0,15"/>
+                    
+                    <TextBlock x:Name="StandardizeCurrentSizeText" 
+                               Text="Current size: 0 x 0 pixels" 
+                               FontSize="12" 
+                               Margin="0,0,0,20"/>
+                    
+                    <!-- Radio Button Options -->
+                    <StackPanel Margin="0,0,0,20">
+                        <RadioButton x:Name="StandardizeAutoRadio" 
+                                    Content="Auto (fit all, multiple of sprite size)" 
+                                    IsChecked="True"
+                                    Margin="0,0,0,10"
+                                    Checked="StandardizeRadio_Checked"/>
+                        
+                        <RadioButton x:Name="StandardizeCustomRadio" 
+                                    Content="Custom Size" 
+                                    Margin="0,0,0,10"
+                                    Checked="StandardizeRadio_Checked"/>
+
+                        <RadioButton x:Name="StandardizeTrimRadio"
+                                    Content="Trim (Remove Transparent Edges)"
+                                    Margin="0,0,0,10"
+                                    Checked="StandardizeRadio_Checked"/>
+                        
+                        <!-- Custom Size Input Fields -->
+                        <StackPanel x:Name="CustomSizePanel" 
+                                    Orientation="Horizontal" 
+                                    Margin="25,0,0,0"
+                                    IsEnabled="False">
+                            <TextBlock Text="Width:" 
+                                       VerticalAlignment="Center" 
+                                       Margin="0,0,5,0"/>
+                            <TextBox x:Name="StandardizeWidthTextBox" 
+                                     Width="60" 
+                                     Height="25" 
+                                     Margin="0,0,15,0"
+                                     VerticalContentAlignment="Center"/>
+                            
+                            <TextBlock Text="Height:" 
+                                       VerticalAlignment="Center" 
+                                       Margin="0,0,5,0"/>
+                            <TextBox x:Name="StandardizeHeightTextBox" 
+                                     Width="60" 
+                                     Height="25"
+                                     VerticalContentAlignment="Center"/>
+                        </StackPanel>
+                    </StackPanel>
+                    
+                    <!-- Action Buttons -->
+                    <StackPanel Orientation="Horizontal" 
+                                HorizontalAlignment="Center" 
+                                Margin="0,0,0,10">
+                        <Button x:Name="StandardizeOkButton" 
+                                Content="OK" 
+                                Width="80" 
+                                Height="30" 
+                                Margin="0,0,10,0"
+                                Click="StandardizeOkButton_Click"/>
+                        <Button Command="{x:Static materialDesign:DialogHost.CloseDialogCommand}"
+                                CommandParameter="SpriteCanvasStandardize"
+                                Content="Cancel" 
+                                Width="80" 
+                                Height="30"/>
+                    </StackPanel>
+                </StackPanel>
+            </materialDesign:DialogHost.DialogContent>
+        </materialDesign:DialogHost>
+
+        <!-- Rotate by Angle Dialog -->
+        <materialDesign:DialogHost x:Name="RotateAngleDialogHost"
+                                  Identifier="SpriteCanvasRotateAngle"
+                                  Placement="Center"
+                                  OverlayBackground="Gray">
+            <materialDesign:DialogHost.DialogContent>
+                <StackPanel Margin="20" MinWidth="280">
+                    <TextBlock Text="Rotate by Angle"
+                               FontSize="16"
+                               FontWeight="Bold"
+                               Margin="0,0,0,8"/>
+                    <TextBlock Text="Positive = clockwise, negative = counter-clockwise.&#x0a;Uses Rotsprite (pixel-art friendly)."
+                               FontSize="12"
+                               TextWrapping="Wrap"
+                               Opacity="0.75"
+                               Margin="0,0,0,16"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                        <TextBlock Text="Degrees:"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,8,0"/>
+                        <xctk:DoubleUpDown x:Name="RotateAngleInput"
+                                          Width="90"
+                                          Height="28"
+                                          Minimum="-359.9"
+                                          Maximum="359.9"
+                                          Increment="1"
+                                          Value="45"
+                                          FormatString="0.#"
+                                          VerticalContentAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Button Content="Rotate"
+                                Width="80"
+                                Height="30"
+                                Margin="0,0,10,0"
+                                Click="RotateAngleOkButton_Click"
+                                IsDefault="True"/>
+                        <Button Command="{x:Static materialDesign:DialogHost.CloseDialogCommand}"
+                                CommandParameter="SpriteCanvasRotateAngle"
+                                Content="Cancel"
+                                Width="80"
+                                Height="30"
+                                IsCancel="True"/>
+                    </StackPanel>
+                </StackPanel>
+            </materialDesign:DialogHost.DialogContent>
+        </materialDesign:DialogHost>
+    </Grid>
+</UserControl>

@@ -1,0 +1,31 @@
+<UserControl x:Class="Assets_Editor.Controls.SpriteStudio.MagicWandOptionsPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DesignHeight="36" d:DesignWidth="720">
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <TextBlock Text="Magic Wand" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        <TextBlock Text="Tolerance:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+        <Slider x:Name="ToleranceSlider"
+                Minimum="0" Maximum="64" Value="0"
+                Width="90" VerticalAlignment="Center"
+                ValueChanged="ToleranceSlider_ValueChanged"/>
+        <TextBlock x:Name="ToleranceValueText" Text="0" VerticalAlignment="Center" Width="24" Margin="4,0,8,0"/>
+        <TextBlock Text="Preset:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+        <ComboBox x:Name="TolerancePresetCombo"
+                  Width="88"
+                  VerticalAlignment="Center"
+                  Margin="0,0,12,0"
+                  SelectionChanged="TolerancePresetCombo_SelectionChanged">
+            <ComboBoxItem Content="Exact" Tag="0" IsSelected="True"/>
+            <ComboBoxItem Content="Low (8)" Tag="8"/>
+            <ComboBoxItem Content="Med (16)" Tag="16"/>
+        </ComboBox>
+        <CheckBox x:Name="ContiguousCheckBox" Content="Contiguous" IsChecked="True" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        <CheckBox x:Name="SampleAlphaCheckBox" Content="Match alpha" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        <Button x:Name="SelectAllOpaqueButton" Content="All opaque" Padding="8,2" Margin="0,0,12,0" Click="SelectAllOpaqueButton_Click"/>
+        <TextBlock Text="Shift: add  |  Alt: subtract  |  Esc: clear  |  Ctrl+Arrow / Ctrl+Drag: move" VerticalAlignment="Center" Foreground="#FF666666" FontSize="11"/>
+    </StackPanel>
+</UserControl>

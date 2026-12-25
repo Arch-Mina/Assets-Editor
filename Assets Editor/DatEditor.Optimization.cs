@@ -34,8 +34,9 @@ public partial class DatEditor
     {
         if (hasPropertyChanges)
             throw new InvalidOperationException("Save the current object before optimizing.");
-        if ((options.MergeSprites || options.RebuildSheets) && OwnedWindows.OfType<SprEditor>().Any())
-            throw new InvalidOperationException("Close the sprite sheet editor before rebuilding the sheets.");
+        if ((options.MergeSprites || options.RebuildSheets) &&
+            (OwnedWindows.OfType<SprEditor>().Any() || OwnedWindows.OfType<SpriteStudioWindow>().Any()))
+            throw new InvalidOperationException("Close the sprite sheet editor and Sprite Studio before rebuilding the sheets.");
 
         int category = ObjectMenu.SelectedIndex;
         var before = new OptimizationState(MainWindow.appearances.Clone(), [.. MainWindow.catalog],

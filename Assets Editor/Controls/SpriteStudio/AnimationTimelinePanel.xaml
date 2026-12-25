@@ -1,0 +1,231 @@
+<UserControl x:Class="Assets_Editor.Controls.SpriteStudio.AnimationTimelinePanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             mc:Ignorable="d"
+             d:DesignHeight="250" d:DesignWidth="900"
+             Background="#FF1E1E1E">
+    <UserControl.Resources>
+        <DrawingBrush x:Key="TimelineCheckerBrush"
+                      Viewport="0,0,12,12"
+                      ViewportUnits="Absolute"
+                      TileMode="Tile">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="#FF2A2A2A">
+                        <GeometryDrawing.Geometry>
+                            <RectangleGeometry Rect="0,0,12,12"/>
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <GeometryDrawing Brush="#FF333333">
+                        <GeometryDrawing.Geometry>
+                            <GeometryGroup>
+                                <RectangleGeometry Rect="0,0,6,6"/>
+                                <RectangleGeometry Rect="6,6,6,6"/>
+                            </GeometryGroup>
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+
+        <Style x:Key="TimelineCellStyle" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd"
+                                Background="#FF2C2C2C"
+                                BorderBrush="#FF555555"
+                                BorderThickness="1"
+                                CornerRadius="2"
+                                Padding="2">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FFFF9800"/>
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="2"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#FF3A3020"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF888888"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Border BorderBrush="#FF666666" BorderThickness="0,1,0,0">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="260"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Preview + transport -->
+            <DockPanel Grid.Column="0" Margin="8,6,6,6">
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,2">
+                        <Button Width="28" Height="24" Padding="0" Margin="1,0"
+                                ToolTip="Previous frame" Click="PrevButton_Click"
+                                Style="{StaticResource MaterialDesignIconButton}">
+                            <materialDesign:PackIcon Kind="SkipPrevious" Width="16" Height="16"/>
+                        </Button>
+                        <Button x:Name="PlayPauseButton" Width="28" Height="24" Padding="0" Margin="1,0"
+                                ToolTip="Play / Pause" Click="PlayPauseButton_Click"
+                                Style="{StaticResource MaterialDesignIconButton}">
+                            <materialDesign:PackIcon x:Name="PlayPauseIcon" Kind="Play" Width="16" Height="16"/>
+                        </Button>
+                        <Button Width="28" Height="24" Padding="0" Margin="1,0"
+                                ToolTip="Next frame" Click="NextButton_Click"
+                                Style="{StaticResource MaterialDesignIconButton}">
+                            <materialDesign:PackIcon Kind="SkipNext" Width="16" Height="16"/>
+                        </Button>
+                        <Button Width="28" Height="24" Padding="0" Margin="1,0"
+                                ToolTip="Stop" Click="StopButton_Click"
+                                Style="{StaticResource MaterialDesignIconButton}">
+                            <materialDesign:PackIcon Kind="Stop" Width="16" Height="16"/>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <CheckBox x:Name="LoopCheckBox" Content="Loop" IsChecked="True"
+                                  FontSize="10" Foreground="#FFCCCCCC" Margin="0,0,6,0"
+                                  VerticalAlignment="Center"/>
+                        <TextBlock Text="Spd" Foreground="#FFAAAAAA" FontSize="10"
+                                   VerticalAlignment="Center" Margin="0,0,2,0"/>
+                        <Slider x:Name="SpeedSlider" Width="56" Minimum="0.5" Maximum="3"
+                                Value="1" TickFrequency="0.25" IsSnapToTickEnabled="True"
+                                VerticalAlignment="Center"/>
+                        <ComboBox x:Name="ZoomCombo" Width="58" Height="22" FontSize="10"
+                                  Margin="6,0,0,0" SelectedIndex="0"
+                                  SelectionChanged="ZoomCombo_SelectionChanged">
+                            <ComboBoxItem Content="Fit" Tag="Fit"/>
+                            <ComboBoxItem Content="1×" Tag="1"/>
+                            <ComboBoxItem Content="2×" Tag="2"/>
+                            <ComboBoxItem Content="4×" Tag="4"/>
+                            <ComboBoxItem Content="8×" Tag="8"/>
+                        </ComboBox>
+                    </StackPanel>
+                    <TextBlock x:Name="FrameCounterText" Text="0 / 0"
+                               Foreground="#FFAAAAAA" FontSize="10"
+                               HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                </StackPanel>
+
+                <Border x:Name="PreviewFrame"
+                        Background="{StaticResource TimelineCheckerBrush}"
+                        BorderBrush="#FF555555" BorderThickness="1"
+                        ClipToBounds="True" MinHeight="160">
+                    <ScrollViewer x:Name="PreviewScroll"
+                                  HorizontalScrollBarVisibility="Auto"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalContentAlignment="Center"
+                                  VerticalContentAlignment="Center">
+                        <Image x:Name="PreviewImage"
+                               Stretch="Uniform"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               SnapsToDevicePixels="True"
+                               RenderOptions.BitmapScalingMode="NearestNeighbor"
+                               RenderOptions.EdgeMode="Aliased">
+                            <Image.LayoutTransform>
+                                <ScaleTransform x:Name="PreviewZoomTransform" ScaleX="1" ScaleY="1"/>
+                            </Image.LayoutTransform>
+                        </Image>
+                    </ScrollViewer>
+                </Border>
+            </DockPanel>
+
+            <!-- Filmstrip + actions -->
+            <DockPanel Grid.Column="1" Margin="4,4,6,4">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,4">
+                    <TextBlock Text="Timeline" Foreground="White" FontSize="11" FontWeight="SemiBold"
+                               VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <Button Content="Add Selected" Padding="8,2" FontSize="10" Margin="0,0,4,0"
+                            ToolTip="Add currently selected canvas sprites (left→right)"
+                            Click="AddSelectedButton_Click"/>
+                    <ToggleButton x:Name="PickToggle" Content="Pick" Padding="8,2" FontSize="10"
+                                  Margin="0,0,4,0"
+                                  ToolTip="Click a canvas sprite to append as a frame"
+                                  Checked="PickToggle_Changed" Unchecked="PickToggle_Changed"/>
+                    <Button Content="Remove" Padding="8,2" FontSize="10" Margin="0,0,4,0"
+                            ToolTip="Remove the playhead frame from the timeline"
+                            Click="RemoveButton_Click"/>
+                    <Button Content="Clear" Padding="8,2" FontSize="10" Margin="0,0,8,0"
+                            Click="ClearButton_Click"/>
+                    <CheckBox x:Name="ReplaceCheckBox" Content="Replace on Add"
+                              FontSize="10" Foreground="#FFCCCCCC"
+                              VerticalAlignment="Center" Margin="0,0,8,0"
+                              ToolTip="When checked, Add Selected replaces the strip instead of appending"/>
+                    <Button Content="◀" Width="28" Height="22" Padding="0" FontSize="11" Margin="0,0,2,0"
+                            ToolTip="Move playhead frame left" Click="MoveLeftButton_Click"/>
+                    <Button Content="▶" Width="28" Height="22" Padding="0" FontSize="11" Margin="0,0,8,0"
+                            ToolTip="Move playhead frame right" Click="MoveRightButton_Click"/>
+                    <Button Content="Play All" Padding="8,2" FontSize="10" Margin="0,0,4,0"
+                            ToolTip="Check all frames for playback"
+                            Click="PlaySelectAllButton_Click"/>
+                    <Button Content="Play None" Padding="8,2" FontSize="10"
+                            ToolTip="Uncheck all — play will use every frame until you check some again"
+                            Click="PlaySelectNoneButton_Click"/>
+                </StackPanel>
+
+                <ListBox x:Name="FrameList"
+                         ItemsSource="{Binding Frames, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                         ItemContainerStyle="{StaticResource TimelineCellStyle}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                         ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                         SelectionMode="Single"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         SelectionChanged="FrameList_SelectionChanged"
+                         PreviewMouseMove="FrameList_PreviewMouseMove"
+                         PreviewMouseLeftButtonUp="FrameList_PreviewMouseLeftButtonUp"
+                         AllowDrop="True"
+                         Drop="FrameList_Drop"
+                         DragOver="FrameList_DragOver">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Width="72" ToolTip="{Binding Label}">
+                                <Border x:Name="ThumbBorder" Height="64"
+                                        Background="{StaticResource TimelineCheckerBrush}"
+                                        BorderBrush="#FF444444" BorderThickness="1" ClipToBounds="True"
+                                        PreviewMouseLeftButtonDown="FrameCell_PreviewMouseLeftButtonDown">
+                                    <Image Source="{Binding Thumbnail}"
+                                           Stretch="Uniform"
+                                           RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                </Border>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,0">
+                                    <CheckBox IsChecked="{Binding IsInPlayback, Mode=TwoWay}"
+                                              VerticalAlignment="Center"
+                                              ToolTip="Include in Play / Prev / Next"
+                                              Click="PlaybackCheckBox_Click"/>
+                                    <TextBlock Text="{Binding IndexLabel}"
+                                               Foreground="#FFCCCCCC" FontSize="9"
+                                               VerticalAlignment="Center" Margin="2,0,0,0"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsInPlayback}" Value="False">
+                                    <Setter TargetName="ThumbBorder" Property="Opacity" Value="0.35"/>
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Grid>
+    </Border>
+</UserControl>

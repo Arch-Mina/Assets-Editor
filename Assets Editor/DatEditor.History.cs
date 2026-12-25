@@ -48,6 +48,8 @@ public partial class DatEditor
             history.Trim();
             foreach (var sheet in OwnedWindows.OfType<SprEditor>())
                 sheet.TrimHistory();
+            foreach (var studio in OwnedWindows.OfType<SpriteStudioWindow>())
+                studio.ReloadProjectSprites();
         }) { Owner = this }.ShowDialog();
     }
 
@@ -164,11 +166,19 @@ public partial class DatEditor
 
         public void TrackSheet(MainWindow.Catalog sheet)
         {
+            if (sheets.Any(state => ReferenceEquals(state.Sheet, sheet)))
+                return;
             sheets.Add(new SheetState(sheet, sheet.File, sheet.PendingSheetData));
         }
 
         public void Dispose()
         {
+            if (editor.projectEditDepth > 1)
+            {
+                editor.projectEditDepth--;
+                return;
+            }
+            editor.projectEditDepth = 0;
             editor.projectEdit = null;
             var changes = new List<ObjectChange>();
             foreach (var (index, original) in groups)
@@ -205,8 +215,12 @@ public partial class DatEditor
             }
             editor.history.Add(name, () => Restore(true), () => Restore(false));
             if (oldCatalog.Length + newCatalog.Length + sheets.Count > 0)
+            {
                 foreach (var window in editor.OwnedWindows.OfType<SprEditor>())
                     window.RefreshSheetList();
+                foreach (var studio in editor.OwnedWindows.OfType<SpriteStudioWindow>())
+                    studio.ReloadProjectSprites();
+            }
             if (sprites.Count > 0)
                 editor.RefreshChangedSprites();
             groups.Clear();
@@ -214,17 +228,50 @@ public partial class DatEditor
         }
     }
 
+    private int projectEditDepth;
+
     internal IDisposable BeginProjectEdit(string name, bool allGroups = false, bool objects = true)
     {
         if (projectEdit != null)
             throw new InvalidOperationException("An edit is already in progress.");
+        projectEditDepth = 1;
         return projectEdit = new ProjectEdit(this, name, allGroups, objects);
+    }
+
+    internal IDisposable JoinOrBeginProjectEdit(string name, bool allGroups = false, bool objects = true)
+    {
+        if (projectEdit != null)
+        {
+            projectEditDepth++;
+            return new ProjectEditJoin(this);
+        }
+        return BeginProjectEdit(name, allGroups, objects);
     }
 
     internal void SetSprite(int id, MemoryStream stream)
     {
         projectEdit?.TrackSprite(id);
         MainWindow.SprLists[id] = stream;
+    }
+
+    internal void TrackSheet(MainWindow.Catalog sheet)
+    {
+        projectEdit?.TrackSheet(sheet);
+    }
+
+    private sealed class ProjectEditJoin : IDisposable
+    {
+        private DatEditor editor;
+
+        public ProjectEditJoin(DatEditor editor) => this.editor = editor;
+
+        public void Dispose()
+        {
+            if (editor == null)
+                return;
+            editor.projectEditDepth--;
+            editor = null;
+        }
     }
 
     private void RefreshChangedSprites()
@@ -274,6 +321,8 @@ public partial class DatEditor
             window.RefreshSheetList();
             window.RefreshSheetAfterHistory(sprites.Keys);
         }
+        foreach (var studio in OwnedWindows.OfType<SpriteStudioWindow>())
+            studio.ReloadProjectSprites();
         if (changes.Count > 0)
         {
             thumbnails.Clear();

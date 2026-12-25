@@ -1,0 +1,360 @@
+<UserControl x:Class="Assets_Editor.SpriteObjectBuilderControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             mc:Ignorable="d">
+    <Grid>
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+            <Grid x:Name="PreviewPanel" Background="{DynamicResource MaterialDesignBackground}" HorizontalAlignment="Stretch" Margin="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Background="{DynamicResource MaterialDesignCardBackground}"
+                        BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,0,8,0" BorderBrush="{DynamicResource MaterialDesignDivider}" Width="Auto">
+                    <StackPanel>
+                        <Border Background="{DynamicResource MaterialDesignCardBackground}"
+                                BorderBrush="{DynamicResource MaterialDesignDivider}"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                Margin="0,0,0,8">
+                            <Grid>
+                                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                    <Image x:Name="AnimationPreviewImage"
+                                           Stretch="None"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                </ScrollViewer>
+                                <TextBlock x:Name="AnimationStatusText"
+                                           Text="No Animation"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource MaterialDesignBodyLight}"
+                                           FontSize="12"/>
+                            </Grid>
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,4">
+                            <Button x:Name="PlayPauseButton"
+                                    Style="{StaticResource MaterialDesignIconButton}"
+                                    Width="20" Height="20"
+                                    Margin="0,0,4,0"
+                                    Click="PlayPauseButton_Click">
+                                <materialDesign:PackIcon x:Name="PlayPauseIcon" Kind="Play" Width="20" Height="20"/>
+                            </Button>
+                            <Button x:Name="StopButton"
+                                    Style="{StaticResource MaterialDesignIconButton}"
+                                    Width="20" Height="20"
+                                    Margin="4,0,0,0"
+                                    Click="StopButton_Click">
+                                <materialDesign:PackIcon Kind="Stop" Width="20" Height="20"/>
+                            </Button>
+                            <Slider x:Name="AnimationSpeedSlider"
+                                    Height="20"
+                                    Width="50"
+                                    Minimum="0.5"
+                                    Maximum="5.0"
+                                    Value="1.0"
+                                    TickFrequency="0.1"
+                                    IsSnapToTickEnabled="True"
+                                    ValueChanged="AnimationSpeedSlider_ValueChanged"/>
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <CheckBox x:Name="LoopAnimationCheckBox"
+                                      IsChecked="True" Content="Loop"
+                                      VerticalAlignment="Center"
+                                      Checked="LoopAnimationCheckBox_Changed"
+                                      Unchecked="LoopAnimationCheckBox_Changed"/>
+                            <CheckBox x:Name="ApngFrameDelayCheck"
+                                      IsChecked="True" Content="Frame Delay"
+                                      VerticalAlignment="Center"
+                                      Checked="ApngFrameDelayCheck_Changed"
+                                      Unchecked="ApngFrameDelayCheck_Changed"/>
+                            <TextBlock x:Name="FrameCounterText"
+                                       Text="Frame: 0/0" Margin="10 5 0 0"
+                                       FontSize="10"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource MaterialDesignBodyLight}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Background="{DynamicResource MaterialDesignCardBackground}"
+                        BorderThickness="1" CornerRadius="0" Padding="8" Margin="-5,0,0,0" BorderBrush="{DynamicResource MaterialDesignDivider}">
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="TimelineFrames">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource MaterialDesignDivider}"
+                                            BorderThickness="1"
+                                            Margin="2"
+                                            CornerRadius="2"
+                                            Background="{DynamicResource MaterialDesignCardBackground}"
+                                            MinWidth="32"
+                                            MinHeight="32"
+                                            Height="Auto"
+                                            VerticalAlignment="Top">
+                                        <ContentPresenter Content="{Binding SpriteGrid}" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+
+                <Border Grid.Column="2" Background="{DynamicResource MaterialDesignCardBackground}"
+                        BorderBrush="{DynamicResource MaterialDesignDivider}"
+                        BorderThickness="1" CornerRadius="4" Padding="8" Margin="8,0,0,0" Width="250">
+                    <WrapPanel Margin="0 -25 0 0" Width="230">
+                        <Grid Width="120">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="40"/>
+                                <RowDefinition Height="50"/>
+                                <RowDefinition Height="40"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="40"/>
+                                <ColumnDefinition Width="50"/>
+                                <ColumnDefinition Width="40"/>
+                            </Grid.ColumnDefinitions>
+
+                            <RadioButton Grid.Row="0" Grid.Column="1" Margin="0 10 0 0" Width="40" Height="40"
+                                         x:Name="DirectionNorth"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                                         Style="{StaticResource MaterialDesignTabRadioButtonBottom}"
+                                         IsChecked="True"
+                                         Tag="North"
+                                         Checked="ViewerFilter_Changed">
+                                <materialDesign:PackIcon Kind="MenuUpOutline" Width="35" Height="35"/>
+                            </RadioButton>
+
+                            <RadioButton Grid.Row="1" Grid.Column="0" Padding="30 0 0 0" Width="40" Height="40" HorizontalContentAlignment="Left"
+                                         x:Name="DirectionWest"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                                         Style="{StaticResource MaterialDesignTabRadioButtonRight}"
+                                         Tag="West"
+                                         Checked="ViewerFilter_Changed">
+                                <materialDesign:PackIcon Kind="MenuLeftOutline" Width="35" Height="35"/>
+                            </RadioButton>
+
+                            <Border Grid.Row="1" Grid.Column="1"
+                                    Width="50" Height="50"
+                                    BorderBrush="Crimson"
+                                    BorderThickness="2"
+                                    CornerRadius="4"
+                                    Background="{DynamicResource MaterialDesignCardBackground}"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    AllowDrop="True"
+                                    DragEnter="SpritesheetDrop_DragEnter"
+                                    DragOver="SpritesheetDrop_DragOver"
+                                    DragLeave="SpritesheetDrop_DragLeave"
+                                    Drop="SpritesheetDrop_Drop">
+                                <TextBlock Text="Drop Here" FontSize="12" TextWrapping="Wrap"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource MaterialDesignBodyLight}"
+                                           TextAlignment="Center"/>
+                            </Border>
+
+                            <RadioButton Grid.Row="1" Grid.Column="2" Padding="0 0 20 0" Width="40" Height="40"
+                                         x:Name="DirectionEast"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                                         Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
+                                         Tag="East"
+                                         Checked="ViewerFilter_Changed">
+                                <materialDesign:PackIcon Kind="MenuRightOutline" Width="35" Height="35"/>
+                            </RadioButton>
+
+                            <RadioButton Grid.Row="2" Grid.Column="1" Margin="0 0 0 10" Width="40" Height="40"
+                                         x:Name="DirectionSouth"
+                                         HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                                         Style="{StaticResource MaterialDesignTabRadioButtonTop}"
+                                         Tag="South"
+                                         Checked="ViewerFilter_Changed">
+                                <materialDesign:PackIcon Kind="MenuDownOutline" Width="35" Height="35"/>
+                            </RadioButton>
+                        </Grid>
+                        <StackPanel Margin="10 30 0 0">
+                            <StackPanel Orientation="Horizontal" Width="100" Height="20">
+                                <Label Content="Skip:" Width="50"/>
+                                <xctk:IntegerUpDown x:Name="O_DropSkip" Width="50" Minimum="0" Maximum="100" Value="0"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Width="110" Height="20">
+                                <Label Content="W:" Width="30"/>
+                                <xctk:IntegerUpDown x:Name="O_DropWidth" Width="76" Minimum="32" Maximum="384" Value="32" Increment="32"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Width="110" Height="20">
+                                <Label Content="H:" Width="30"/>
+                                <xctk:IntegerUpDown x:Name="O_DropHeight" Width="76" Minimum="32" Maximum="384" Value="32" Increment="32"/>
+                            </StackPanel>
+                            <CheckBox x:Name="O_DropReset" Content="Reset" IsChecked="False"/>
+                        </StackPanel>
+                        <Separator Width="230" Margin="0 -20 0 0"/>
+                        <StackPanel Margin="0 5 0 0">
+                            <StackPanel Orientation="Horizontal" Margin="0 -10 0 0">
+                                <CheckBox x:Name="V_Mount" Content="Mount" Height="20" Width="70" Checked="ViewerFilter_Changed" Unchecked="ViewerFilter_Changed"/>
+                                <CheckBox x:Name="V_Layer" Content="Layer" Height="20" Width="70" ToolTip="Show the second layer" Checked="ViewerFilter_Changed" Unchecked="ViewerFilter_Changed"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                <Label Content="Group:" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                <Slider x:Name="V_GroupSlider" Width="50" IsSnapToTickEnabled="True" TickFrequency="1" Minimum="0" Maximum="1" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="20,5,0,0" ValueChanged="ViewerSlider_ValueChanged"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                <Label Content="Addon" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                <Slider x:Name="V_AddonSlider" Width="50" IsSnapToTickEnabled="True" TickFrequency="1" Maximum="1" SmallChange="1" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="20,5,0,0" ValueChanged="ViewerSlider_ValueChanged"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="ExportObject" Style="{StaticResource MaterialDesignFloatingActionButton}" Width="30" Height="30" ToolTip="Export Objects" materialDesign:RippleAssist.IsDisabled="True" materialDesign:ButtonProgressAssist.IsIndicatorVisible="False" PreviewMouseLeftButtonDown="ExportObject_PreviewMouseLeftButtonDown">
+                                <materialDesign:PackIcon Width="20" Height="20" Kind="DatabaseArrowUpOutline" />
+                            </Button>
+                            <materialDesign:Badged x:Name="AddExportObjectCounter" Badge="0" Margin="5 0 0 0" Width="30" Height="30" VerticalAlignment="Center">
+                                <Button x:Name="AddExportObject" Style="{StaticResource MaterialDesignFloatingActionButton}" Width="30" Height="30" materialDesign:RippleAssist.IsDisabled="True" materialDesign:ButtonProgressAssist.IsIndicatorVisible="False" PreviewMouseLeftButtonDown="AddExportObject_PreviewMouseLeftButtonDown" PreviewMouseRightButtonDown="AddExportObject_PreviewMouseRightButtonDown">
+                                    <Button.ToolTip>
+                                        <ToolTip>
+                                            <TextBlock>
+                                                Add to Export List<LineBreak/>
+                                                Right click to clear list
+                                            </TextBlock>
+                                        </ToolTip>
+                                    </Button.ToolTip>
+                                    <materialDesign:PackIcon Width="20" Height="20" Kind="DatabasePlus" />
+                                </Button>
+                            </materialDesign:Badged>
+                        </StackPanel>
+                    </WrapPanel>
+                </Border>
+
+                <Border Grid.Column="3" Background="{DynamicResource MaterialDesignCardBackground}"
+                        BorderBrush="{DynamicResource MaterialDesignDivider}"
+                        BorderThickness="1" CornerRadius="4" Padding="5" Margin="8,0,0,0" Width="255">
+                    <WrapPanel HorizontalAlignment="Center">
+                        <Label Content="Obj Width:" Width="70"/>
+                        <xctk:IntegerUpDown x:Name="O_ObjectWidth" Width="50" Minimum="1" Maximum="1024" Value="1"/>
+
+                        <Label Content="Obj Height:" Width="70"/>
+                        <xctk:IntegerUpDown x:Name="O_ObjectHeight" Width="50" Minimum="1" Maximum="1024" Value="1"/>
+
+                        <ComboBox x:Name="OptionsComboBox" Width="240" Height="128" Margin="0 3 0 0" SelectedIndex="0" SelectionChanged="OptionsComboBox_SelectionChanged"
+                                  Style="{StaticResource MaterialDesignOutlinedComboBox}" MaxDropDownHeight="Auto">
+                            <ComboBoxItem>
+                                <ComboBoxItem.Content>
+                                    <StackPanel Orientation="Vertical">
+                                        <TextBlock Text="Outfit" FontWeight="Bold" Margin="0,0,0,4"/>
+                                        <CheckBox x:Name="O_OutfitLayers" Content="Layer" Margin="0,2"/>
+                                        <RadioButton x:Name="O_OutfitAddon0" Content="No Addons" GroupName="AddonGroup" IsChecked="True"/>
+                                        <RadioButton x:Name="O_OutfitAddon1" Content="Addon 1" GroupName="AddonGroup"/>
+                                        <RadioButton x:Name="O_OutfitAddon2" Content="Addon 2" GroupName="AddonGroup"/>
+                                        <CheckBox x:Name="O_OutfitMounts" Content="Mount" Margin="0,2"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Label Content="Idle Frames:" Width="90" HorizontalAlignment="Left"/>
+                                            <xctk:IntegerUpDown x:Name="O_OutfitIdleFrame" Width="70" Minimum="1" Maximum="384" Value="1"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Label Content="Move Frames:" Width="90" HorizontalAlignment="Left"/>
+                                            <xctk:IntegerUpDown x:Name="O_OutfitMoveFrame" Width="70" Minimum="0" Maximum="384" Value="0"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </ComboBoxItem.Content>
+                            </ComboBoxItem>
+                            <ComboBoxItem>
+                                <ComboBoxItem.Content>
+                                    <StackPanel Orientation="Vertical">
+                                        <TextBlock Text="Item" FontWeight="Bold" Margin="0,0,0,4"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Label Content="Patern Width:" Width="90" HorizontalAlignment="Left"/>
+                                            <xctk:IntegerUpDown x:Name="ItemPatternWidth" Width="50" Minimum="1" Maximum="10" Value="1"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Label Content="Patern Height:" Width="90" HorizontalAlignment="Left"/>
+                                            <xctk:IntegerUpDown x:Name="ItemPatternHeight" Width="50" Minimum="1" Maximum="10" Value="1"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Label Content="Patern Depth:" Width="90" HorizontalAlignment="Left"/>
+                                            <xctk:IntegerUpDown x:Name="ItemPatternDepth" Width="50" Minimum="1" Maximum="2" Value="1"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Label Content="Frames:" Width="90" HorizontalAlignment="Left"/>
+                                            <xctk:IntegerUpDown x:Name="O_ItemFrame" Width="70" Minimum="1" Maximum="384" Value="1"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </ComboBoxItem.Content>
+                            </ComboBoxItem>
+                            <ComboBoxItem>
+                                <ComboBoxItem.Content>
+                                    <StackPanel Orientation="Vertical">
+                                        <TextBlock Text="Effect" FontWeight="Bold" Margin="0,0,0,4"/>
+                                        <CheckBox x:Name="O_EffectLayers" Content="Layer" Margin="0,2" ToolTip="Second sprite layer, drawn in front of the first"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Label Content="Patern Width:" Width="90" HorizontalAlignment="Left"/>
+                                            <xctk:IntegerUpDown x:Name="EffectPatternWidth" Width="50" Minimum="1" Maximum="10" Value="1"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Label Content="Patern Height:" Width="90" HorizontalAlignment="Left"/>
+                                            <xctk:IntegerUpDown x:Name="EffectPatternHeight" Width="50" Minimum="1" Maximum="10" Value="1"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Label Content="Frames:" Width="90" HorizontalAlignment="Left"/>
+                                            <xctk:IntegerUpDown x:Name="O_EffectFrame" Width="70" Minimum="1" Maximum="384" Value="1"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </ComboBoxItem.Content>
+                            </ComboBoxItem>
+                            <ComboBoxItem>
+                                <ComboBoxItem.Content>
+                                    <StackPanel Orientation="Vertical">
+                                        <TextBlock Text="Missile" FontWeight="Bold" Margin="0,0,0,4"/>
+                                    </StackPanel>
+                                </ComboBoxItem.Content>
+                            </ComboBoxItem>
+                            <ComboBoxItem>
+                                <ComboBoxItem.Content>
+                                    <StackPanel Orientation="Vertical">
+                                        <TextBlock Text="APNG" FontWeight="Bold" Margin="0,0,0,4"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Label Content="Frames:" Width="90" HorizontalAlignment="Left"/>
+                                            <xctk:IntegerUpDown x:Name="O_ApngFrame" Width="70" Minimum="1" Maximum="384" Value="1"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </ComboBoxItem.Content>
+                            </ComboBoxItem>
+                        </ComboBox>
+                        <Button Content="Create Template" Width="240" Margin="0 5 0 0" Style="{StaticResource MaterialDesignOutlinedButton}" Click="CreateTemplate_Click"/>
+                        <StackPanel x:Name="ApngPanel" Orientation="Vertical" Margin="0 5 0 0">
+                            <Button x:Name="ExportApng" Width="240" Margin="0 0 0 5" ToolTip="Export APNG" Visibility="Collapsed" Style="{StaticResource MaterialDesignOutlinedButton}" PreviewMouseLeftButtonDown="ExportApng_PreviewMouseLeftButtonDown">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <materialDesign:PackIcon Width="18" Height="18" Kind="ImageMultiple" Margin="0,0,4,0"/>
+                                    <TextBlock Text="Export APNG"/>
+                                </StackPanel>
+                            </Button>
+                            <StackPanel Orientation="Horizontal">
+                                <Label Content="Frame Delay (ms):" Width="110" HorizontalAlignment="Left"/>
+                                <xctk:IntegerUpDown x:Name="ApngFrameDelay" Width="70" Minimum="1" Maximum="5000" Value="100" Increment="10" ValueChanged="ApngFrameDelay_ValueChanged"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </WrapPanel>
+                </Border>
+            </Grid>
+        </ScrollViewer>
+
+        <materialDesign:Snackbar x:Name="StatusBar"
+                                 MessageQueue="{Binding MessageQueue}"
+                                 Panel.ZIndex="1000"
+                                 HorizontalAlignment="Center"
+                                 VerticalAlignment="Bottom"
+                                 Margin="0,0,0,35"/>
+    </Grid>
+</UserControl>
