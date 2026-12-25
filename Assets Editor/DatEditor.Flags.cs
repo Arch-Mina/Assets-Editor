@@ -22,8 +22,7 @@ namespace Assets_Editor
                 flags = CurrentObjectAppearance.Flags = new();
                 MainWindow.Log("Missing flags for appearance id " + CurrentObjectAppearance.Id);
             }
-            if (IsModern)
-                A_FlagId.Value = (int)CurrentObjectAppearance.Id;
+            Tab1.Header = $"AppearanceFlags (id: {CurrentObjectAppearance.Id})";
             A_FlagGround.IsChecked = flags.Bank != null;
             A_FlagGroundSpeed.Value = (flags.Bank != null && flags.Bank.HasWaypoints) ? (int)flags.Bank.Waypoints : 0;
             A_FlagClip.IsChecked = flags.Clip;

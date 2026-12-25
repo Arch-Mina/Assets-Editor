@@ -172,6 +172,7 @@ namespace Assets_Editor
             {
                 StopAnimationPreview();
                 CurrentObjectAppearance = null;
+                Tab1.Header = "AppearanceFlags (id: none)";
                 loadedAppearance = null;
                 isObjectLoaded = false;
                 ResetDraftHistory();
@@ -442,21 +443,6 @@ namespace Assets_Editor
             for (int i = items.Count - 1; i >= 0; i--)
                 if (removed.Contains(items[i].Id))
                     items.RemoveAt(i);
-        }
-
-        private void A_FlagIdCheck_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-        {
-            if (CurrentObjectAppearance == null || A_FlagId.Value is not int id)
-                return;
-
-            if (id <= (ObjectMenu.SelectedIndex == 1 ? 100 : 0) || FindAppearance((uint)id) != null)
-            {
-                StatusBar.ShowMessage("Invalid Id, make sure the Id is unique.");
-                return;
-            }
-            CurrentObjectAppearance.Id = (uint)id;
-            RecordDraft("object ID");
-            StatusBar.ShowMessage("Valid Id.");
         }
 
         internal void AnimateSelectedListItem(ShowList showList)

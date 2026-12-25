@@ -101,7 +101,7 @@ namespace Assets_Editor
             ImportObject.Visibility = AddExportObjectCounter.Visibility = modern;
             OpenSpriteManager.Visibility = modern;
             ImportSprite.Visibility = DeleteSprite.Visibility = ReplaceSprite.Visibility = legacy;
-            IdRow.Visibility = TransparencyRow.Visibility = ModernHookRow.Visibility = modern;
+            TransparencyRow.Visibility = ModernHookRow.Visibility = modern;
             ReverseAddons.Visibility = ModernFlags.Visibility = modern;
             LegacyHookRow.Visibility = LegacyShowCharges.Visibility = A_FlagWingsCoords.Visibility = legacy;
             A_FlagMarketProfession.Visibility = modern;
