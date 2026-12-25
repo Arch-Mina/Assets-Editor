@@ -351,7 +351,11 @@ namespace Assets_Editor
 
                 if (width > 1 || height > 1)
                 {
-                    if (spriteInfo.BoundingBoxPerDirection.Count > 0)
+                    if (spriteInfo.BoundingSquare > 0)
+                    {
+                        exactSize = spriteInfo.BoundingSquare;
+                    }
+                    else if (spriteInfo.BoundingBoxPerDirection.Count > 0)
                     {
                         exactSize = Math.Max(spriteInfo.BoundingBoxPerDirection[0].Width, spriteInfo.BoundingBoxPerDirection[0].Height);
                     }

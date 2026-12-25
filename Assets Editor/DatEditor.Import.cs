@@ -481,7 +481,6 @@ namespace Assets_Editor
             }
 
             // iterate with explicit index so we can map against appendedStreamIndices reliably
-            const int legacyTileSizeForRemap = 32;
             for (int fgIndex = 0; fgIndex < appearance.FrameGroup.Count; fgIndex++)
             {
                 var fg = appearance.FrameGroup[fgIndex];
@@ -502,8 +501,7 @@ namespace Assets_Editor
                 // move legacy fields to new ones and clear legacy slots
                 si.Layers = si.PatternLayers;
 
-                // ensure pattern size is at least one legacy tile (32)
-                si.PatternSize = Math.Max(si.PatternSize, (uint)legacyTileSizeForRemap);
+                si.BoundingSquare = si.PatternSize;
 
                 si.PatternWidth = si.PatternX;
                 si.PatternHeight = si.PatternY;
@@ -800,7 +798,6 @@ namespace Assets_Editor
                         remapLookup[(frameGroupIndex, frameStartTileIndex)] = origStrmIdx;
                     }
 
-                    const int legacyTileSizeForRemap = 32;
                     for (int fgIndex = 0; fgIndex < appearance.FrameGroup.Count; fgIndex++)
                     {
                         var fg = appearance.FrameGroup[fgIndex];
@@ -816,7 +813,7 @@ namespace Assets_Editor
                         int tilesPerFrame = pw * ph;
 
                         si.Layers = si.PatternLayers;
-                        si.PatternSize = Math.Max(si.PatternSize, (uint)legacyTileSizeForRemap);
+                        si.BoundingSquare = si.PatternSize;
                         si.PatternWidth = si.PatternX;
                         si.PatternHeight = si.PatternY;
                         si.PatternDepth = si.PatternZ;

@@ -20,17 +20,11 @@ public partial class DatEditor
         if (IsLegacy || MainWindow.SprLists[(int)id] != null)
             return Utils.CreateListThumbnail(GetPreviewSpriteStream(id), scaleInView);
 
-        var sheet = GetSheetData(id);
-        if (sheet == null)
+        var tile = ReadSheetSprite(id);
+        if (tile == null)
             return null;
 
-        var image = ReadSheetPreview(sheet);
-        var layout = GetSpriteLayout(sheet.SpriteType);
-        int slot = (int)id - sheet.FirstSpriteid;
-        var bounds = new Int32Rect(slot % layout.Cols * layout.SpriteSizeX,
-            slot / layout.Cols * layout.SpriteSizeY, layout.SpriteSizeX, layout.SpriteSizeY);
-        BitmapSource tile = new CroppedBitmap(image, bounds);
-        int longest = Math.Max(bounds.Width, bounds.Height);
+        int longest = Math.Max(tile.PixelWidth, tile.PixelHeight);
         if (!scaleInView && longest > 3 * Sprite.DefaultSize)
         {
             double scale = 3.0 * Sprite.DefaultSize / longest;
@@ -38,6 +32,19 @@ public partial class DatEditor
         }
         tile.Freeze();
         return tile;
+    }
+
+    private BitmapSource? ReadSheetSprite(uint id)
+    {
+        var sheet = GetSheetData(id);
+        if (sheet == null)
+            return null;
+        var image = ReadSheetPreview(sheet);
+        var layout = GetSpriteLayout(sheet.SpriteType);
+        int slot = (int)id - sheet.FirstSpriteid;
+        var bounds = new Int32Rect(slot % layout.Cols * layout.SpriteSizeX,
+            slot / layout.Cols * layout.SpriteSizeY, layout.SpriteSizeX, layout.SpriteSizeY);
+        return new CroppedBitmap(image, bounds);
     }
 
     internal BitmapSource ReadSheetPreview(MainWindow.Catalog sheet)

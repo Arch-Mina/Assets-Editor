@@ -302,12 +302,8 @@ namespace Assets_Editor
             if (original.FrameGroup.Count == 0 && !hasPropertyChanges)
                 return true;
 
-            if (IsModern)
-            {
-                if (!BoxPerDirection.CommitEdit(DataGridEditingUnit.Cell, true) ||
-                    !BoxPerDirection.CommitEdit(DataGridEditingUnit.Row, true))
-                    return false;
-            }
+            if (!CommitBoundsTable())
+                return false;
 
             using var edit = BeginProjectEdit("save object");
             var flags = CurrentObjectAppearance.Flags;

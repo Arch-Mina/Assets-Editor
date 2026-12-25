@@ -170,6 +170,7 @@ public partial class DatEditor
             AddButton(ImportObject);
             menu.Items.Add(new Separator());
             Add("Convert to...", () => ShowConversionDialog(list));
+            Add("Auto-detect bounding box / square", DetectSelectedBounds);
         }
         else
         {

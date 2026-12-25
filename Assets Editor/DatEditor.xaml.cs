@@ -108,7 +108,8 @@ namespace Assets_Editor
             LegacyMarketProfession.Visibility = legacy;
             A_ExtendedShiftCoords.Visibility = Visibility.Collapsed;
             LegacyDimensions.Visibility = legacy;
-            ModernDimensions.Visibility = BoundingBoxes.Visibility = modern;
+            ModernDimensions.Visibility = modern;
+            A_SprBounding.Maximum = IsLegacy ? byte.MaxValue : SprSheetWidth;
             SprRandomPhase.Visibility = LoopTypeRow.Visibility = SprApplyForAll.Visibility = modern;
             ConfigureAssetList(ObjListView);
             ConfigureAssetList(SprListView);

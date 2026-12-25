@@ -181,6 +181,7 @@ namespace Assets_Editor
             {
                 MainWindow.Log($"Unable to view appearance id {CurrentObjectAppearance.Id}. {exception.Message}");
             }
+            DrawBounds();
         }
 
         private BitmapSource ComposeOutfitTile(SpriteInfo info, Func<int, int, int> index, int layer, int firstAddon, int lastAddon, bool blend)

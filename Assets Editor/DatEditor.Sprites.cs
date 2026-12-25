@@ -133,7 +133,6 @@ namespace Assets_Editor
             {
                 A_SprWidth.Value = (int)info.PatternWidth;
                 A_SprHeight.Value = (int)info.PatternHeight;
-                A_SprSize.Value = (int)info.PatternSize;
                 A_SprLayers.Value = (int)info.PatternLayers;
                 A_SprPaternX.Value = (int)info.PatternX;
                 A_SprPaternY.Value = (int)info.PatternY;
@@ -148,19 +147,16 @@ namespace Assets_Editor
                 A_SprPaternZ.Value = (int)info.PatternDepth;
                 A_SprAnimation.Value = Math.Max(1, info.Animation?.SpritePhase.Count ?? 0);
                 A_SprOpaque.IsChecked = info.IsOpaque;
-                A_SprBounding.Value = (int)info.BoundingSquare;
-                BoundingBoxList.Clear();
-                foreach (var box in info.BoundingBoxPerDirection)
-                    BoundingBoxList.Add(box.Clone());
-                BoxPerDirection.ItemsSource = BoundingBoxList;
             }
+            LoadBounds(info);
 
             CurrentSprDir = 2;
             ButtonProgressAssist.SetIsIndicatorVisible(SprUpArrow, false);
             ButtonProgressAssist.SetIsIndicatorVisible(SprRightArrow, false);
             ButtonProgressAssist.SetIsIndicatorVisible(SprDownArrow, true);
             ButtonProgressAssist.SetIsIndicatorVisible(SprLeftArrow, false);
-            SprGroupType.Content = group == 0 ? "Idle" : "Walking";
+            SprGroupType.Content = group == 1 || CurrentObjectAppearance.FrameGroup[group].FixedFrameGroup == FIXED_FRAME_GROUP.OutfitMoving
+                ? "Walking" : "Idle";
             UpdateSpriteControls(info);
             isObjectLoaded = true;
             ForceSliderChange();
@@ -222,16 +218,13 @@ namespace Assets_Editor
             var info = CurrentSpriteInfo;
             if (sender == A_SprBounding)
             {
-                if (value == 0)
+                if (IsLegacy)
+                    info.PatternSize = (uint)value;
+                else if (value == 0)
                     info.ClearBoundingSquare();
                 else
                     info.BoundingSquare = (uint)value;
-                RecordDraft();
-                return;
-            }
-            if (sender == A_SprSize)
-            {
-                info.PatternSize = (uint)value;
+                DrawBounds();
                 RecordDraft();
                 return;
             }
@@ -326,12 +319,7 @@ namespace Assets_Editor
             {
                 if (!isObjectLoaded || target != CurrentSpriteInfo)
                     return;
-                if (BoundingBoxList.Count > 4)
-                    BoundingBoxList.RemoveAt(BoundingBoxList.Count - 1);
-                target.BoundingBoxPerDirection.Clear();
-                foreach (var box in BoundingBoxList)
-                    target.BoundingBoxPerDirection.Add(box.Clone());
-                RecordDraft();
+                SaveBoundsTable(target);
             }));
         }
 
@@ -346,11 +334,7 @@ namespace Assets_Editor
             if (BoxPerDirection.SelectedItem is Box box)
             {
                 BoundingBoxList.Remove(box);
-                var spriteInfo = CurrentObjectAppearance.FrameGroup[(int)SprGroupSlider.Value].SpriteInfo;
-                spriteInfo.BoundingBoxPerDirection.Clear();
-                foreach (var boxItem in BoundingBoxList)
-                    spriteInfo.BoundingBoxPerDirection.Add(boxItem.Clone());
-                RecordDraft();
+                SaveBoundsTable(CurrentSpriteInfo);
             }
         }
     }

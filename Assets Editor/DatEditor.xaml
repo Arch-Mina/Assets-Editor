@@ -862,16 +862,13 @@
                                         <Grid Margin="20,20,0,0" Width="265" Height="265" HorizontalAlignment="Left" VerticalAlignment="Top">
                                             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
                                                 <Border BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center" BorderBrush="#FF4F4F4F" Background="{Binding SelectedColor, ElementName=SprBackgroundPicker, Converter={StaticResource NullableColorToBrushConverter} }">
-                                                    <Grid x:Name="SpriteViewerGrid" ShowGridLines="false" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <Grid>
                                                         <Grid.LayoutTransform>
                                                             <ScaleTransform ScaleX="{Binding Value, ElementName=ZoomSlider}" ScaleY="{Binding Value, ElementName=ZoomSlider}"/>
                                                         </Grid.LayoutTransform>
-                                                        <Grid.RowDefinitions>
-                                                            <RowDefinition Height="32"/>
-                                                        </Grid.RowDefinitions>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="32"/>
-                                                        </Grid.ColumnDefinitions>
+                                                        <Grid x:Name="SpriteViewerGrid" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        <Canvas x:Name="BoundsOverlay" IsHitTestVisible="False" ClipToBounds="True"
+                                                                SizeChanged="BoundsPreviewChanged"/>
                                                     </Grid>
                                                 </Border>
                                             </ScrollViewer>
@@ -973,6 +970,8 @@
                                                 <Slider x:Name="SprAddonSlider" Width="50" IsSnapToTickEnabled="True" TickFrequency="1" Maximum="{Binding Value, ElementName=A_SprPaternY, Converter={StaticResource ArithmeticConverter}, ConverterParameter=-1}" ValueChanged="SprAddonSlider_ValueChanged" SmallChange="1" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="20,5,0,0" />
                                             </StackPanel>
                                             <CheckBox x:Name="SprMount" Content="Mount" Height="20" Width="100" Click="SprMount_Click" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,5,0,0" />
+                                            <CheckBox x:Name="ShowBoundingBox" Content="Bounding Box" Margin="0,5,0,0" Click="BoundsPreviewChanged"/>
+                                            <CheckBox x:Name="ShowBoundingSquare" Content="Bounding Square" Margin="0,5,0,0" Click="BoundsPreviewChanged"/>
                                         </StackPanel>
                                     </StackPanel>
                                     <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="5,5,5,0" Width="320">
@@ -988,10 +987,6 @@
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
                                                 <Label Content="Height:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
                                                 <xctk:IntegerUpDown x:Name="A_SprHeight" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="12" ValueChanged="A_Texture_ValueChanged" />
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                                <Label Content="Size:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
-                                                <xctk:IntegerUpDown x:Name="A_SprSize" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="255" ValueChanged="A_Texture_ValueChanged"/>
                                             </StackPanel>
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,10,0,0">
@@ -1015,16 +1010,22 @@
                                             <xctk:IntegerUpDown x:Name="A_SprAnimation" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="64" ValueChanged="A_Texture_ValueChanged"/>
                                         </StackPanel>
                                         <StackPanel x:Name="ModernDimensions">
-                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,10,0,0">
-                                                <Label Content="Bounding Square:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
-                                                <xctk:IntegerUpDown x:Name="A_SprBounding" Margin="0,0,0,0" Width="110" Minimum="0" Maximum="384" ValueChanged="A_Texture_ValueChanged"/>
-                                            </StackPanel>
                                             <CheckBox x:Name="A_SprOpaque" Content="Is Opaque" HorizontalAlignment="Left" Margin="5,5,0,0" Click="SprOpaque_Click"/>
                                         </StackPanel>
                                     </StackPanel>
-                                    <StackPanel x:Name="BoundingBoxes" HorizontalAlignment="Left" VerticalAlignment="Top" Width="320" Margin="5,25,5,0">
-                                        <Label Content="Bounding box per direction"/>
-                                        <DataGrid x:Name="BoxPerDirection" Height="200" HorizontalAlignment="Left" AutoGenerateColumns="False" CanUserReorderColumns="False" CanUserResizeColumns="False" CanUserResizeRows="False" RowEditEnding="BoxPerDirection_RowEditEnding" CanUserSortColumns="False" CanUserDeleteRows="False">
+                                    <GroupBox x:Name="BoundingBoxes" Header="Bounding Box" HorizontalAlignment="Left" VerticalAlignment="Top" Width="320" Margin="5,10,5,0">
+                                        <StackPanel>
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Label Content="Bounding Square" Padding="0" VerticalAlignment="Center"/>
+                                            <xctk:IntegerUpDown Grid.Column="1" x:Name="A_SprBounding" Margin="6,0" Minimum="0" Maximum="384" ValueChanged="A_Texture_ValueChanged"/>
+                                            <Button Grid.Column="2" Content="Auto-detect" Padding="6,0" Click="AutoDetectBounds_Click"/>
+                                        </Grid>
+                                        <DataGrid x:Name="BoxPerDirection" Height="200" AutoGenerateColumns="False" CanUserReorderColumns="False" CanUserResizeColumns="False" CanUserResizeRows="False" RowEditEnding="BoxPerDirection_RowEditEnding" CanUserSortColumns="False" CanUserDeleteRows="False">
                                             <DataGrid.ContextMenu>
                                                 <ContextMenu>
                                                     <MenuItem Header="Delete Row" Click="BoxPerDirection_Delete"/>
@@ -1037,13 +1038,14 @@
                                                 </Style>
                                             </DataGrid.ColumnHeaderStyle>
                                             <DataGrid.Columns>
-                                                <DataGridTextColumn Header="X" Binding="{Binding Path = X}" Width="80"/>
-                                                <DataGridTextColumn Header="Y" Binding="{Binding Path = Y}" Width="80"/>
-                                                <DataGridTextColumn Header="Width" Binding="{Binding Path = Width}" Width="80"/>
-                                                <DataGridTextColumn Header="Height" Binding="{Binding Path = Height}" Width="80"/>
+                                                <DataGridTextColumn Header="X" Binding="{Binding X}" Width="*"/>
+                                                <DataGridTextColumn Header="Y" Binding="{Binding Y}" Width="*"/>
+                                                <DataGridTextColumn Header="Width" Binding="{Binding Width}" Width="*"/>
+                                                <DataGridTextColumn Header="Height" Binding="{Binding Height}" Width="*"/>
                                             </DataGrid.Columns>
                                         </DataGrid>
-                                    </StackPanel>
+                                        </StackPanel>
+                                    </GroupBox>
                                 </WrapPanel>
                             </ScrollViewer>
                         </GroupBox>
