@@ -766,12 +766,13 @@ public partial class MainWindow : Window
         });
 
         // this prevents infinite loop when loading empty assets project
-        int maxVal = catalog.Max(r =>r.LastSpriteid);
-        if (maxVal <= 0) {
+        int maxVal = catalog.Where(entry => entry.Type == "sprite").Select(entry => entry.LastSpriteid)
+            .DefaultIfEmpty(-1).Max();
+        if (maxVal < 0) {
             return;
         }
 
-        uint maxSpriteId = (uint)(maxVal + 1);
+        uint maxSpriteId = (uint)maxVal + 1;
         for (uint i = 0; i < maxSpriteId; i++)
         {
             AllSprList.Add(new ShowList() { Id = i });

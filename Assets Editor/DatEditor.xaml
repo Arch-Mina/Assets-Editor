@@ -341,6 +341,7 @@
                         <MenuItem Header="History..." Click="History_Click"/>
                     </MenuItem>
                     <MenuItem Header="_Tools">
+                        <MenuItem Header="Optimize Assets..." Click="OptimizeAssets_Click"/>
                         <MenuItem Header="Lua Script Editor" Click="OpenLuaWindow_Click">
                             <MenuItem.Icon>
                                 <materialDesign:PackIcon Kind="Code"/>
