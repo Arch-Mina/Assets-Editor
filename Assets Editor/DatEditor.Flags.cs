@@ -299,6 +299,8 @@ namespace Assets_Editor
             var original = FindAppearance(item.Id);
             if (original == null)
                 return false;
+            if (original.FrameGroup.Count == 0 && !hasPropertyChanges)
+                return true;
 
             if (IsModern)
             {
@@ -334,9 +336,7 @@ namespace Assets_Editor
             if (item.Id != CurrentObjectAppearance.Id)
             {
                 item.Id = CurrentObjectAppearance.Id;
-                var sorted = group.OrderBy(appearance => appearance.Id).ToList();
-                group.Clear();
-                group.Add(sorted);
+                FillObjectGaps(ObjectMenu.SelectedIndex);
                 UpdateShowList(ObjectMenu.SelectedIndex, item.Id);
             }
             AnimateSelectedListItem(item);

@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Windows;
-using MessageBox = System.Windows.MessageBox;
+using System.Windows.Controls;
 
 namespace Assets_Editor
 {
@@ -40,8 +40,7 @@ namespace Assets_Editor
             }
             else if (!e.Cancel && HasUnsavedChanges())
             {
-                var choice = MessageBox.Show(this, "Compile changes before closing?\n\nYes — compile and close\nNo — discard changes and close\nCancel — return to the editor",
-                    "Unsaved changes", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel);
+                var choice = ConfirmClose();
                 e.Cancel = choice != MessageBoxResult.No;
                 if (choice == MessageBoxResult.Yes)
                 {
@@ -54,6 +53,46 @@ namespace Assets_Editor
                 returnToStart = false;
             else
                 SavePaneLayout();
+        }
+
+        private MessageBoxResult ConfirmClose()
+        {
+            var dialog = new Window
+            {
+                Owner = this,
+                Title = "Unsaved changes",
+                Style = (Style)FindResource("MaterialDesignWindow"),
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                SizeToContent = SizeToContent.WidthAndHeight,
+                ResizeMode = ResizeMode.NoResize,
+                ShowInTaskbar = false
+            };
+            var content = new StackPanel { Margin = new Thickness(20) };
+            content.Children.Add(new TextBlock { Text = "Do you want to save changes?", Margin = new Thickness(0, 0, 0, 20) });
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+            var choice = MessageBoxResult.Cancel;
+            void AddButton(string label, MessageBoxResult result)
+            {
+                var button = new Button
+                {
+                    Content = label,
+                    Margin = new Thickness(buttons.Children.Count == 0 ? 0 : 8, 0, 0, 0),
+                    IsCancel = result == MessageBoxResult.Cancel
+                };
+                button.Click += (_, _) =>
+                {
+                    choice = result;
+                    dialog.Close();
+                };
+                buttons.Children.Add(button);
+            }
+            AddButton("Save", MessageBoxResult.Yes);
+            AddButton("Exit without saving", MessageBoxResult.No);
+            AddButton("Cancel", MessageBoxResult.Cancel);
+            content.Children.Add(buttons);
+            dialog.Content = content;
+            dialog.ShowDialog();
+            return choice;
         }
 
         private async void CompileOnClose()

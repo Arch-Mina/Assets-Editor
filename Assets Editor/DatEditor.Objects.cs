@@ -31,6 +31,40 @@ namespace Assets_Editor
 
         private Appearance FindAppearance(uint id) => ObjectGroup.Group.FirstOrDefault(item => item.Id == id);
 
+        private void FillObjectGaps(int category)
+        {
+            var (group, items) = GroupAt(category);
+            if (IsLegacy || group.Count < 2)
+                return;
+
+            var sorted = group.OrderBy(item => item.Id).ToArray();
+            var type = AppearanceTypeFor(category);
+            long nextId = sorted[0].Id;
+            long span = sorted[^1].Id - nextId + 1;
+            if (span > int.MaxValue)
+            {
+                StatusBar.ShowMessage("Object ID range exceeds the supported list size.");
+                return;
+            }
+            if (span == sorted.Length && group.SequenceEqual(sorted))
+                return;
+
+            group.Clear();
+            bool updateRows = items.Count > 0;
+            foreach (var appearance in sorted)
+            {
+                for (; nextId < appearance.Id; nextId++)
+                {
+                    uint id = (uint)nextId;
+                    group.Add(new Appearance { Id = id, AppearanceType = type });
+                    if (updateRows)
+                        items.Add(new ShowList { Id = id });
+                }
+                group.Add(appearance);
+                nextId = (long)appearance.Id + 1;
+            }
+        }
+
         internal void ReplaceImportedAppearance(Appearance replacement)
         {
             var (group, _) = ObjectGroup;
@@ -93,11 +127,12 @@ namespace Assets_Editor
 
         private void ObjListViewSelectedIndex_ValueChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
         {
-            if (ObjListView.IsLoaded)
+            if (ObjListView.IsLoaded && e.NewValue is int id &&
+                (ObjListView.SelectedItem is not ShowList selected || selected.Id != id))
             {
                 foreach (ShowList item in ObjListView.Items)
                 {
-                    if (item.Id == ObjListViewSelectedIndex.Value)
+                    if (item.Id == id)
                     {
                         ObjListView.SelectedItem = item;
                         ObjListView.ScrollIntoView(item);
@@ -133,7 +168,7 @@ namespace Assets_Editor
         {
             var item = ObjListView.SelectedItem as ShowList;
             var appearance = item == null ? null : FindAppearance(item.Id);
-            if (appearance == null || appearance.FrameGroup.Count == 0)
+            if (appearance == null)
             {
                 StopAnimationPreview();
                 CurrentObjectAppearance = null;
@@ -163,6 +198,12 @@ namespace Assets_Editor
             loadedAppearance = appearance;
             currentDraft = null;
             CurrentObjectAppearance = appearance.Clone();
+            // Only the editable draft needs a sprite slot. The project entry stays empty until saved.
+            if (CurrentObjectAppearance.FrameGroup.Count == 0)
+            {
+                CurrentObjectAppearance.FrameGroup.Add(CreateObject(appearance.Id).FrameGroup[0]);
+                CurrentObjectAppearance.Flags ??= new();
+            }
             LoadCurrentObjectAppearances();
             hasPropertyChanges = false;
             isUpdatingFrame = true;
@@ -178,16 +219,18 @@ namespace Assets_Editor
             ResetDraftHistory();
         }
 
+        private static APPEARANCE_TYPE AppearanceTypeFor(int category) => category switch
+        {
+            0 => APPEARANCE_TYPE.AppearanceOutfit,
+            1 => APPEARANCE_TYPE.AppearanceObject,
+            2 => APPEARANCE_TYPE.AppearanceEffect,
+            3 => APPEARANCE_TYPE.AppearanceMissile,
+            _ => throw new InvalidOperationException()
+        };
+
         private Appearance CreateObject(uint id)
         {
-            var type = ObjectMenu.SelectedIndex switch
-            {
-                0 => APPEARANCE_TYPE.AppearanceOutfit,
-                1 => APPEARANCE_TYPE.AppearanceObject,
-                2 => APPEARANCE_TYPE.AppearanceEffect,
-                3 => APPEARANCE_TYPE.AppearanceMissile,
-                _ => throw new InvalidOperationException()
-            };
+            var type = AppearanceTypeFor(ObjectMenu.SelectedIndex);
             var info = new SpriteInfo { PatternWidth = 1, PatternHeight = 1 };
             if (IsLegacy)
             {
@@ -206,6 +249,83 @@ namespace Assets_Editor
                 FixedFrameGroup = IsOutfitsMenuOpened() ? FIXED_FRAME_GROUP.OutfitIdle : FIXED_FRAME_GROUP.ObjectInitial
             });
             return appearance;
+        }
+
+        private void ShowConversionDialog(FrameworkElement source)
+        {
+            var categories = new ComboBox
+            {
+                ItemsSource = new[] { "Outfit", "Item", "Effect", "Missile" },
+                SelectedIndex = ObjectMenu.SelectedIndex == 0 ? 1 : 0,
+                Margin = new Thickness(0, 0, 0, 18)
+            };
+            var dialog = new Window
+            {
+                Owner = Window.GetWindow(source) ?? this,
+                Title = "Convert to...",
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                SizeToContent = SizeToContent.WidthAndHeight,
+                ResizeMode = ResizeMode.NoResize,
+                ShowInTaskbar = false,
+                Style = (Style)FindResource("MaterialDesignWindow")
+            };
+            var ok = new Button { Content = "OK", IsDefault = true, Width = 90 };
+            ok.Click += (_, _) => dialog.DialogResult = true;
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            buttons.Children.Add(ok);
+            var cancel = new Button { Content = "Cancel", IsCancel = true, Width = 90, Margin = new Thickness(10, 0, 0, 0) };
+            cancel.Click += (_, _) => dialog.DialogResult = false;
+            buttons.Children.Add(cancel);
+            var content = new StackPanel { Margin = new Thickness(20), Width = 250 };
+            content.Children.Add(categories);
+            var move = new RadioButton { Content = "Move", IsChecked = MainWindow.SettingsList.MoveOnConversion };
+            var copy = new RadioButton
+            {
+                Content = "Copy",
+                IsChecked = !MainWindow.SettingsList.MoveOnConversion,
+                Margin = new Thickness(0, 8, 0, 18)
+            };
+            content.Children.Add(move);
+            content.Children.Add(copy);
+            content.Children.Add(buttons);
+            dialog.Content = content;
+            if (dialog.ShowDialog() != true)
+                return;
+
+            MainWindow.SettingsList.MoveOnConversion = move.IsChecked == true;
+            if (categories.SelectedIndex != ObjectMenu.SelectedIndex)
+                ConvertObjects(categories.SelectedIndex, move.IsChecked == true);
+        }
+
+        private void ConvertObjects(int category, bool move)
+        {
+            var selected = ObjListView.SelectedItems.Cast<ShowList>().Select(row => row.Id).ToHashSet();
+            var originals = ObjectGroup.Group.Where(item => selected.Contains(item.Id)).ToArray();
+            if (originals.Length == 0)
+                return;
+
+            var (group, items) = GroupAt(category);
+            uint id = group.Count == 0 ? (category == 1 ? 100u : 1u) : group.Max(item => item.Id) + 1;
+            using var edit = BeginProjectEdit(move ? "move objects" : "copy objects", allGroups: true);
+            foreach (var original in originals)
+            {
+                var copy = original.Clone();
+                copy.Id = id++;
+                copy.AppearanceType = AppearanceTypeFor(category);
+                Utils.OnAppearanceCloned(original, ref copy);
+                if (copy.FrameGroup.Count > 0)
+                {
+                    if (category != 0)
+                        copy.FrameGroup[0].FixedFrameGroup = FIXED_FRAME_GROUP.ObjectInitial;
+                    else
+                        copy.FrameGroup[0].FixedFrameGroup = FIXED_FRAME_GROUP.OutfitIdle;
+                }
+                group.Add(copy);
+                items.Add(new ShowList { Id = copy.Id });
+            }
+            if (move)
+                DeleteFromCurrentList(selected);
+            StatusBar.ShowMessage($"{(move ? "Moved" : "Copied")} {originals.Length} object(s).");
         }
 
         private void NewObject_Click(object sender, RoutedEventArgs e)
@@ -253,37 +373,24 @@ namespace Assets_Editor
         private void DeleteObject_Click(object sender, RoutedEventArgs e)
         {
             using var edit = BeginProjectEdit("delete objects");
-            var (group, items) = ObjectGroup;
             var selected = ObjListView.SelectedItems.Cast<ShowList>().Select(item => item.Id).ToHashSet();
             if (selected.Count == 0)
                 return;
 
+            DeleteFromCurrentList(selected);
+            StatusBar.ShowMessage("Object successfully deleted.");
+        }
+
+        private void DeleteFromCurrentList(HashSet<uint> selected)
+        {
             int index = ObjListView.SelectedIndex;
             bool scrollToEnd = ObjListView.View != null && selected.Contains(((ShowList)ObjListView.Items[^1]).Id);
-            var removed = new HashSet<uint>();
-            thumbnails.Clear();
+            foreach (ShowList item in ObjListView.SelectedItems)
+                thumbnails.Remove(item);
             deletingObjects = true;
             try
             {
-                // Legacy DAT records are addressed by position. Only truncate a contiguous suffix.
-                for (int i = group.Count - 1; i >= 0; i--)
-                {
-                    uint id = group[i].Id;
-                    if (!selected.Contains(id))
-                        continue;
-                    if (IsLegacy && i != group.Count - 1)
-                        group[i] = CreateObject(id);
-                    else
-                    {
-                        removed.Add(id);
-                        group.RemoveAt(i);
-                    }
-                }
-                for (int i = items.Count - 1; i >= 0; i--)
-                {
-                    if (removed.Contains(items[i].Id))
-                        items.RemoveAt(i);
-                }
+                RemoveObjects(selected);
 
                 int last = ObjListView.Items.Count - 1;
                 ObjListView.SelectedIndex = scrollToEnd ? last : Math.Min(index, last);
@@ -308,7 +415,32 @@ namespace Assets_Editor
                         scroll.ScrollToEnd();
                 }));
             }
-            StatusBar.ShowMessage("Object successfully deleted.");
+        }
+
+        private void RemoveObjects(HashSet<uint> selected)
+        {
+            var (group, items) = ObjectGroup;
+            var removed = new HashSet<uint>();
+            // Only truncate a contiguous suffix. Keep the IDs of all other records.
+            uint lastId = group.Max(item => item.Id);
+            var type = AppearanceTypeFor(ObjectMenu.SelectedIndex);
+            for (int i = group.Count - 1; i >= 0; i--)
+            {
+                uint id = group[i].Id;
+                if (!selected.Contains(id))
+                    continue;
+                if (id != lastId)
+                    group[i] = IsLegacy ? CreateObject(id) : new Appearance { Id = id, AppearanceType = type };
+                else
+                {
+                    removed.Add(id);
+                    group.RemoveAt(i);
+                    lastId--;
+                }
+            }
+            for (int i = items.Count - 1; i >= 0; i--)
+                if (removed.Contains(items[i].Id))
+                    items.RemoveAt(i);
         }
 
         private void A_FlagIdCheck_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)

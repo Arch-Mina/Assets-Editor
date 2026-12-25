@@ -475,7 +475,7 @@ public static class Utils
     /// <param name="clonedItem">cloned appearance</param>
     public static void OnAppearanceCloned(Appearance origItem, ref Appearance clonedItem)
     {
-        if (origItem == null || clonedItem == null)
+        if (origItem == null || clonedItem?.Flags == null)
             return;
 
         uint oldId = origItem.Id;

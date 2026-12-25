@@ -447,7 +447,7 @@ namespace Assets_Editor
 
                         Parallel.ForEach(objects, () => 0, (obj, state, localProgress) =>
                         {
-                            if (obj.Id >= scope.min && obj.Id <= scope.max)
+                            if (obj.FrameGroup.Count > 0 && obj.Id >= scope.min && obj.Id <= scope.max)
                             {
                                 exportAction(exportPath, obj);
                             }

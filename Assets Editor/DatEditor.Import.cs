@@ -1,4 +1,4 @@
-﻿using Google.Protobuf;
+using Google.Protobuf;
 using Microsoft.Win32;
 using System;
 using System.Collections.Concurrent;
@@ -297,17 +297,17 @@ namespace Assets_Editor
                         : 100;
                 }
 
-                if (appearance.Flags.Market != null && appearance.Flags.Market.HasTradeAsObjectId)
+                if (appearance.Flags?.Market != null && appearance.Flags.Market.HasTradeAsObjectId)
                 {
                     appearance.Flags.Market.TradeAsObjectId = appearance.Id;
                 }
 
-                if (appearance.Flags.Market != null && appearance.Flags.Market.HasShowAsObjectId)
+                if (appearance.Flags?.Market != null && appearance.Flags.Market.HasShowAsObjectId)
                 {
                     appearance.Flags.Market.ShowAsObjectId = appearance.Id;
                 }
 
-                if (appearance.Flags.Cyclopediaitem != null && appearance.Flags.Cyclopediaitem.HasCyclopediaType)
+                if (appearance.Flags?.Cyclopediaitem != null && appearance.Flags.Cyclopediaitem.HasCyclopediaType)
                 {
                     appearance.Flags.Cyclopediaitem.CyclopediaType = appearance.Id;
                 }
@@ -591,17 +591,17 @@ namespace Assets_Editor
                     appearance.Id = MainWindow.appearances.Object.Count > 0 ? MainWindow.appearances.Object[^1].Id + 1u : 100u;
                 }
 
-                if (appearance.Flags.Market != null && appearance.Flags.Market.HasTradeAsObjectId)
+                if (appearance.Flags?.Market != null && appearance.Flags.Market.HasTradeAsObjectId)
                 {
                     appearance.Flags.Market.TradeAsObjectId = appearance.Id;
                 }
 
-                if (appearance.Flags.Market != null && appearance.Flags.Market.HasShowAsObjectId)
+                if (appearance.Flags?.Market != null && appearance.Flags.Market.HasShowAsObjectId)
                 {
                     appearance.Flags.Market.ShowAsObjectId = appearance.Id;
                 }
 
-                if (appearance.Flags.Cyclopediaitem != null && appearance.Flags.Cyclopediaitem.HasCyclopediaType)
+                if (appearance.Flags?.Cyclopediaitem != null && appearance.Flags.Cyclopediaitem.HasCyclopediaType)
                 {
                     appearance.Flags.Cyclopediaitem.CyclopediaType = appearance.Id;
                 }
@@ -887,15 +887,15 @@ namespace Assets_Editor
                         {
                             appearance.Id = MainWindow.appearances.Object.Count > 0 ? MainWindow.appearances.Object[^1].Id + 1u : 100u;
                         }
-                        if (appearance.Flags.Market != null && appearance.Flags.Market.HasTradeAsObjectId)
+                        if (appearance.Flags?.Market != null && appearance.Flags.Market.HasTradeAsObjectId)
                         {
                             appearance.Flags.Market.TradeAsObjectId = appearance.Id;
                         }
-                        if (appearance.Flags.Market != null && appearance.Flags.Market.HasShowAsObjectId)
+                        if (appearance.Flags?.Market != null && appearance.Flags.Market.HasShowAsObjectId)
                         {
                             appearance.Flags.Market.ShowAsObjectId = appearance.Id;
                         }
-                        if (appearance.Flags.Cyclopediaitem != null && appearance.Flags.Cyclopediaitem.HasCyclopediaType)
+                        if (appearance.Flags?.Cyclopediaitem != null && appearance.Flags.Cyclopediaitem.HasCyclopediaType)
                         {
                             appearance.Flags.Cyclopediaitem.CyclopediaType = appearance.Id;
                         }
@@ -942,6 +942,9 @@ namespace Assets_Editor
 
             // destroy the progress bar
             progressForm.Close();
+
+            for (int category = 0; category < 4; category++)
+                FillObjectGaps(category);
 
             CollectionViewSource.GetDefaultView(SprListView.ItemsSource).Refresh();
 

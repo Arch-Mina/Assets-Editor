@@ -12,6 +12,21 @@ namespace Assets_Editor;
 
 public sealed class AssetListView : ListView
 {
+    private ShowList? rangeAnchor;
+
+    internal void SelectThrough(ShowList target)
+    {
+        if (rangeAnchor == null || !SelectedItems.Contains(rangeAnchor))
+            rangeAnchor = SelectedItem as ShowList ?? target;
+
+        int start = Items.IndexOf(rangeAnchor);
+        int end = Items.IndexOf(target);
+        if (start >= 0 && end >= 0)
+            SelectRange(Math.Min(start, end), Math.Abs(start - end) + 1);
+    }
+
+    internal void SetRangeAnchor(ShowList item) => rangeAnchor = item;
+
     public void SelectRange(int first, int count)
     {
         SetSelectedItems(Enumerable.Range(first, count).Select(index => Items[index]).ToArray());
@@ -57,13 +72,36 @@ public partial class DatEditor
         list.PreviewDrop += AssetDrop;
     }
 
+    private void RestoreAssetView(HeaderedContentControl pane, ListView list)
+    {
+        if (panes.Single(p => p.View == pane).Layout.TileView)
+            SetAssetView(list, true);
+        pane.Loaded += (_, _) => UpdateViewIcon(pane, list);
+    }
+
+    private static void UpdateViewIcon(HeaderedContentControl pane, ListView list)
+    {
+        if (pane.Template?.FindName("ViewIcon", pane) is PackIcon icon)
+            icon.Kind = list.View == null ? PackIconKind.ViewList : PackIconKind.ViewGrid;
+    }
+
     private void ToggleAssetView(object sender, RoutedEventArgs e)
     {
         var pane = (HeaderedContentControl)((Button)sender).TemplatedParent;
         var list = pane == ObjectsPane ? ObjListView : SprListView;
-        var original = listViews[list];
         (list == ObjListView ? thumbnails : spriteThumbnails).Clear();
         bool tiles = list.View != null;
+        SetAssetView(list, tiles);
+        panes.Single(p => p.View == pane).Layout.TileView = tiles;
+        UpdateViewIcon(pane, list);
+        if (list.SelectedItem != null)
+            list.ScrollIntoView(list.SelectedItem);
+        RefreshAssetThumbnails();
+    }
+
+    private void SetAssetView(ListView list, bool tiles)
+    {
+        var original = listViews[list];
         if (tiles)
         {
             list.View = null;
@@ -78,13 +116,6 @@ public partial class DatEditor
             list.ItemContainerStyle = original.Style;
             list.View = original.View;
         }
-        var icon = (PackIcon)pane.Template.FindName("ViewIcon", pane);
-        TransitionAssist.SetDisableTransitions(list, false);
-        RippleAssist.SetIsDisabled(list, false);
-        icon.Kind = tiles ? PackIconKind.ViewList : PackIconKind.ViewGrid;
-        if (list.SelectedItem != null)
-            list.ScrollIntoView(list.SelectedItem);
-        RefreshAssetThumbnails();
     }
 
     private void RefreshAssetThumbnails()
@@ -129,6 +160,7 @@ public partial class DatEditor
             AddButton(ObjectSave);
             AddButton(NewObject);
             AddButton(DeleteObject);
+            menu.Items.Add(new Separator());
             if (AddExportObjectCounter.IsVisible)
             {
                 AddButton(AddExportObject, "Add to / remove from export list");
@@ -136,6 +168,8 @@ public partial class DatEditor
             }
             AddButton(ExportObject);
             AddButton(ImportObject);
+            menu.Items.Add(new Separator());
+            Add("Convert to...", () => ShowConversionDialog(list));
         }
         else
         {
@@ -152,20 +186,27 @@ public partial class DatEditor
 
     private void AssetMouseDown(object sender, MouseButtonEventArgs e)
     {
-        var list = (ListView)sender;
+        var list = (AssetListView)sender;
         pressedItem = AssetAt(e.OriginalSource);
-        bool range = list.View == null && Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
-        TransitionAssist.SetDisableTransitions(list, range);
-        RippleAssist.SetIsDisabled(list, range);
-        if (list == ObjListView && pressedItem != null && e.ClickCount == 2 && Keyboard.Modifiers == ModifierKeys.None)
+        var modifiers = Keyboard.Modifiers;
+        deferredClick = false;
+        pressedAt = e.GetPosition(list);
+        if (pressedItem != null && modifiers == ModifierKeys.Shift)
+        {
+            list.SelectThrough(pressedItem);
+            e.Handled = true;
+            return;
+        }
+        if (pressedItem != null && !modifiers.HasFlag(ModifierKeys.Shift))
+            list.SetRangeAnchor(pressedItem);
+        if (list == ObjListView && pressedItem != null && e.ClickCount == 2 && modifiers == ModifierKeys.None)
         {
             var pane = panes.Single(p => p.View == PropertiesPane);
             if (pane.Layout.Hidden)
                 SetPaneVisible(pane, true);
             pane.FloatingWindow?.Activate();
         }
-        pressedAt = e.GetPosition(list);
-        deferredClick = pressedItem != null && Keyboard.Modifiers == ModifierKeys.None &&
+        deferredClick = pressedItem != null && modifiers == ModifierKeys.None &&
             list.SelectedItems.Count > 1 && list.SelectedItems.Contains(pressedItem);
         if (deferredClick)
         {

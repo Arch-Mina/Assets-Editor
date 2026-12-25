@@ -80,21 +80,12 @@ namespace Assets_Editor
             SprLayerBodyPicker.AvailableColors = outfitColors;
             SprLayerLegsPicker.AvailableColors = outfitColors;
             SprLayerFeetPicker.AvailableColors = outfitColors;
-            foreach (var outfit in appearances.Outfit)
+            for (int category = 0; category < 4; category++)
             {
-                ThingsOutfit.Add(new ShowList() { Id = outfit.Id });
-            }
-            foreach (var item in appearances.Object)
-            {
-                ThingsItem.Add(new ShowList() { Id = item.Id });
-            }
-            foreach (var effect in appearances.Effect)
-            {
-                ThingsEffect.Add(new ShowList() { Id = effect.Id });
-            }
-            foreach (var missile in appearances.Missile)
-            {
-                ThingsMissile.Add(new ShowList() { Id = missile.Id });
+                var (group, items) = GroupAt(category);
+                FillObjectGaps(category);
+                foreach (var appearance in group)
+                    items.Add(new ShowList { Id = appearance.Id });
             }
             SprListView.ItemsSource = MainWindow.AllSprList;
             UpdateShowList(ObjectMenu.SelectedIndex);

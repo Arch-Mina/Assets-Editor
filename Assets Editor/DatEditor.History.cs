@@ -84,14 +84,18 @@ public partial class DatEditor
             {
                 var (group, items) = GroupAt(index);
                 var rows = items.ToDictionary(item => item.Id);
+                bool changedIds = false;
                 for (int i = 0; i < values.Length; i++)
                 {
                     if (ReferenceEquals(group[i], values[i]))
                         continue;
                     var row = rows[group[i].Id];
+                    changedIds |= row.Id != values[i].Id;
                     row.Id = values[i].Id;
                     group[i] = values[i];
                 }
+                if (changedIds)
+                    FillObjectGaps(index);
             }
             if (updates.ContainsKey(category))
                 UpdateShowList(category, selected);

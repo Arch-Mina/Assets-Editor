@@ -24,7 +24,7 @@ namespace Assets_Editor
                 Remove(item);
         }
 
-        private void Remove(ShowList item)
+        public void Remove(ShowList item)
         {
             if (active.Remove(item, out var request))
             {

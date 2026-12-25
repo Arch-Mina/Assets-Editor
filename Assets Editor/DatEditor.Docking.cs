@@ -20,6 +20,7 @@ namespace Assets_Editor
             public double Width { get; set; }
             public double Height { get; set; } = 1;
             public bool Hidden { get; set; }
+            public bool TileView { get; set; }
             public Rect? FloatingBounds { get; set; }
         }
 
@@ -56,6 +57,8 @@ namespace Assets_Editor
             AddPane(ObjectsPane, ObjectsListMenu, 0, 245);
             AddPane(PropertiesPane, ObjectPropertiesMenu, 1, 730);
             AddPane(SpritesPane, SpriteListMenu, 2, 225);
+            RestoreAssetView(ObjectsPane, ObjListView);
+            RestoreAssetView(SpritesPane, SprListView);
             SpritesPane.Loaded += (_, _) => UpdateSpriteLock();
             if (IsModern)
                 SpritesPane.Tag = "SpriteHelp";
