@@ -60,6 +60,9 @@ namespace Assets_Editor
 
         private void Compile_Click(object sender, RoutedEventArgs e)
         {
+            if (!ImportUnsavedStudioWork())
+                return;
+
             if (IsLegacy)
             {
                 OpenLegacyCompileDialog();
@@ -680,7 +683,8 @@ namespace Assets_Editor
         {
             foreach (MainWindow.Catalog sheet in MainWindow.catalog)
             {
-                if (sheet.FirstSpriteid <= sprId && sheet.LastSpriteid >= sprId)
+                if (string.Equals(sheet.Type, "sprite", StringComparison.OrdinalIgnoreCase) &&
+                    sheet.FirstSpriteid <= sprId && sheet.LastSpriteid >= sprId)
                     return sheet;
             }
 

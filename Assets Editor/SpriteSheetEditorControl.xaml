@@ -1,0 +1,113 @@
+<UserControl x:Class="Assets_Editor.SpriteSheetEditorControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="clr-namespace:Assets_Editor"
+             mc:Ignorable="d"
+             d:DesignHeight="600"
+             d:DesignWidth="800">
+    <UserControl.Resources>
+        <DataTemplate x:Key="SheetTileTemplate" DataType="{x:Type local:SpriteSheetTileItem}">
+            <Border BorderBrush="{DynamicResource MaterialDesignDivider}"
+                    Width="{Binding TileWidth}"
+                    Height="{Binding TileHeight}"
+                    BorderThickness="1"
+                    CornerRadius="2"
+                    AllowDrop="True"
+                    DragEnter="Tile_DragEnter"
+                    DragOver="Tile_DragOver"
+                    Drop="Tile_Drop">
+                <Grid Background="{DynamicResource MaterialDesignPaper}">
+                    <Image Source="{Binding Image}" Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                    <TextBlock Text="{Binding SpriteId}"
+                               HorizontalAlignment="Left"
+                               VerticalAlignment="Top"
+                               Padding="2,0"
+                               FontSize="7"
+                               Background="#99000000"
+                               Foreground="White"/>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <Border DockPanel.Dock="Top"
+                BorderBrush="{DynamicResource MaterialDesignDivider}"
+                BorderThickness="0,0,0,1"
+                Padding="8">
+            <WrapPanel Orientation="Horizontal">
+                <TextBlock Text="Sheet:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <ComboBox x:Name="SheetSelector"
+                          Width="420"
+                          DisplayMemberPath="Name"
+                          SelectionChanged="SheetSelector_SelectionChanged"/>
+                <TextBlock x:Name="SheetInfoText"
+                           Margin="12,0,0,0"
+                           VerticalAlignment="Center"
+                           Opacity="0.7"/>
+                <Button Margin="8,0,0,0" Click="ExportSheetButton_Click" Content="Export PNG"/>
+                <StackPanel Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="Zoom" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <Slider Width="120"
+                            Minimum="1"
+                            Maximum="4"
+                            TickFrequency="0.1"
+                            IsSnapToTickEnabled="False"
+                            Value="{Binding SheetZoom, RelativeSource={RelativeSource AncestorType=local:SpriteSheetEditorControl}, Mode=TwoWay}"/>
+                    <TextBlock Margin="6,0,0,0"
+                               VerticalAlignment="Center"
+                               Text="{Binding SheetZoom, RelativeSource={RelativeSource AncestorType=local:SpriteSheetEditorControl}, StringFormat={}{0:P0}}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBox x:Name="FindSpriteIdBox" Width="90" Margin="8,0,0,0"/>
+                    <Button Content="Find Sprite" Margin="8,0,0,0" Click="FindSpriteButton_Click"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <Button Margin="8,0,0,0" Click="CreateSheetButton_Click" Content="New Sheet"/>
+                    <ComboBox x:Name="NewSheetSizeSelector"
+                          Width="170"
+                          Margin="8,0,0,0"
+                          DisplayMemberPath="DisplayName"
+                          ItemsSource="{Binding SheetTileSizes}"
+                          SelectedIndex="0"/>
+                </StackPanel>
+
+            </WrapPanel>
+        </Border>
+
+        <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Auto"
+                      PreviewMouseWheel="TilesScrollViewer_PreviewMouseWheel">
+            <ListView x:Name="TilesList"
+                      HorizontalAlignment="Left"
+                      VerticalAlignment="Top"
+                      ItemsSource="{Binding Tiles}"
+                      ItemTemplate="{StaticResource SheetTileTemplate}"
+                      SelectionMode="Single"
+                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                      ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                      PreviewMouseMove="TilesList_PreviewMouseMove">
+                <ListView.LayoutTransform>
+                    <ScaleTransform ScaleX="{Binding SheetZoom, RelativeSource={RelativeSource AncestorType=local:SpriteSheetEditorControl}}"
+                                    ScaleY="{Binding SheetZoom, RelativeSource={RelativeSource AncestorType=local:SpriteSheetEditorControl}}"/>
+                </ListView.LayoutTransform>
+                <ListView.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="{Binding SheetColumns, RelativeSource={RelativeSource AncestorType=local:SpriteSheetEditorControl}}"/>
+                    </ItemsPanelTemplate>
+                </ListView.ItemsPanel>
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="{x:Type ListViewItem}">
+                        <Setter Property="Padding" Value="0"/>
+                        <Setter Property="Margin" Value="0"/>
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                        <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+                        <Setter Property="Focusable" Value="False"/>
+                    </Style>
+                </ListView.ItemContainerStyle>
+            </ListView>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

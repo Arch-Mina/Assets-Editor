@@ -39,6 +39,13 @@ namespace Assets_Editor
                 return new ImportSpriteInfo { Stream = stream, OriginalIndex = index, Size = new System.Drawing.Size(image.Width, image.Height) };
             }).ToList();
 
+            var unsupported = spriteInfos.FirstOrDefault(si => !SpriteSizes.Contains(si.Size));
+            if (unsupported != null)
+            {
+                throw new InvalidDataException(
+                    $"Sprite size {unsupported.Size.Width}x{unsupported.Size.Height} is not a supported sheet tile size.");
+            }
+
             var catalogs = new List<MainWindow.Catalog>();
             // The official client indexes spritesheets by file name and throws if a name is registered twice.
             var reservedSpriteSheetFiles = CreateReservedSpriteSheetFileNames();
@@ -270,15 +277,7 @@ namespace Assets_Editor
             foreach (Appearance appearance in appearances.Outfit)
             {
                 appearance.SpriteData.Clear();
-
-                if (!MainWindow.appearances.Outfit.Any(a => a.Id == appearance.Id) && appearance.Id > 100)
-                {
-                    appearance.Id = appearance.Id;
-                }
-                else
-                {
-                    appearance.Id = MainWindow.appearances.Outfit[^1].Id + 1;
-                }
+                appearance.Id = NextImportedAppearanceId(MainWindow.appearances.Outfit, appearance.Id, 1, 100);
                 MainWindow.appearances.Outfit.Add(appearance.Clone());
 
                 ThingsOutfit.Add(new ShowList() { Id = appearance.Id });
@@ -289,17 +288,7 @@ namespace Assets_Editor
                 appearance.SpriteData.Clear();
 
                 // Preserve incoming id if it's not already used and is a valid item id (>100).
-                if (!MainWindow.appearances.Object.Any(a => a.Id == appearance.Id) && appearance.Id > 100)
-                {
-                    // keep provided id
-                }
-                else
-                {
-                    // otherwise assign a new unique id (last id + 1) as before
-                    appearance.Id = MainWindow.appearances.Object.Count > 0
-                        ? MainWindow.appearances.Object[^1].Id + 1
-                        : 100;
-                }
+                appearance.Id = NextImportedAppearanceId(MainWindow.appearances.Object, appearance.Id, 100, 100);
 
                 if (appearance.Flags?.Market != null && appearance.Flags.Market.HasTradeAsObjectId)
                 {
@@ -337,14 +326,7 @@ namespace Assets_Editor
             foreach (Appearance appearance in appearances.Effect)
             {
                 appearance.SpriteData.Clear();
-                if (!MainWindow.appearances.Effect.Any(a => a.Id == appearance.Id) && appearance.Id > 100)
-                {
-                    appearance.Id = appearance.Id;
-                }
-                else
-                {
-                    appearance.Id = MainWindow.appearances.Effect[^1].Id + 1;
-                }
+                appearance.Id = NextImportedAppearanceId(MainWindow.appearances.Effect, appearance.Id, 1, 100);
                 MainWindow.appearances.Effect.Add(appearance.Clone());
 
                 ThingsEffect.Add(new ShowList() { Id = appearance.Id });
@@ -353,18 +335,22 @@ namespace Assets_Editor
             foreach (Appearance appearance in appearances.Missile)
             {
                 appearance.SpriteData.Clear();
-                if (!MainWindow.appearances.Missile.Any(a => a.Id == appearance.Id) && appearance.Id > 100)
-                {
-                    appearance.Id = appearance.Id;
-                }
-                else
-                {
-                    appearance.Id = MainWindow.appearances.Missile[^1].Id + 1;
-                }
+                appearance.Id = NextImportedAppearanceId(MainWindow.appearances.Missile, appearance.Id, 1, 100);
                 MainWindow.appearances.Missile.Add(appearance.Clone());
 
                 ThingsMissile.Add(new ShowList() { Id = appearance.Id });
             }
+        }
+
+        private static uint NextImportedAppearanceId(
+            Google.Protobuf.Collections.RepeatedField<Appearance> group,
+            uint incomingId,
+            uint emptyFallbackId,
+            uint keepAboveId)
+        {
+            if (incomingId > keepAboveId && group.All(appearance => appearance.Id != incomingId))
+                return incomingId;
+            return group.Count > 0 ? group.Max(appearance => appearance.Id) + 1 : emptyFallbackId;
         }
 
         private void InternalImportOBD(string fileName, bool deferProcessing = false)

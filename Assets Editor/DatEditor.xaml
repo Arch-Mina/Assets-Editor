@@ -328,6 +328,11 @@
                                 <materialDesign:PackIcon Kind="LayersSearchOutline" />
                             </MenuItem.Icon>
                         </MenuItem>
+                        <MenuItem x:Name="SpriteStudioMenu" Header="Sprite Studio" Click="SpriteStudio_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="Palette" />
+                            </MenuItem.Icon>
+                        </MenuItem>
                         <MenuItem x:Name="AssetsCollectionMenu" Header="Assets Collection" Click="AssetsCollection_Click">
                             <MenuItem.Icon>
                                 <materialDesign:PackIcon Kind="PackageVariantClosed" />
