@@ -298,9 +298,23 @@ public partial class DatEditor
         foreach (var (id, stream) in sprites)
         {
             if (stream == null && id >= spriteCount)
+            {
                 MainWindow.SprLists.TryRemove(id, out _);
+                MainWindow.MainSprStorage?.Sprites.Remove((uint)id);
+            }
             else
+            {
                 MainWindow.SprLists[id] = stream!;
+                if (MainWindow.MainSprStorage != null && stream != null)
+                {
+                    MainWindow.MainSprStorage.Sprites[(uint)id] = new Sprite
+                    {
+                        ID = (uint)id,
+                        Transparent = MainWindow.MainSprStorage.Transparency,
+                        MemoryStream = stream,
+                    };
+                }
+            }
         }
         transparentSheets = transparency.Select(entry =>
             new CatalogTransparency(entry.Catalog, entry.SpriteIds, entry.AlphaValue, entry.ObjectType, entry.ObjectId)

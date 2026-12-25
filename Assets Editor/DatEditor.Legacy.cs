@@ -84,12 +84,20 @@ namespace Assets_Editor
             }
         }
 
-        private MemoryStream GetPreviewSpriteStream(uint spriteId)
+        internal MemoryStream GetPreviewSpriteStream(uint spriteId)
         {
             if (IsModern)
                 return MainWindow.getSpriteStream((int)spriteId);
 
-            return MainWindow.MainSprStorage.getSpriteStream(spriteId);
+            try
+            {
+                return MainWindow.MainSprStorage.getSpriteStream(spriteId);
+            }
+            catch (Exception)
+            {
+                // Missing or unreadable legacy sprite ids must not abort Compare.
+                return null;
+            }
         }
 
         private void OpenLegacyCompileDialog()
@@ -354,7 +362,25 @@ namespace Assets_Editor
         private void ObjListView_Drop(object sender, DragEventArgs e)
         {
             ClearCollectionDropHighlight();
+            ClearImportDropHighlight();
             PendingCollectionReplace = null;
+            PendingImportReplace = null;
+
+            if (e.Data.GetDataPresent(typeof(ImportObjectDragPayload)))
+            {
+                var container = Utils.FindAncestorOrSelf<ListViewItem>(e.OriginalSource as DependencyObject);
+                if (container?.DataContext is not ShowList dropRow)
+                    return;
+
+                ObjListView.SelectedItem = dropRow;
+                StageImportManagerReplace(
+                    e,
+                    e.Data.GetData(typeof(ImportObjectDragPayload)) as ImportObjectDragPayload,
+                    dropRow,
+                    ObjectMenu.SelectedIndex);
+                e.Handled = true;
+                return;
+            }
 
             if (e.Data.GetDataPresent(typeof(CollectionDragPayload)))
             {
@@ -394,6 +420,21 @@ namespace Assets_Editor
 
         private void ObjListView_DragOver(object sender, DragEventArgs e)
         {
+            if (e.Data.GetDataPresent(typeof(ImportObjectDragPayload)))
+            {
+                e.Effects = DragDropEffects.Link;
+                e.Handled = true;
+                ListViewItem hover = Utils.FindAncestorOrSelf<ListViewItem>(e.OriginalSource as DependencyObject);
+                if (_importDropHighlightItem != hover)
+                {
+                    ClearImportDropHighlight();
+                    _importDropHighlightItem = hover;
+                    if (_importDropHighlightItem != null)
+                        _importDropHighlightItem.Opacity = 0.5;
+                }
+                return;
+            }
+
             if (e.Data.GetDataPresent(typeof(CollectionDragPayload)))
             {
                 e.Effects = IsModern ? DragDropEffects.Link : DragDropEffects.None;
@@ -423,6 +464,12 @@ namespace Assets_Editor
 
         private void ObjListView_DragLeave(object sender, DragEventArgs e)
         {
+            if (e.Data.GetDataPresent(typeof(ImportObjectDragPayload)))
+            {
+                ClearImportDropHighlight();
+                return;
+            }
+
             if (e.Data.GetDataPresent(typeof(CollectionDragPayload)))
             {
                 ClearCollectionDropHighlight();

@@ -290,11 +290,6 @@
                                 <materialDesign:PackIcon Kind="CookieEdit" />
                             </MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem x:Name="ImportLegacyMenu" Header="Import" Click="Import_Click">
-                            <MenuItem.Icon>
-                                <materialDesign:PackIcon Kind="ImageSync" />
-                            </MenuItem.Icon>
-                        </MenuItem>
                         <MenuItem Header="Search Item" Click="SearchItem_Click">
                             <MenuItem.Icon>
                                 <materialDesign:PackIcon Kind="LayersSearchOutline" />
@@ -311,6 +306,11 @@
                         <MenuItem x:Name="SpriteStudioMenu" Header="Sprite Studio" Click="SpriteStudio_Click">
                             <MenuItem.Icon>
                                 <materialDesign:PackIcon Kind="Palette" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="ImportManagerMenu" Header="Import Manager" Click="Import_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="ImageSync" />
                             </MenuItem.Icon>
                         </MenuItem>
                         <MenuItem x:Name="AssetsCollectionMenu" Header="Assets Collection" Click="AssetsCollection_Click">

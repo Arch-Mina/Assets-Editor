@@ -1,528 +1,300 @@
-﻿using Microsoft.Win32;
+﻿using Assets_Editor.Editor.Import;
+using Microsoft.Win32;
 using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Diagnostics;
-using System.IO;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
-using Tibia.Protobuf.Appearances;
+using System.Windows.Threading;
 
 namespace Assets_Editor
 {
-    /// <summary>
-    /// Interaction logic for ImportManager.xaml
-    /// </summary>
     public partial class ImportManager : Window
     {
-        private DatEditor _editor;
+        private readonly DatEditor _editor;
+        private readonly ImportManagerViewModel _vm;
+        private bool _objRefreshScheduled;
+        private bool _sprRefreshScheduled;
+        private bool _diffRefreshScheduled;
+
         public ImportManager(DatEditor editor)
         {
             InitializeComponent();
             _editor = editor;
-            this.Closed += ImportManager_Closed;
+            _vm = new ImportManagerViewModel(editor);
+            DataContext = _vm;
+            Closed += ImportManager_Closed;
         }
-        private Appearances ImportAppearances;
-        private Dictionary<uint, Sprite> sprites = [];
-        private List<ShowList> AllSprList = [];
-        private ConcurrentDictionary<int, MemoryStream> SprLists = [];
-        private ObservableCollection<ShowList> ThingsOutfit = [];
-        private ObservableCollection<ShowList> ThingsItem = [];
-        private ObservableCollection<ShowList> ThingsEffect = [];
-        private ObservableCollection<ShowList> ThingsMissile = [];
-        private static SpriteStorage MainSprStorage;
-        private void ImportManager_Closed(object sender, EventArgs e)
+
+        private void ImportManager_Closed(object sender, System.EventArgs e)
         {
-            this.Closed -= ImportManager_Closed;
-            sprites.Clear();
-            SprLists.Clear();
-            AllSprList.Clear();
-            ThingsOutfit.Clear();
-            ThingsItem.Clear();
-            ThingsEffect.Clear();
-            ThingsMissile.Clear();
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            GC.Collect();
+            Closed -= ImportManager_Closed;
+            _vm.Dispose();
         }
 
         private async void OpenClient_Click(object sender, RoutedEventArgs e)
         {
-            OpenClient.IsEnabled = false;
-            await LoadImportClient();
-            
-            
-        }
-        private async Task LoadImportClient()
-        {
-            System.Windows.Forms.FolderBrowserDialog _assets = new() {
-                ClientGuid = Globals.GUID_ImportManager1
+            using var dialog = new System.Windows.Forms.FolderBrowserDialog
+            {
+                ClientGuid = Globals.GUID_ImportManager1,
             };
-            if (_assets.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+            if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+                return;
+
+            OpenClient.IsEnabled = false;
+            try
             {
-                string _assetsPath = _assets.SelectedPath;
-                if (_assetsPath.EndsWith("\\") == false)
-                    _assetsPath += "\\";
-                ClientPathText.Text = _assetsPath;
-                if (_assetsPath != "" && File.Exists(_assetsPath + "Tibia.dat") == true && File.Exists(_assetsPath + "Tibia.spr") == true)
+                if (await _vm.LoadClientAsync(dialog.SelectedPath))
                 {
-                    var progressReporter = new Progress<int>(value =>
-                    {
-                        LoadProgress.Value = value;
-                    });
-                    await Task.Run(() =>
-                    {
-
-                        string _datPath = String.Format("{0}{1}", _assetsPath, "Tibia.dat");
-                        string _sprPath = String.Format("{0}{1}", _assetsPath, "Tibia.spr");
-                        LegacyAppearance Dat = new();
-                        Dat.ReadLegacyDat(_datPath, MainWindow.GetCurrentLoadedVersion());
-                        ImportAppearances = Dat.Appearances;
-
-                        bool transparency = false;
-                        System.Windows.Application.Current.Dispatcher.Invoke(() =>
-                        {
-                            transparency = (bool)SprTransparent.IsChecked;
-                        });
-
-                        MainSprStorage = new SpriteStorage(_sprPath, transparency, progressReporter);
-                        MainSprStorage.LoadSprites();
-                        SprLists = MainSprStorage.SprLists;
-                        sprites = MainSprStorage.Sprites;
-                        for (uint i = 0; i < sprites.Count; i++)
-                        {
-                            AllSprList.Add(new ShowList() { Id = i });
-                        }
-
-                    });
-                    foreach (var outfit in ImportAppearances.Outfit)
-                    {
-                        ThingsOutfit.Add(new ShowList() { Id = outfit.Id });
-                    }
-                    foreach (var item in ImportAppearances.Object)
-                    {
-                        ThingsItem.Add(new ShowList() { Id = item.Id });
-                    }
-                    foreach (var effect in ImportAppearances.Effect)
-                    {
-                        ThingsEffect.Add(new ShowList() { Id = effect.Id });
-                    }
-                    foreach (var missile in ImportAppearances.Missile)
-                    {
-                        ThingsMissile.Add(new ShowList() { Id = missile.Id });
-                    }
-                    SprListView.ItemsSource = AllSprList;
-                    UpdateShowList(ObjectMenu.SelectedIndex);
+                    ScheduleRefresh(SprListView, ref _sprRefreshScheduled, UpdateSprThumbs);
+                    ScheduleRefresh(ObjListView, ref _objRefreshScheduled, UpdateObjThumbs);
                 }
             }
+            finally
+            {
+                OpenClient.IsEnabled = true;
+            }
         }
 
-        private void UpdateShowList(int selection)
+        private void ObjectMenuChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (ObjListView != null)
-            {
-                ObjListViewSelectedIndex.Minimum = 1;
-                if (selection == 0)
-                    ObjListView.ItemsSource = ThingsOutfit;
-                else if (selection == 1)
-                {
-                    ObjListView.ItemsSource = ThingsItem;
-                    ObjListViewSelectedIndex.Minimum = 100;
-                }
-                else if (selection == 2)
-                    ObjListView.ItemsSource = ThingsEffect;
-                else if (selection == 3)
-                    ObjListView.ItemsSource = ThingsMissile;
+            if (ObjListViewSelectedIndex != null)
+                ObjListViewSelectedIndex.Minimum = ObjectMenu.SelectedIndex == 1 ? 100 : (_editor.IsModern ? 0 : 1);
+            ScheduleRefresh(ObjListView, ref _objRefreshScheduled, UpdateObjThumbs);
+        }
 
-                ObjListView.SelectedIndex = 0;
-            }
-        }
-        private void ObjectMenuChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        private void ObjListView_Loaded(object sender, RoutedEventArgs e) =>
+            ScheduleRefresh(ObjListView, ref _objRefreshScheduled, UpdateObjThumbs);
+
+        private void ObjListView_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            UpdateShowList(ObjectMenu.SelectedIndex);
+            if (e.NewSize.Width > 0 && e.NewSize.Height > 0)
+                ScheduleRefresh(ObjListView, ref _objRefreshScheduled, UpdateObjThumbs);
         }
-        private void ObjListView_ScrollChanged(object sender, System.Windows.Controls.ScrollChangedEventArgs e)
+
+        private void ObjListView_ScrollChanged(object sender, ScrollChangedEventArgs e) => UpdateObjThumbs();
+
+        private void ObjListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            VirtualizingStackPanel panel = Utils.FindVisualChild<VirtualizingStackPanel>(ObjListView);
-            if (ObjListView.Items.Count > 0 && panel != null)
-            {
-                int offset = (int)panel.VerticalOffset;
-                for (int i = 0; i < ObjListView.Items.Count; i++)
-                {
-                    if (i >= offset && i < Math.Min(offset + 20, ObjListView.Items.Count))
-                    {
-                        if (ObjectMenu.SelectedIndex == 0)
-                            ThingsOutfit[i].Image = Utils.ResizeForUI(LegacyAppearance.GetObjectImage(ImportAppearances.Outfit[i], MainSprStorage));
-                        else if (ObjectMenu.SelectedIndex == 1)
-                            ThingsItem[i].Image = Utils.ResizeForUI(LegacyAppearance.GetObjectImage(ImportAppearances.Object[i], MainSprStorage));
-                        else if (ObjectMenu.SelectedIndex == 2)
-                            ThingsEffect[i].Image = Utils.ResizeForUI(LegacyAppearance.GetObjectImage(ImportAppearances.Effect[i], MainSprStorage));
-                        else if (ObjectMenu.SelectedIndex == 3)
-                            ThingsMissile[i].Image = Utils.ResizeForUI(LegacyAppearance.GetObjectImage(ImportAppearances.Missile[i], MainSprStorage));
-                    }
-                    else
-                    {
-                        if (ObjectMenu.SelectedIndex == 0)
-                            ThingsOutfit[i].Image = null;
-                        else if (ObjectMenu.SelectedIndex == 1)
-                            ThingsItem[i].Image = null;
-                        else if (ObjectMenu.SelectedIndex == 2)
-                            ThingsEffect[i].Image = null;
-                        else if (ObjectMenu.SelectedIndex == 3)
-                            ThingsMissile[i].Image = null;
-                    }
-                }
-            }
+            if (ObjListView.SelectedItem is ShowList row)
+                ObjListViewSelectedIndex.Value = (int)row.Id;
         }
-        private void ObjListView_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
-        {
-            ShowList showList = (ShowList)ObjListView.SelectedItem;
-            if (showList != null)
-            {
-                ObjListViewSelectedIndex.Value = (int)showList.Id;
-            }
-        }
+
         private void ObjListViewSelectedIndex_ValueChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
         {
-            if (ObjListView.IsLoaded)
+            if (!ObjListView.IsLoaded || e.NewValue == null) return;
+            foreach (ShowList item in ObjListView.Items)
             {
-                foreach (ShowList item in ObjListView.Items)
+                if (item.Id == (int)e.NewValue)
                 {
-                    if (item.Id == ObjListViewSelectedIndex.Value)
-                    {
-                        ObjListView.SelectedItem = item;
-                        ScrollViewer scrollViewer = Utils.FindVisualChild<ScrollViewer>(ObjListView);
-                        VirtualizingStackPanel panel = Utils.FindVisualChild<VirtualizingStackPanel>(ObjListView);
-                        int offset = (int)panel.VerticalOffset;
-                        int maxOffset = (int)panel.ViewportHeight;
-                        if (ObjListView.SelectedIndex > offset + maxOffset || ObjListView.SelectedIndex < offset)
-                        {
-                            scrollViewer.ScrollToVerticalOffset(ObjListView.SelectedIndex);
-                        }
-                        break;
-                    }
+                    ObjListView.SelectedItem = item;
+                    ObjListView.ScrollIntoView(item);
+                    break;
                 }
             }
         }
 
-        private void SprListView_ScrollChanged(object sender, ScrollChangedEventArgs e)
+        private void ObjectImport_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            VirtualizingStackPanel panel = Utils.FindVisualChild<VirtualizingStackPanel>(SprListView);
-            if (SprListView.Items.Count > 0 && panel != null)
-            {
-                int offset = (int)panel.VerticalOffset;
-                for (int i = 0; i < SprListView.Items.Count; i++)
-                {
-                    if (i >= offset && i < Math.Min(offset + 20, SprListView.Items.Count) && SprLists.ContainsKey(i))
-                        AllSprList[i].Image = Utils.ResizeForUI(MainSprStorage.getSpriteStream((uint)i));
-                    else
-                        AllSprList[i].Image = null;
-                }
-            }
+            var selected = ObjListView.SelectedItems.Cast<ShowList>().ToList();
+            if (selected.Count == 0) return;
+            _vm.ImportObjects(selected);
         }
+
+        private void SprListView_Loaded(object sender, RoutedEventArgs e) =>
+            ScheduleRefresh(SprListView, ref _sprRefreshScheduled, UpdateSprThumbs);
+
+        private void SprListView_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (e.NewSize.Width > 0 && e.NewSize.Height > 0)
+                ScheduleRefresh(SprListView, ref _sprRefreshScheduled, UpdateSprThumbs);
+        }
+
+        private void SprListView_ScrollChanged(object sender, ScrollChangedEventArgs e) => UpdateSprThumbs();
+
         private void SprListViewSelectedIndex_ValueChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
         {
-            if (SprListView.IsLoaded && e.NewValue != null)
+            if (!SprListView.IsLoaded || e.NewValue == null) return;
+            int index = (int)e.NewValue;
+            if (index >= 0 && index < SprListView.Items.Count)
             {
-                int nIndex = (int)e.NewValue;
-                SprListView.SelectedIndex = nIndex;
-                ScrollViewer scrollViewer = Utils.FindVisualChild<ScrollViewer>(SprListView);
-                VirtualizingStackPanel panel = Utils.FindVisualChild<VirtualizingStackPanel>(SprListView);
-                int offset = (int)panel.VerticalOffset;
-                int maxOffset = (int)panel.ViewportHeight;
-                if (nIndex - maxOffset == offset)
-                    scrollViewer.ScrollToVerticalOffset(offset + 1);
-                else if (nIndex + 1 == offset)
-                    scrollViewer.ScrollToVerticalOffset(offset - 1);
-                else if (nIndex >= offset + maxOffset || nIndex < offset)
-                    scrollViewer.ScrollToVerticalOffset(SprListView.SelectedIndex);
+                SprListView.SelectedIndex = index;
+                SprListView.ScrollIntoView(SprListView.Items[index]);
             }
         }
 
         private void ImportSpr_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            using var edit = _editor.BeginProjectEdit("import assets", allGroups: true);
-            List<ShowList> selectedItems = SprListView.SelectedItems.Cast<ShowList>().ToList();
-            if (selectedItems.Any())
+            var selected = SprListView.SelectedItems.Cast<ShowList>().ToList();
+            if (selected.Count == 0) return;
+            _vm.ImportSpriteRows(selected);
+        }
+
+        private void ImportObject_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new OpenFileDialog
             {
-                SprListViewSelectedIndex.Value = (int)selectedItems.Last().Id;
-                foreach (var item in selectedItems)
-                {
-                    int sprId = MainWindow.SprLists.Count;
-                    _editor.SetSprite(sprId, MainSprStorage.getSpriteStream(item.Id));
-
-                    MainWindow.AllSprList.Add(new ShowList() { Id = (uint)sprId });
-
-                }
-                
-                CollectionViewSource.GetDefaultView(_editor.SprListView.ItemsSource).Refresh();
-            }
-        }
-
-        private void updateObjectAppearanceSprite(Appearance ObjectAppearance, SpriteStorage spriteStorage)
-        {
-            SpriteInfo spriteInfo = ObjectAppearance.FrameGroup[0].SpriteInfo;
-            
-            for (uint i = 0; i < ObjectAppearance.FrameGroup.Count; i++)
-            {
-                for (uint s = 0; s < ObjectAppearance.FrameGroup[(int)i].SpriteInfo.SpriteId.Count; s++)
-                {
-                    int sprId = MainWindow.SprLists.Count;
-                    int indexId = (int)ObjectAppearance.FrameGroup[(int)i].SpriteInfo.SpriteId[(int)s];
-                    _editor.SetSprite(sprId, spriteStorage.getSpriteStream((uint)indexId));
-
-                    MainWindow.AllSprList.Add(new ShowList() { Id = (uint)sprId });
-                    ObjectAppearance.FrameGroup[(int)i].SpriteInfo.SpriteId[(int)s] = (uint)sprId;
-                }
-            }
-            CollectionViewSource.GetDefaultView(_editor.SprListView.ItemsSource).Refresh();
-        }
-
-        private void updateObjectAppearanceSprite(Appearance ObjectAppearance, ConcurrentDictionary<int, MemoryStream> list)
-        {
-            SpriteInfo spriteInfo = ObjectAppearance.FrameGroup[0].SpriteInfo;
-
-            for (uint i = 0; i < ObjectAppearance.FrameGroup.Count; i++)
-            {
-                for (uint s = 0; s < ObjectAppearance.FrameGroup[(int)i].SpriteInfo.SpriteId.Count; s++)
-                {
-                    int sprId = MainWindow.SprLists.Count;
-                    int indexId = (int)ObjectAppearance.FrameGroup[(int)i].SpriteInfo.SpriteId[(int)s];
-                    _editor.SetSprite(sprId, list[indexId]);
-
-                    MainWindow.AllSprList.Add(new ShowList() { Id = (uint)sprId });
-                    ObjectAppearance.FrameGroup[(int)i].SpriteInfo.SpriteId[(int)s] = (uint)sprId;
-                }
-            }
-            
-            CollectionViewSource.GetDefaultView(_editor.SprListView.ItemsSource).Refresh();
-        }
-
-        private void ObjectImport_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-        {
-            using var edit = _editor.BeginProjectEdit("import assets", allGroups: true);
-            List<ShowList> selectedItems = ObjListView.SelectedItems.Cast<ShowList>().ToList();
-            if (selectedItems.Any())
-            {
-                ObjListViewSelectedIndex.Value = (int)selectedItems.Last().Id;
-                foreach (var item in selectedItems)
-                {
-                    Appearance CurrentObjectAppearance;
-                    
-                    if (ObjectMenu.SelectedIndex == 0)
-                    {
-                        CurrentObjectAppearance = ImportAppearances.Outfit.FirstOrDefault(o => o.Id == item.Id).Clone();
-                        updateObjectAppearanceSprite(CurrentObjectAppearance, MainSprStorage);
-                        CurrentObjectAppearance.Id = (uint)MainWindow.appearances.Outfit.Count + 1;
-                        MainWindow.appearances.Outfit.Add(CurrentObjectAppearance);
-
-                        _editor.ThingsOutfit.Add(new ShowList() { Id = CurrentObjectAppearance.Id });
-                    }
-                    else if (ObjectMenu.SelectedIndex == 1)
-                    {
-                        CurrentObjectAppearance = ImportAppearances.Object.FirstOrDefault(o => o.Id == item.Id).Clone();
-                        updateObjectAppearanceSprite(CurrentObjectAppearance, MainSprStorage);
-                        CurrentObjectAppearance.Id = (uint)MainWindow.appearances.Object.Count + 100;
-                        MainWindow.appearances.Object.Add(CurrentObjectAppearance);
-
-                        _editor.ThingsItem.Add(new ShowList() { Id = CurrentObjectAppearance.Id });
-                    }
-                    else if (ObjectMenu.SelectedIndex == 2)
-                    {
-                        CurrentObjectAppearance = ImportAppearances.Effect.FirstOrDefault(o => o.Id == item.Id).Clone();
-                        updateObjectAppearanceSprite(CurrentObjectAppearance, MainSprStorage);
-                        CurrentObjectAppearance.Id = (uint)MainWindow.appearances.Effect.Count + 1;
-                        MainWindow.appearances.Effect.Add(CurrentObjectAppearance);
-
-                        _editor.ThingsEffect.Add(new ShowList() { Id = CurrentObjectAppearance.Id });
-                    }
-                    else if (ObjectMenu.SelectedIndex == 3)
-                    {
-                        CurrentObjectAppearance = ImportAppearances.Missile.FirstOrDefault(o => o.Id == item.Id).Clone();
-                        updateObjectAppearanceSprite(CurrentObjectAppearance, MainSprStorage);
-                        CurrentObjectAppearance.Id = (uint)MainWindow.appearances.Missile.Count + 1;
-                        MainWindow.appearances.Missile.Add(CurrentObjectAppearance);
-
-                        _editor.ThingsMissile.Add(new ShowList() { Id = CurrentObjectAppearance.Id });
-                    }
-                }
-                _editor.ObjectMenu.SelectedIndex = ObjectMenu.SelectedIndex;
-                _editor.UpdateShowList(ObjectMenu.SelectedIndex);
-
-            }
-        }
-
-        private void ObjectImportAs_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-        {
-            ImportAsDialogHost.IsOpen = true;
-        }
-        private void ConvertObject(object sender, RoutedEventArgs e)
-        {
-            using var edit = _editor.BeginProjectEdit("import assets", allGroups: true);
-            ShowList showList = (ShowList)ObjListView.SelectedItem;
-            if (showList != null && ObjectMenu.SelectedIndex == 2)
-            {
-                Appearance ObjectAppearance = ImportAppearances.Effect[ObjListView.SelectedIndex].Clone();
-                SpriteInfo spriteInfo = ObjectAppearance.FrameGroup[0].SpriteInfo;
-
-                for (uint i = 0; i < ObjectAppearance.FrameGroup.Count; i++)
-                {
-                    for (uint s = 0; s < ObjectAppearance.FrameGroup[(int)i].SpriteInfo.SpriteId.Count; s++)
-                    {
-                        int sprId = MainWindow.SprLists.Count;
-                        int indexId = (int)ObjectAppearance.FrameGroup[(int)i].SpriteInfo.SpriteId[(int)s];
-                        _editor.SetSprite(sprId, MainSprStorage.getSpriteStream((uint)indexId));
-
-                        MainWindow.AllSprList.Add(new ShowList() { Id = (uint)sprId });
-                        ObjectAppearance.FrameGroup[(int)i].SpriteInfo.SpriteId[(int)s] = (uint)sprId;
-                    }
-                }
-                CollectionViewSource.GetDefaultView(_editor.SprListView.ItemsSource).Refresh();
-                SpriteInfo NewSpriteInfo = spriteInfo.Clone();
-                NewSpriteInfo.SpriteId.Clear();
-                int counter = 0;
-                for (int frame = 0; frame < spriteInfo.PatternFrames; frame++)
-                {
-                    for (int dir = 0; dir < 4; dir++)
-                    {
-                        for (byte w = 0; w < spriteInfo.PatternWidth; w++)
-                        {
-                            for (byte h = 0; h < spriteInfo.PatternHeight; h++)
-                            {
-                                int index = LegacyAppearance.GetSpriteIndex(ObjectAppearance.FrameGroup[0], w, h, 0, 0, 0, 0, frame);
-                                NewSpriteInfo.SpriteId.Add(spriteInfo.SpriteId[index]);
-                                counter++;
-                            }
-                        }
-                    }
-                }
-                ObjectAppearance.Id = (uint)MainWindow.appearances.Outfit.Count + 1;
-                MainWindow.appearances.Outfit.Add(ObjectAppearance);
-
-                _editor.ThingsOutfit.Add(new ShowList() { Id = ObjectAppearance.Id });
-                _editor.ObjectMenu.SelectedIndex = 0;
-                _editor.UpdateShowList(0);
-
-            }
-        }
-
-        private void ImportObject_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-        {
-            using var edit = _editor.BeginProjectEdit("import assets", allGroups: true);
-            OpenFileDialog openFileDialog = new() {
                 Filter = "OBD Files (*.obd)|*.obd",
-                ClientGuid = Globals.GUID_ImportManager2
+                ClientGuid = Globals.GUID_ImportManager2,
             };
-            if (openFileDialog.ShowDialog() == true)
+            if (dialog.ShowDialog() != true) return;
+            OBDImage.Source = _vm.ImportObdFile(dialog.FileName, _vm.ImportOnSelect);
+        }
+
+        private async void CheckDiffItems_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button button) button.IsEnabled = false;
+            try
             {
-                string selectedFilePath = openFileDialog.FileName;
-                ConcurrentDictionary<int, MemoryStream> objectSprList = [];
-                Appearance appearance = ObdDecoder.Load(selectedFilePath, ref objectSprList);
-                if (appearance != null)
-                {
-                    OBDImage.Source = Utils.BitmapToBitmapImage(LegacyAppearance.GetObjectImage(appearance, objectSprList));
-                    if (ObjImportSlider.Value == 1)
-                    {
-                        if (appearance.AppearanceType == APPEARANCE_TYPE.AppearanceOutfit)
-                        {
-                            updateObjectAppearanceSprite(appearance, objectSprList);
-                            appearance.Id = (uint)MainWindow.appearances.Outfit.Count + 1;
-                            MainWindow.appearances.Outfit.Add(appearance);
-
-                            _editor.ThingsOutfit.Add(new ShowList() { Id = appearance.Id });
-                            _editor.ObjectMenu.SelectedIndex = 0;
-                            _editor.UpdateShowList(0);
-                        }
-                        else if (appearance.AppearanceType == APPEARANCE_TYPE.AppearanceObject)
-                        {
-                            updateObjectAppearanceSprite(appearance, objectSprList);
-                            appearance.Id = (uint)MainWindow.appearances.Object.Count + 100;
-                            MainWindow.appearances.Object.Add(appearance);
-
-                            _editor.ThingsItem.Add(new ShowList() { Id = appearance.Id });
-                            _editor.ObjectMenu.SelectedIndex = 1;
-                            _editor.UpdateShowList(1);
-                        }
-                        else if (appearance.AppearanceType == APPEARANCE_TYPE.AppearanceEffect)
-                        {
-                            updateObjectAppearanceSprite(appearance, objectSprList);
-                            appearance.Id = (uint)MainWindow.appearances.Effect.Count + 1;
-                            MainWindow.appearances.Effect.Add(appearance);
-
-                            _editor.ThingsEffect.Add(new ShowList() { Id = appearance.Id });
-                            _editor.ObjectMenu.SelectedIndex = 2;
-                            _editor.UpdateShowList(2);
-                        }
-                        else if (appearance.AppearanceType == APPEARANCE_TYPE.AppearanceMissile)
-                        {
-                            updateObjectAppearanceSprite(appearance, objectSprList);
-                            appearance.Id = (uint)MainWindow.appearances.Missile.Count + 1;
-                            MainWindow.appearances.Missile.Add(appearance);
-
-                            _editor.ThingsMissile.Add(new ShowList() { Id = appearance.Id });
-                            _editor.ObjectMenu.SelectedIndex = 3;
-                            _editor.UpdateShowList(3);
-                        }
-                    }
-                }
-
+                await _vm.CheckDiffAsync();
+                ScheduleRefresh(ItemListView, ref _diffRefreshScheduled, UpdateDiffThumbs);
+            }
+            catch (Exception ex)
+            {
+                _vm.StatusMessage = "Compare failed: " + ex.Message;
+            }
+            finally
+            {
+                if (sender is Button button2) button2.IsEnabled = true;
             }
         }
+
+        private void ApplySelectedDiffs_Click(object sender, RoutedEventArgs e) =>
+            _vm.ApplySelectedDiffs(ItemListView.SelectedItems.Cast<DiffRowViewModel>().ToList());
+
+        private void ImportAllNew_Click(object sender, RoutedEventArgs e) => _vm.ImportAllNew();
+        private void ReplaceAllChanged_Click(object sender, RoutedEventArgs e) => _vm.ReplaceAllChanged();
+
+        private void ItemListView_Loaded(object sender, RoutedEventArgs e) =>
+            ScheduleRefresh(ItemListView, ref _diffRefreshScheduled, UpdateDiffThumbs);
+
+        private void ItemListView_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (e.NewSize.Width > 0 && e.NewSize.Height > 0)
+                ScheduleRefresh(ItemListView, ref _diffRefreshScheduled, UpdateDiffThumbs);
+        }
+
+        private void ItemListView_ScrollChanged(object sender, ScrollChangedEventArgs e) => UpdateDiffThumbs();
+
+        private void ItemListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            AppearanceDiff diff = _vm.DiffAt(ItemListView.SelectedIndex);
+            if (diff == null) return;
+            _vm.SelectedAppearanceInfo = _vm.DescribeDiff(diff);
+            if (ObjectMenu.SelectedIndex != diff.MenuIndex)
+                _vm.SelectedCategoryIndex = diff.MenuIndex;
+            ObjListViewSelectedIndex.Value = (int)diff.Id;
+            if (diff.Main != null)
+                _editor.NavigateObjectListTo(diff.MenuIndex, diff.Id);
+        }
+
+        private void ObjListView_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (ObjListView.SelectedItems.Count <= 1) return;
+            ModifierKeys mods = Keyboard.Modifiers;
+            if ((mods & ModifierKeys.Control) != 0 || (mods & ModifierKeys.Shift) != 0) return;
+
+            var result = VisualTreeHelper.HitTest(ObjListView, e.GetPosition(ObjListView));
+            if (result == null) return;
+            ListViewItem item = Utils.FindAncestorOrSelf<ListViewItem>(result.VisualHit);
+            if (item?.DataContext is ShowList hit && ObjListView.SelectedItems.Contains(hit))
+                e.Handled = true;
+        }
+
         private void ObjListView_Drag(object sender, MouseEventArgs e)
         {
-            
-            if (e.LeftButton == MouseButtonState.Pressed)
-            {
-                Point dragPosition = e.GetPosition(ObjListView);
-                var result = VisualTreeHelper.HitTest(ObjListView, dragPosition);
-                ShowList data = null;
-                if (result != null)
-                {
-                    ListViewItem listViewItem = Utils.FindAncestorOrSelf<ListViewItem>(result.VisualHit);
-                    if (listViewItem != null)
-                    {
-                        data = (ShowList)listViewItem.DataContext;
+            if (e.LeftButton != MouseButtonState.Pressed) return;
 
-                    }
-                    else
+            var result = VisualTreeHelper.HitTest(ObjListView, e.GetPosition(ObjListView));
+            if (result == null) return;
+            ListViewItem item = Utils.FindAncestorOrSelf<ListViewItem>(result.VisualHit);
+            if (item?.DataContext is not ShowList data) return;
+
+            _editor.PendingImportReplace = null;
+            var selected = ObjListView.SelectedItems.Cast<ShowList>().ToList();
+            var sourceIndices = selected.Count > 1 && selected.Contains(data)
+                ? selected.Select(row => ObjListView.Items.IndexOf(row)).Where(index => index >= 0).OrderBy(index => index).ToList()
+                : [ObjListView.Items.IndexOf(data)];
+            if (sourceIndices.Count == 0 || sourceIndices[0] < 0) return;
+
+            var payload = new ImportObjectDragPayload
+            {
+                CategoryIndex = ObjectMenu.SelectedIndex,
+                SourceIndices = sourceIndices,
+            };
+            var dataObject = new DataObject();
+            dataObject.SetData(payload);
+            DragDrop.DoDragDrop(ObjListView, dataObject, DragDropEffects.Link);
+
+            _editor.ClearImportDropHighlight();
+            PendingImportReplace op = _editor.PendingImportReplace;
+            _editor.PendingImportReplace = null;
+            if (op != null)
+                _vm.ApplyPendingImportReplace(op);
+        }
+
+        private static void ScheduleRefresh(ListView list, ref bool flag, System.Action refresh)
+        {
+            if (list == null || flag) return;
+            flag = true;
+            list.Dispatcher.BeginInvoke(refresh, DispatcherPriority.ContextIdle);
+        }
+
+        private void UpdateObjThumbs()
+        {
+            _objRefreshScheduled = false;
+            if (!_vm.HasSession) return;
+            for (int i = 0; i < ObjListView.Items.Count; i++)
+            {
+                if (ObjListView.Items[i] is not ShowList row) continue;
+                if (ObjListView.ItemContainerGenerator.ContainerFromIndex(i) != null)
+                {
+                    row.Image = _vm.RenderAppearanceThumbnail(_vm.ObjectAppearanceAt(i), fromImport: true, ObjectMenu.SelectedIndex);
+                }
+                else
+                {
+                    row.StopAnimation();
+                    row.Image = null;
+                }
+            }
+        }
+
+        private void UpdateSprThumbs()
+        {
+            _sprRefreshScheduled = false;
+            if (!_vm.HasSession) return;
+            for (int i = 0; i < SprListView.Items.Count; i++)
+            {
+                if (SprListView.Items[i] is not ShowList row) continue;
+                if (SprListView.ItemContainerGenerator.ContainerFromIndex(i) != null && _vm.ImportHasSpriteId(row.Id))
+                {
+                    try
                     {
-                        base.OnMouseMove(e);
-                        return;
+                        row.Image = Utils.BitmapToBitmapImage(_vm.ImportSpriteStream(row.Id));
+                    }
+                    catch
+                    {
+                        row.Image = null;
                     }
                 }
-                if (data != null)
+                else
+                    row.Image = null;
+            }
+        }
+
+        private void UpdateDiffThumbs()
+        {
+            _diffRefreshScheduled = false;
+            for (int i = 0; i < ItemListView.Items.Count; i++)
+            {
+                if (ItemListView.Items[i] is not DiffRowViewModel row) continue;
+                if (ItemListView.ItemContainerGenerator.ContainerFromIndex(i) != null)
+                    _vm.RenderDiffThumbnails(row);
+                else
                 {
-                    _editor.ReplaceObjectAppearance = null;
-                    DragDrop.DoDragDrop(ObjListView, data, DragDropEffects.Link);
-                    if (_editor.ReplaceObjectAppearance == null)
-                        return;
-
-                    if (ObjectMenu.SelectedIndex != _editor.ObjectMenu.SelectedIndex)
-                    {
-                        _editor.StatusBar.ShowMessage("You can only replace objects of the same type.");
-                        return;
-                    }
-
-                    var source = ObjectMenu.SelectedIndex switch
-                    {
-                        0 => ImportAppearances.Outfit,
-                        1 => ImportAppearances.Object,
-                        2 => ImportAppearances.Effect,
-                        3 => ImportAppearances.Missile,
-                        _ => throw new InvalidOperationException()
-                    };
-                    var replacement = source[ObjListView.SelectedIndex].Clone();
-                    using var edit = _editor.BeginProjectEdit("replace object");
-                    updateObjectAppearanceSprite(replacement, MainSprStorage);
-                    _editor.ReplaceImportedAppearance(replacement);
+                    row.ImportThumb = null;
+                    row.MainThumb = null;
                 }
             }
         }

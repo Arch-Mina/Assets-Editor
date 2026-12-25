@@ -288,7 +288,7 @@ namespace Assets_Editor
             }
         }
 
-        private static uint NextImportedAppearanceId(
+        internal static uint NextImportedAppearanceId(
             Google.Protobuf.Collections.RepeatedField<Appearance> group,
             uint incomingId,
             uint emptyFallbackId,
@@ -299,8 +299,14 @@ namespace Assets_Editor
             return group.Count > 0 ? group.Max(appearance => appearance.Id) + 1 : emptyFallbackId;
         }
 
-        private void InternalImportOBD(string fileName, bool deferProcessing = false)
+        internal void InternalImportOBD(string fileName, bool deferProcessing = false)
         {
+            if (!deferProcessing)
+            {
+                importSprCounter = MainWindow.AllSprList.Count;
+                importSprIdList.Clear();
+            }
+
             ConcurrentDictionary<int, MemoryStream> objectSprList = new();
             Appearance appearance = ObdDecoder.Load(fileName, ref objectSprList);
             if (appearance == null)
@@ -508,22 +514,14 @@ namespace Assets_Editor
 
             if (appearance.AppearanceType == APPEARANCE_TYPE.AppearanceOutfit)
             {
-                // update id if necessary
-                if (!(!MainWindow.appearances.Outfit.Any(a => a.Id == appearance.Id) && appearance.Id > 0))
-                {
-                    appearance.Id = MainWindow.appearances.Outfit.Count > 0 ? MainWindow.appearances.Outfit[^1].Id + 1u : 1u;
-                }
+                appearance.Id = NextImportedAppearanceId(MainWindow.appearances.Outfit, appearance.Id, 1, 0);
                 MainWindow.appearances.Outfit.Add(appearance.Clone());
 
                 ThingsOutfit.Add(new ShowList() { Id = appearance.Id });
             }
             else if (appearance.AppearanceType == APPEARANCE_TYPE.AppearanceObject)
             {
-                // update id if necessary
-                if (!(!MainWindow.appearances.Object.Any(a => a.Id == appearance.Id) && appearance.Id > 100))
-                {
-                    appearance.Id = MainWindow.appearances.Object.Count > 0 ? MainWindow.appearances.Object[^1].Id + 1u : 100u;
-                }
+                appearance.Id = NextImportedAppearanceId(MainWindow.appearances.Object, appearance.Id, 100, 100);
 
                 if (appearance.Flags?.Market != null && appearance.Flags.Market.HasTradeAsObjectId)
                 {
@@ -556,25 +554,30 @@ namespace Assets_Editor
             }
             else if (appearance.AppearanceType == APPEARANCE_TYPE.AppearanceEffect)
             {
-                // update id if necessary
-                if (!(!MainWindow.appearances.Effect.Any(a => a.Id == appearance.Id) && appearance.Id > 0))
-                {
-                    appearance.Id = MainWindow.appearances.Effect.Count > 0 ? MainWindow.appearances.Effect[^1].Id + 1u : 1u;
-                }
+                appearance.Id = NextImportedAppearanceId(MainWindow.appearances.Effect, appearance.Id, 1, 0);
                 MainWindow.appearances.Effect.Add(appearance.Clone());
 
                 ThingsEffect.Add(new ShowList() { Id = appearance.Id });
             }
             else if (appearance.AppearanceType == APPEARANCE_TYPE.AppearanceMissile)
             {
-                // update id if necessary
-                if (!(!MainWindow.appearances.Missile.Any(a => a.Id == appearance.Id) && appearance.Id > 0))
-                {
-                    appearance.Id = MainWindow.appearances.Missile.Count > 0 ? MainWindow.appearances.Missile[^1].Id + 1u : 1u;
-                }
+                appearance.Id = NextImportedAppearanceId(MainWindow.appearances.Missile, appearance.Id, 1, 0);
                 MainWindow.appearances.Missile.Add(appearance.Clone());
 
                 ThingsMissile.Add(new ShowList() { Id = appearance.Id });
+            }
+
+            if (!deferProcessing)
+            {
+                int menuIndex = appearance.AppearanceType switch
+                {
+                    APPEARANCE_TYPE.AppearanceOutfit => 0,
+                    APPEARANCE_TYPE.AppearanceObject => 1,
+                    APPEARANCE_TYPE.AppearanceEffect => 2,
+                    APPEARANCE_TYPE.AppearanceMissile => 3,
+                    _ => 1,
+                };
+                FillObjectGaps(menuIndex);
             }
         }
 
@@ -806,20 +809,14 @@ namespace Assets_Editor
                     appearance.SpriteData.Clear();
                     if (appearance.AppearanceType == APPEARANCE_TYPE.AppearanceOutfit)
                     {
-                        if (!(!MainWindow.appearances.Outfit.Any(a => a.Id == appearance.Id) && appearance.Id > 0))
-                        {
-                            appearance.Id = MainWindow.appearances.Outfit.Count > 0 ? MainWindow.appearances.Outfit[^1].Id + 1u : 1u;
-                        }
+                        appearance.Id = NextImportedAppearanceId(MainWindow.appearances.Outfit, appearance.Id, 1, 0);
                         MainWindow.appearances.Outfit.Add(appearance.Clone());
 
                         ThingsOutfit.Add(new ShowList() { Id = appearance.Id });
                     }
                     else if (appearance.AppearanceType == APPEARANCE_TYPE.AppearanceObject)
                     {
-                        if (!(!MainWindow.appearances.Object.Any(a => a.Id == appearance.Id) && appearance.Id > 100))
-                        {
-                            appearance.Id = MainWindow.appearances.Object.Count > 0 ? MainWindow.appearances.Object[^1].Id + 1u : 100u;
-                        }
+                        appearance.Id = NextImportedAppearanceId(MainWindow.appearances.Object, appearance.Id, 100, 100);
                         if (appearance.Flags?.Market != null && appearance.Flags.Market.HasTradeAsObjectId)
                         {
                             appearance.Flags.Market.TradeAsObjectId = appearance.Id;
@@ -848,20 +845,14 @@ namespace Assets_Editor
                     }
                     else if (appearance.AppearanceType == APPEARANCE_TYPE.AppearanceEffect)
                     {
-                        if (!(!MainWindow.appearances.Effect.Any(a => a.Id == appearance.Id) && appearance.Id > 0))
-                        {
-                            appearance.Id = MainWindow.appearances.Effect.Count > 0 ? MainWindow.appearances.Effect[^1].Id + 1u : 1u;
-                        }
+                        appearance.Id = NextImportedAppearanceId(MainWindow.appearances.Effect, appearance.Id, 1, 0);
                         MainWindow.appearances.Effect.Add(appearance.Clone());
 
                         ThingsEffect.Add(new ShowList() { Id = appearance.Id });
                     }
                     else if (appearance.AppearanceType == APPEARANCE_TYPE.AppearanceMissile)
                     {
-                        if (!(!MainWindow.appearances.Missile.Any(a => a.Id == appearance.Id) && appearance.Id > 0))
-                        {
-                            appearance.Id = MainWindow.appearances.Missile.Count > 0 ? MainWindow.appearances.Missile[^1].Id + 1u : 1u;
-                        }
+                        appearance.Id = NextImportedAppearanceId(MainWindow.appearances.Missile, appearance.Id, 1, 0);
                         MainWindow.appearances.Missile.Add(appearance.Clone());
 
                         ThingsMissile.Add(new ShowList() { Id = appearance.Id });

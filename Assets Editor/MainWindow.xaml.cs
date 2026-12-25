@@ -177,11 +177,13 @@ public partial class MainWindow : Window
         [Newtonsoft.Json.JsonIgnore]
         internal byte[] PendingSheetData { get; set; }
 
-        public Bitmap LoadSpriteSheet()
+        public Bitmap LoadSpriteSheet() => LoadSpriteSheet(_assetsPath);
+
+        public Bitmap LoadSpriteSheet(string assetsPath)
         {
             return PendingSheetData is { } data
                 ? LZMA.DecompressSpriteSheet(new MemoryStream(data, writable: false))
-                : LZMA.DecompressFileLZMA(Path.Combine(_assetsPath, File));
+                : LZMA.DecompressFileLZMA(Path.Combine(assetsPath, File));
         }
         [DefaultValue(int.MinValue)]
         public int SpriteType { get; set; }
@@ -782,9 +784,9 @@ public partial class MainWindow : Window
 
     public static MemoryStream getSpriteStream(int spriteId)
     {
-        if (SprLists[spriteId] != null)
+        if (SprLists.TryGetValue(spriteId, out MemoryStream cached) && cached != null)
         {
-            return SprLists[spriteId];
+            return cached;
         }
         Catalog CatalogInfo = null;
         foreach (var SprCatalog in catalog)
@@ -800,7 +802,7 @@ public partial class MainWindow : Window
         {
             lock (CatalogInfo)
             {
-                if (SprLists[spriteId] == null)
+                if (!SprLists.TryGetValue(spriteId, out MemoryStream loaded) || loaded == null)
                 {
                     using Bitmap SheetM = CatalogInfo.LoadSpriteSheet();
                     GenerateTileSetImageList(SheetM, CatalogInfo);
@@ -808,12 +810,12 @@ public partial class MainWindow : Window
             }
         }
 
-        if (SprLists[spriteId] == null)
+        if (!SprLists.TryGetValue(spriteId, out MemoryStream stream) || stream == null)
         {
-            Debug.WriteLine("Spr is null {0}, {1}", spriteId, CatalogInfo.FirstSpriteid);
-            return SprLists[0];
+            Debug.WriteLine("Spr is null {0}, {1}", spriteId, CatalogInfo?.FirstSpriteid);
+            return SprLists.TryGetValue(0, out MemoryStream blank) ? blank : null;
         }
-        return SprLists[spriteId];
+        return stream;
     }
 
     /// <summary>
