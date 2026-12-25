@@ -200,6 +200,9 @@ public partial class DatEditor
                 editor.projectRevision = undo ? revision : next;
             }
             editor.history.Add(name, () => Restore(true), () => Restore(false));
+            if (oldCatalog.Length + newCatalog.Length + sheets.Count > 0)
+                foreach (var window in editor.OwnedWindows.OfType<SprEditor>())
+                    window.RefreshSheetList();
             if (sprites.Count > 0)
                 editor.RefreshChangedSprites();
             groups.Clear();
@@ -261,9 +264,11 @@ public partial class DatEditor
             while (list.Count < spriteCount)
                 list.Add(new ShowList { Id = (uint)list.Count });
             CollectionViewSource.GetDefaultView(SprListView.ItemsSource).Refresh();
-            SprEditor.CustomSheetsList.Clear();
-            foreach (var window in OwnedWindows.OfType<SprEditor>())
-                window.RefreshSheetAfterHistory(sprites.Keys);
+        }
+        foreach (var window in OwnedWindows.OfType<SprEditor>())
+        {
+            window.RefreshSheetList();
+            window.RefreshSheetAfterHistory(sprites.Keys);
         }
         if (changes.Count > 0)
         {

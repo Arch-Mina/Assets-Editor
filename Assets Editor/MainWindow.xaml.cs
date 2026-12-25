@@ -1,4 +1,4 @@
-﻿using MaterialDesignThemes.Wpf;
+using MaterialDesignThemes.Wpf;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Concurrent;
@@ -686,7 +686,6 @@ public partial class MainWindow : Window
         sprites = [];
         MainSprStorage = null;
         ServerOTB = new();
-        SprEditor.CustomSheetsList.Clear();
         LoadProgress.Value = 0;
         Show();
         Activate();

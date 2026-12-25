@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
 using System;
 using System.IO;
 using System.Collections.Generic;
@@ -54,7 +54,6 @@ namespace Assets_Editor
         private void OpenSpriteManager_Click(object sender, RoutedEventArgs e)
         {
             SprEditor sprEditor = new SprEditor(this);
-            SprEditor.CustomSheetsList.Clear();
             sprEditor.Owner = this;
             sprEditor.Show();
         }
@@ -111,7 +110,6 @@ namespace Assets_Editor
         {
 
             SprEditor sprEditor = new SprEditor(this);
-            SprEditor.CustomSheetsList.Clear();
             sprEditor.Owner = this;
             sprEditor.Show();
             sprEditor.OpenForSpriteId((int)showList.Id);

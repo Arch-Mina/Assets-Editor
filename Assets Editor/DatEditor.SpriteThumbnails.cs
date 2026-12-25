@@ -24,6 +24,24 @@ public partial class DatEditor
         if (sheet == null)
             return null;
 
+        var image = ReadSheetPreview(sheet);
+        var layout = GetSpriteLayout(sheet.SpriteType);
+        int slot = (int)id - sheet.FirstSpriteid;
+        var bounds = new Int32Rect(slot % layout.Cols * layout.SpriteSizeX,
+            slot / layout.Cols * layout.SpriteSizeY, layout.SpriteSizeX, layout.SpriteSizeY);
+        BitmapSource tile = new CroppedBitmap(image, bounds);
+        int longest = Math.Max(bounds.Width, bounds.Height);
+        if (!scaleInView && longest > 3 * Sprite.DefaultSize)
+        {
+            double scale = 3.0 * Sprite.DefaultSize / longest;
+            tile = new TransformedBitmap(tile, new ScaleTransform(scale, scale));
+        }
+        tile.Freeze();
+        return tile;
+    }
+
+    internal BitmapSource ReadSheetPreview(MainWindow.Catalog sheet)
+    {
         Lazy<BitmapSource> image;
         lock (previewSheets)
         {
@@ -44,18 +62,6 @@ public partial class DatEditor
             image = cached.Image;
         }
 
-        var layout = GetSpriteLayout(sheet.SpriteType);
-        int slot = (int)id - sheet.FirstSpriteid;
-        var bounds = new Int32Rect(slot % layout.Cols * layout.SpriteSizeX,
-            slot / layout.Cols * layout.SpriteSizeY, layout.SpriteSizeX, layout.SpriteSizeY);
-        BitmapSource tile = new CroppedBitmap(image.Value, bounds);
-        int longest = Math.Max(bounds.Width, bounds.Height);
-        if (!scaleInView && longest > 3 * Sprite.DefaultSize)
-        {
-            double scale = 3.0 * Sprite.DefaultSize / longest;
-            tile = new TransformedBitmap(tile, new ScaleTransform(scale, scale));
-        }
-        tile.Freeze();
-        return tile;
+        return image.Value;
     }
 }
