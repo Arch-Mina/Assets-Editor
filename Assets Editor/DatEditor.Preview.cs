@@ -64,6 +64,21 @@ namespace Assets_Editor
                 ForceSliderChange();
         }
 
+        private void PreviewLayersChanged(object sender, RoutedEventArgs e)
+        {
+            PreviewLayer.IsEnabled = SprAllLayers.IsEnabled && SprAllLayers.IsChecked != true;
+            InternalUpdateThingPreview();
+        }
+
+        private bool IsLayerPreviewActive => IsOutfitsMenuOpened()
+            ? SprBlendLayers.IsEnabled && SprBlendLayers.IsChecked == true
+            : SprAllLayers.IsEnabled && SprAllLayers.IsChecked == true;
+
+        private void PreviewIndexChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
+        {
+            InternalUpdateThingPreview();
+        }
+
         private void SprMount_Click(object sender, RoutedEventArgs e)
         {
             InternalUpdateThingPreview();
@@ -130,9 +145,10 @@ namespace Assets_Editor
                 int patternsY = (int)(IsLegacy ? info.PatternY : info.PatternHeight);
                 int layers = (int)(IsLegacy ? info.PatternLayers : info.Layers);
                 int depth = (int)(IsLegacy ? info.PatternZ : info.PatternDepth);
-                int mount = SprMount.IsChecked == true ? depth - 1 : 0;
-                bool blend = outfit && SprBlendLayers.IsChecked == true && layers > 1;
-                int layer = !blend && SprBlendLayer.IsChecked == true ? layers - 1 : 0;
+                int mount = outfit ? (SprMount.IsChecked == true ? depth - 1 : 0) : (PreviewFloor.Value ?? 1) - 1;
+                bool combined = IsLayerPreviewActive;
+                bool blend = outfit && combined;
+                int layer = combined ? 0 : outfit ? (SprBlendLayer.IsChecked == true ? layers - 1 : 0) : (PreviewLayer.Value ?? 1) - 1;
                 int direction = Math.Clamp(CurrentSprDir, 0, patternsX - 1);
                 int addon = Math.Clamp((int)SprAddonSlider.Value, 0, patternsY - 1);
                 int firstAddon = SprCombineAddons.IsChecked == true ? 0 : addon;
@@ -164,7 +180,19 @@ namespace Assets_Editor
                         int index = Index(layer, patternY);
                         uint spriteId = info.SpriteId[index];
                         BitmapSource image;
-                        if (outfit && (blend || firstAddon < addon))
+                        if (!outfit && combined)
+                        {
+                            var images = new BitmapSource[layers];
+                            for (int i = 0; i < layers; i++)
+                            {
+                                uint id = info.SpriteId[Index(i, patternY)];
+                                if (!tiles.TryGetValue(id, out var tile))
+                                    tiles[id] = tile = Utils.ToPreviewSource(GetPreviewSpriteStream(id));
+                                images[i] = tile;
+                            }
+                            image = ComposeLayers(images);
+                        }
+                        else if (outfit && (blend || firstAddon < addon))
                         {
                             image = ComposeOutfitTile(info, Index, layer, firstAddon, addon, blend);
                         }
@@ -217,7 +245,7 @@ namespace Assets_Editor
             {
                 Width = IsLegacy ? 32 : image.PixelWidth,
                 Height = IsLegacy ? 32 : image.PixelHeight,
-                AllowDrop = true,
+                AllowDrop = !IsLayerPreviewActive,
                 ToolTip = spriteId.ToString(),
                 Tag = index,
                 Source = image
@@ -242,7 +270,7 @@ namespace Assets_Editor
 
         private void Spr_Drop(object sender, DragEventArgs e)
         {
-            if (!isObjectLoaded || sender is not Image target)
+            if (!isObjectLoaded || IsLayerPreviewActive || sender is not Image target)
                 return;
 
             var ids = CurrentSpriteInfo.SpriteId;

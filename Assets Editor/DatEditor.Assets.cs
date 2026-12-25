@@ -680,7 +680,7 @@ namespace Assets_Editor
         {
             foreach (MainWindow.Catalog sheet in MainWindow.catalog)
             {
-                if (sheet.FirstSpriteid <= sprId && sheet.LastSpriteid >= sprId)
+                if (sheet.Type == "sprite" && sheet.FirstSpriteid <= sprId && sheet.LastSpriteid >= sprId)
                     return sheet;
             }
 

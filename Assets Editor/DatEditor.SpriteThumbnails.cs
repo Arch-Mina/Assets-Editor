@@ -15,6 +15,34 @@ public partial class DatEditor
     private static bool ScaleInView(System.Windows.Controls.ListView list) =>
         list.View == null && (RenderCapability.Tier >> 16) >= 2;
 
+    private BitmapSource? ReadObjectThumbnail(uint[] ids, bool scaleInView)
+    {
+        if (ids.Length == 1)
+            return ReadSpriteThumbnail(ids[0], scaleInView);
+
+        var layers = ids.Select(id => ReadSpriteThumbnail(id, scaleInView)).OfType<BitmapSource>().ToArray();
+        if (layers.Length == 0)
+            return null;
+        return ComposeLayers(layers);
+    }
+
+    private static BitmapSource ComposeLayers(BitmapSource[] layers)
+    {
+        int width = layers.Max(layer => layer.PixelWidth);
+        int height = layers.Max(layer => layer.PixelHeight);
+        var visual = new DrawingVisual();
+        using (var context = visual.RenderOpen())
+        {
+            foreach (var layer in layers)
+                context.DrawImage(layer, new Rect(width - layer.PixelWidth, height - layer.PixelHeight,
+                    layer.PixelWidth, layer.PixelHeight));
+        }
+        var image = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+        image.Render(visual);
+        image.Freeze();
+        return image;
+    }
+
     private BitmapSource? ReadSpriteThumbnail(uint id, bool scaleInView)
     {
         if (IsLegacy || MainWindow.SprLists[(int)id] != null)
@@ -39,6 +67,8 @@ public partial class DatEditor
         var sheet = GetSheetData(id);
         if (sheet == null)
             return null;
+        if ((uint)sheet.SpriteType >= SpriteSizes.Count)
+            throw new System.IO.InvalidDataException($"Invalid sprite type in {sheet.File}.");
         var image = ReadSheetPreview(sheet);
         var layout = GetSpriteLayout(sheet.SpriteType);
         int slot = (int)id - sheet.FirstSpriteid;

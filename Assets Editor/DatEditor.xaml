@@ -977,6 +977,23 @@
                                                 <Slider x:Name="SprAddonSlider" Width="50" IsSnapToTickEnabled="True" TickFrequency="1" Maximum="{Binding Value, ElementName=A_SprPaternY, Converter={StaticResource ArithmeticConverter}, ConverterParameter=-1}" ValueChanged="SprAddonSlider_ValueChanged" SmallChange="1" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="20,5,0,0" />
                                             </StackPanel>
                                             <CheckBox x:Name="SprMount" Content="Mount" Height="20" Width="100" Click="SprMount_Click" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,5,0,0" />
+                                            <StackPanel x:Name="PreviewSelectors" Visibility="Collapsed">
+                                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                    <Label Content="Layer" Width="60"/>
+                                                    <xctk:IntegerUpDown x:Name="PreviewLayer" Width="80" Minimum="1" Value="1" ValueChanged="PreviewIndexChanged"/>
+                                                    <ToggleButton x:Name="SprAllLayers" Style="{StaticResource MaterialDesignFlatPrimaryToggleButton}"
+                                                                  Width="35" Height="35" Margin="5,0,0,0" Checked="PreviewLayersChanged" Unchecked="PreviewLayersChanged"
+                                                                  ToolTip="Show all layers. Turn off to drop sprites into the editor.">
+                                                        <materialDesign:PackIcon Kind="Layers" Width="20" Height="20"/>
+                                                    </ToggleButton>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                    <Label Content="Floor" Width="60"/>
+                                                    <xctk:IntegerUpDown x:Name="PreviewFloor" Width="80" Minimum="1" Value="1" ValueChanged="PreviewIndexChanged"/>
+                                                    <Button x:Name="FlattenLayers" Content="Flatten" Height="35" Margin="5,0,0,0" Padding="6,0"
+                                                            Click="FlattenLayers_Click" ToolTip="Flatten all frames and floors into one layer using new sprites. Save changes first."/>
+                                                </StackPanel>
+                                            </StackPanel>
                                             <CheckBox x:Name="ShowBoundingBox" Content="Bounding Box" Margin="0,5,0,0" Click="BoundsPreviewChanged"/>
                                             <CheckBox x:Name="ShowBoundingSquare" Content="Bounding Square" Margin="0,5,0,0" Click="BoundsPreviewChanged"/>
                                         </StackPanel>
@@ -998,7 +1015,7 @@
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,10,0,0">
                                             <Label Content="Layers:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
-                                            <xctk:IntegerUpDown x:Name="A_SprLayers" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="2" ValueChanged="A_Texture_ValueChanged" />
+                                            <xctk:IntegerUpDown x:Name="A_SprLayers" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="255" ValueChanged="A_Texture_ValueChanged" />
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,10,0,0">
                                             <Label Content="Pattern Width:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>

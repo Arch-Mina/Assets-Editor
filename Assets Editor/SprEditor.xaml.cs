@@ -567,7 +567,9 @@ namespace Assets_Editor
                 using Bitmap targetImg = GetBitmapFromTiles(images);
                 DatEditor.StageSpriteSheet(sprInfo, targetImg);
                 using var edit = _editor.BeginProjectEdit("save sprite sheet", objects: false);
-                for (int i = 0; i < tiles.Count; i++)
+                // Short sheets may be followed immediately by a different sprite type.
+                int declaredCount = sprInfo.LastSpriteid - sprInfo.FirstSpriteid + 1;
+                for (int i = 0; i < Math.Min(tiles.Count, declaredCount); i++)
                     _editor.SetSprite(sprInfo.FirstSpriteid + i, tiles[i]);
                 if (CurrentSheet != null)
                     MainWindow.catalog.Remove(CurrentSheet);

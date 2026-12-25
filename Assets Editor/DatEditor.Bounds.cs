@@ -14,6 +14,17 @@ public partial class DatEditor
 {
     private uint SquareSize(SpriteInfo info) => IsLegacy ? info.PatternSize : info.BoundingSquare;
 
+    private bool HasMissileDirections(SpriteInfo info) => ObjectMenu.SelectedIndex == 3 &&
+        (IsLegacy ? info.PatternX == 3 && info.PatternY == 3 : info.PatternWidth == 3 && info.PatternHeight == 3);
+
+    private static int MissileDirection(int slot) => slot switch
+    {
+        1 or 7 => 0,
+        3 or 5 => 1,
+        4 => -1,
+        _ => 2
+    };
+
     private void LoadBounds(SpriteInfo info)
     {
         A_SprBounding.Value = (int)SquareSize(info);
@@ -25,7 +36,8 @@ public partial class DatEditor
 
     private void SaveBoundsTable(SpriteInfo info)
     {
-        while (BoundingBoxList.Count > 4)
+        int limit = HasMissileDirections(info) ? 3 : 4;
+        while (BoundingBoxList.Count > limit)
             BoundingBoxList.RemoveAt(BoundingBoxList.Count - 1);
         info.BoundingBoxPerDirection.Clear();
         foreach (var box in BoundingBoxList)
@@ -80,7 +92,10 @@ public partial class DatEditor
             for (int col = 0; col + cols <= grid.ColumnDefinitions.Count; col += cols)
             {
                 double left = col * image.Width;
-                int direction = IsOutfitsMenuOpened() ? CurrentSprDir : 0;
+                int direction = HasMissileDirections(info) ? MissileDirection(row / rows * 3 + col / cols)
+                    : IsOutfitsMenuOpened() ? CurrentSprDir : 0;
+                if (direction < 0)
+                    continue;
                 var boxes = info.BoundingBoxPerDirection;
                 if (ShowBoundingBox.IsChecked == true && boxes.Count > 0)
                 {
@@ -167,13 +182,18 @@ public partial class DatEditor
         if (columns <= 0 || rows <= 0 || layers <= 0 || patterns <= 0)
             throw new InvalidOperationException("Invalid sprite dimensions.");
 
-        int directions = IsOutfitsMenuOpened() ? Math.Min(4, patterns) : 1;
+        bool missile = HasMissileDirections(info);
+        int directions = missile ? 3 : IsOutfitsMenuOpened() ? Math.Min(4, patterns) : 1;
         var bounds = new Int32Rect[directions];
         int width = columns * 32;
         int height = rows * 32;
         int tileCount = columns * rows;
         for (int index = 0; index < info.SpriteId.Count; index++)
         {
+            int pattern = index / tileCount / layers;
+            int direction = missile ? MissileDirection(pattern % 9) : directions == 1 ? 0 : pattern % patterns;
+            if (direction < 0)
+                continue;
             uint id = info.SpriteId[index];
             if (IsLegacy && id == 0)
                 continue;
@@ -198,7 +218,6 @@ public partial class DatEditor
             int tile = index % tileCount;
             rect.X += (columns - 1 - tile % columns) * 32;
             rect.Y += (rows - 1 - tile / columns) * 32;
-            int direction = directions == 1 ? 0 : index / tileCount / layers % patterns;
             if (direction >= directions)
                 direction = 0;
             var previous = bounds[direction];

@@ -471,16 +471,19 @@ namespace Assets_Editor
             int frameCount = Math.Max(1, info.Animation?.SpritePhase.Count ?? 0);
             int x = ObjectMenu.SelectedIndex is 0 or 2 ? Math.Clamp((int)info.PatternWidth - 1, 0, 2) : 0;
             int y = ObjectMenu.SelectedIndex == 2 ? Math.Clamp((int)info.PatternHeight - 1, 0, 1) : 0;
-            var ids = new uint[frameCount];
+            int layers = IsOutfitsMenuOpened() ? 1 : Math.Max(1, (int)info.Layers);
+            var ids = new uint[frameCount][];
             for (int frame = 0; frame < frameCount; frame++)
             {
                 int index = GetSpriteIndex(group, 0, x, y, 0, frame);
-                if ((uint)index >= info.SpriteId.Count)
+                if (index < 0 || index > info.SpriteId.Count - layers)
                     return;
-                ids[frame] = info.SpriteId[index];
+                ids[frame] = new uint[layers];
+                for (int layer = 0; layer < layers; layer++)
+                    ids[frame][layer] = info.SpriteId[index + layer];
             }
             bool scaleInView = ScaleInView(ObjListView);
-            thumbnails.Load(showList, frameCount, frame => ReadSpriteThumbnail(ids[frame], scaleInView));
+            thumbnails.Load(showList, frameCount, frame => ReadObjectThumbnail(ids[frame], scaleInView));
         }
 
         private void LoadLegacyThumbnail(ShowList showList, Appearance appearance)

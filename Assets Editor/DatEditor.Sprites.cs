@@ -166,7 +166,19 @@ namespace Assets_Editor
         {
             SprBlendLayer.IsEnabled = A_SprLayers.Value > 1;
             SprMount.IsEnabled = A_SprPaternZ.Value > 1;
-            SprMount.Visibility = IsLegacy && !loadedVersion.UsePatternZ ? Visibility.Collapsed : Visibility.Visible;
+            bool outfit = IsOutfitsMenuOpened();
+            SprBlendLayer.Visibility = outfit ? Visibility.Visible : Visibility.Collapsed;
+            SprMount.Visibility = outfit && (!IsLegacy || loadedVersion.UsePatternZ) ? Visibility.Visible : Visibility.Collapsed;
+            PreviewSelectors.Visibility = outfit ? Visibility.Collapsed : Visibility.Visible;
+            PreviewLayer.Maximum = Math.Max(1, A_SprLayers.Value ?? 1);
+            PreviewFloor.Maximum = Math.Max(1, A_SprPaternZ.Value ?? 1);
+            PreviewLayer.Value = Math.Clamp(PreviewLayer.Value ?? 1, 1, PreviewLayer.Maximum.Value);
+            PreviewFloor.Value = Math.Clamp(PreviewFloor.Value ?? 1, 1, PreviewFloor.Maximum.Value);
+            SprAllLayers.IsEnabled = PreviewLayer.Maximum > 1;
+            FlattenLayers.IsEnabled = CurrentObjectAppearance.FrameGroup.Any(group =>
+                (IsLegacy ? group.SpriteInfo?.PatternLayers : group.SpriteInfo?.Layers) > 1);
+            PreviewLayer.IsEnabled = SprAllLayers.IsEnabled && SprAllLayers.IsChecked != true;
+            PreviewFloor.IsEnabled = PreviewFloor.Maximum > 1;
             SprAddonSlider.IsEnabled = A_SprPaternY.Value > 1;
             SprBlendLayers.IsEnabled = A_SprLayers.Value > 1;
             SprFramesSlider.Maximum = Math.Max(0, A_SprAnimation.Value.GetValueOrDefault() - 1);
