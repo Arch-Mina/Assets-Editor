@@ -705,6 +705,12 @@ public partial class MainWindow : Window
     private static bool SameFolder(string? left, string right) =>
         string.Equals(left?.TrimEnd('\\', '/'), right.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
 
+    private void RemoveRecent_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: string path } && SettingsList.RecentFiles.Remove(path))
+            SaveEditorSettings();
+    }
+
     private void OpenRecent_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { DataContext: string path } || worker.IsBusy)

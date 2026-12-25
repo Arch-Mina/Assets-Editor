@@ -456,10 +456,17 @@ ToolTip="Remove preset">
                             <ItemsControl x:Name="RecentFilesList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Button Style="{StaticResource MaterialDesignFlatButton}" Click="OpenRecent_Click"
-                                                HorizontalContentAlignment="Stretch" ToolTip="{Binding}">
-                                            <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"/>
-                                        </Button>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource MaterialDesignIconButton}"
+                                                    Width="32" Height="32" Click="RemoveRecent_Click"
+                                                    ToolTip="Remove from history" AutomationProperties.Name="Remove from history">
+                                                <materialDesign:PackIcon Kind="Delete" Width="18" Height="18"/>
+                                            </Button>
+                                            <Button Style="{StaticResource MaterialDesignFlatButton}" Click="OpenRecent_Click"
+                                                    HorizontalContentAlignment="Stretch" ToolTip="{Binding}">
+                                                <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"/>
+                                            </Button>
+                                        </DockPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
