@@ -153,6 +153,7 @@ public partial class MainWindow : Window
         public bool StartOnNewTab { get; set; }
         public bool DarkMode { get; set; }
         public int LastPresetChoice { get; set; }
+        public string CollectionPath { get; set; } = "Collection";
         public ObservableCollection<PresetSettings> Presets { get; set; } = [];
     }
     protected override void OnClosed(EventArgs e)

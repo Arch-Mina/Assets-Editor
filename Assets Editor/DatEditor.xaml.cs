@@ -133,7 +133,7 @@ namespace Assets_Editor
         {
             var modern = IsModern ? Visibility.Visible : Visibility.Collapsed;
             var legacy = IsLegacy ? Visibility.Visible : Visibility.Collapsed;
-            ImportAssetsMenu.Visibility = ExportLegacyMenu.Visibility = ExportImagesMenu.Visibility = modern;
+            ImportAssetsMenu.Visibility = ExportLegacyMenu.Visibility = ExportImagesMenu.Visibility = AssetsCollectionMenu.Visibility = modern;
             ImportLegacyMenu.Visibility = OtbMenu.Visibility = ExitMenu.Visibility = legacy;
             ImportObject.Visibility = AddExportObjectCounter.Visibility = modern;
             OpenSpriteManager.Visibility = modern;
