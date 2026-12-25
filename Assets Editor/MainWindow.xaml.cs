@@ -88,6 +88,7 @@ public partial class MainWindow : Window
 
         // load settings.json
         LoadEditorSettings();
+        RecentFilesList.ItemsSource = SettingsList.RecentFiles;
         ProjectTabs.SelectedItem = SettingsList.StartOnNewTab ? NewTab : OpenTab;
         ProjectTabs.SelectionChanged += ProjectTabs_SelectionChanged;
 
@@ -151,6 +152,7 @@ public partial class MainWindow : Window
         public List<FlagTemplate> AssetTemplates { get; set; } = [];
         public List<FlagTemplate> LegacyTemplates { get; set; } = [];
         public bool StartOnNewTab { get; set; }
+        public ObservableCollection<string> RecentFiles { get; set; } = [];
         public bool DarkMode { get; set; }
         public int LastPresetChoice { get; set; }
         public string CollectionPath { get; set; } = "Collection";
@@ -683,8 +685,56 @@ public partial class MainWindow : Window
         var version = LegacyClient ? datStructure.GetVersionInfo(GetCurrentLoadedVersion()) : null;
         var datEditor = new DatEditor(appearances, version);
         datEditor.Show();
+        RememberRecentFile();
         Hide();
     }
+
+    private void RememberRecentFile()
+    {
+        var recent = SettingsList.RecentFiles;
+        var previous = recent.FirstOrDefault(path => SameFolder(path, _assetsPath));
+        if (previous != null)
+            recent.Remove(previous);
+
+        recent.Insert(0, _assetsPath);
+        while (recent.Count > 10)
+            recent.RemoveAt(recent.Count - 1);
+        SaveEditorSettings();
+    }
+
+    private static bool SameFolder(string? left, string right) =>
+        string.Equals(left?.TrimEnd('\\', '/'), right.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
+
+    private void OpenRecent_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: string path } || worker.IsBusy)
+            return;
+
+        if (!Directory.Exists(path)) {
+            ErrorManager.ShowError($"Folder not found:\n{path}");
+            return;
+        }
+
+        ProjectTabs.SelectedItem = OpenTab;
+        LoadAssets.IsEnabled = false;
+        var preset = SettingsList.Presets.FirstOrDefault(item => SameFolder(item.ClientPath, path));
+        if (preset == null) {
+            string name = Path.GetFileName(path.TrimEnd('\\', '/'));
+            preset = new PresetSettings { Name = name, ClientPath = path };
+            for (int suffix = 2; SettingsList.Presets.Any(item => string.Equals(item.Name, preset.Name, StringComparison.OrdinalIgnoreCase)); suffix++)
+                preset.Name = $"{name} ({suffix})";
+            SettingsList.Presets.Add(preset);
+        }
+
+        if (CurrentPresetDropdown.SelectedItem == preset)
+            SetCurrentPreset();
+        else
+            CurrentPresetDropdown.SelectedItem = preset;
+
+        if (LoadAssets.IsEnabled)
+            LoadAssets_Click(sender, e);
+    }
+
     internal void ReturnToStart()
     {
         HasLoadedConfiguration = false;

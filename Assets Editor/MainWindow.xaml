@@ -181,7 +181,7 @@ ToolTip="Remove preset">
             </Grid>
 
             <TabControl x:Name="ProjectTabs" Grid.Row="1" Margin="0,12,0,12"
-                        ItemContainerStyle="{StaticResource ProjectTabStyle}" AlternationCount="2" UseLayoutRounding="True">
+                        ItemContainerStyle="{StaticResource ProjectTabStyle}" AlternationCount="3" UseLayoutRounding="True">
                 <TabControl.Template>
                     <ControlTemplate TargetType="TabControl">
                         <Border BorderBrush="{StaticResource StartPanelBorder}" BorderThickness="1" CornerRadius="8">
@@ -437,6 +437,34 @@ ToolTip="Remove preset">
                             </StackPanel>
                         </Button>
                     </StackPanel>
+                </TabItem>
+                <TabItem Header="Recent Files">
+                    <Grid Margin="24,16,24,0" Height="246">
+                        <TextBlock Text="No recent files" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasItems, ElementName=RecentFilesList}" Value="False">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl x:Name="RecentFilesList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource MaterialDesignFlatButton}" Click="OpenRecent_Click"
+                                                HorizontalContentAlignment="Stretch" ToolTip="{Binding}">
+                                            <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"/>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
                 </TabItem>
             </TabControl>
         </Grid>
