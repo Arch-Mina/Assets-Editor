@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.Drawing.Imaging;
@@ -10,6 +10,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using Tibia.Protobuf.Appearances;
+using Assets_Editor.Collection;
 
 namespace Assets_Editor
 {
@@ -352,14 +353,40 @@ namespace Assets_Editor
 
         private void ObjListView_Drop(object sender, DragEventArgs e)
         {
+            ClearCollectionDropHighlight();
+            PendingCollectionReplace = null;
+
+            if (e.Data.GetDataPresent(typeof(CollectionDragPayload)))
+            {
+                if (!IsModern)
+                {
+                    StatusBar.ShowMessage("Collection replace needs a modern assets client.");
+                    e.Handled = true;
+                    return;
+                }
+
+                var container = Utils.FindAncestorOrSelf<ListViewItem>(e.OriginalSource as DependencyObject);
+                if (container?.DataContext is not ShowList dropRow)
+                    return;
+
+                ObjListView.SelectedItem = dropRow;
+                StageCollectionReplace(
+                    e,
+                    e.Data.GetData(typeof(CollectionDragPayload)) as CollectionDragPayload,
+                    dropRow,
+                    ObjectMenu.SelectedIndex);
+                e.Handled = true;
+                return;
+            }
+
             if (!e.Data.GetDataPresent(typeof(ShowList)))
                 return;
 
-            var container = Utils.FindAncestorOrSelf<ListViewItem>(e.OriginalSource as DependencyObject);
-            if (container?.DataContext is not ShowList item)
+            var showContainer = Utils.FindAncestorOrSelf<ListViewItem>(e.OriginalSource as DependencyObject);
+            if (showContainer?.DataContext is not ShowList item)
                 return;
 
-            container.Opacity = 1;
+            showContainer.Opacity = 1;
             ObjListView.SelectedItem = item;
             ReplaceObjectAppearance = FindAppearance(item.Id);
             e.Handled = true;
@@ -367,6 +394,23 @@ namespace Assets_Editor
 
         private void ObjListView_DragOver(object sender, DragEventArgs e)
         {
+            if (e.Data.GetDataPresent(typeof(CollectionDragPayload)))
+            {
+                e.Effects = IsModern ? DragDropEffects.Link : DragDropEffects.None;
+                e.Handled = true;
+                if (!IsModern)
+                    return;
+                ListViewItem hover = Utils.FindAncestorOrSelf<ListViewItem>(e.OriginalSource as DependencyObject);
+                if (_collectionDropHighlightItem != hover)
+                {
+                    ClearCollectionDropHighlight();
+                    _collectionDropHighlightItem = hover;
+                    if (_collectionDropHighlightItem != null)
+                        _collectionDropHighlightItem.Opacity = 0.5;
+                }
+                return;
+            }
+
             if (!e.Data.GetDataPresent(typeof(ShowList)))
                 return;
 
@@ -379,6 +423,12 @@ namespace Assets_Editor
 
         private void ObjListView_DragLeave(object sender, DragEventArgs e)
         {
+            if (e.Data.GetDataPresent(typeof(CollectionDragPayload)))
+            {
+                ClearCollectionDropHighlight();
+                return;
+            }
+
             if (!e.Data.GetDataPresent(typeof(ShowList)))
                 return;
 

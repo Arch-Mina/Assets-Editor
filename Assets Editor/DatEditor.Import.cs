@@ -169,10 +169,14 @@ namespace Assets_Editor
 
         private void InternalImportAEC(string fileName)
         {
-            Appearances appearances = new();
+            Appearances appearances;
+            using (FileStream fileStream = new(fileName, FileMode.Open, FileAccess.Read))
+                appearances = Appearances.Parser.ParseFrom(fileStream);
+            ImportAecAppearances(appearances);
+        }
 
-            using FileStream fileStream = new(fileName, FileMode.Open, FileAccess.Read);
-            appearances = Appearances.Parser.ParseFrom(fileStream);
+        internal void ImportAecAppearances(Appearances appearances)
+        {
             var spriteStreams = new List<MemoryStream>();
             foreach (Appearance appearance in appearances.Outfit)
             {
