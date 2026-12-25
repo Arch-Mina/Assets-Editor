@@ -144,6 +144,8 @@ public partial class MainWindow : Window
             set => historyLimit = Math.Clamp(value, 1, EditHistory.Maximum);
         }
         public Dictionary<string, DatEditor.PaneLayout>? EditorLayout { get; set; }
+        public Rect? EditorBounds { get; set; }
+        public bool EditorMaximized { get; set; }
         public bool StartOnNewTab { get; set; }
         public bool DarkMode { get; set; }
         public int LastPresetChoice { get; set; }

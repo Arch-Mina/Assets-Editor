@@ -31,9 +31,26 @@ namespace Assets_Editor
 
         private readonly List<Pane> panes = [];
         private bool closingPanes;
+        private Size workspaceMinimum;
 
         private void InitializePanes()
         {
+            var settings = MainWindow.SettingsList;
+            if (settings.EditorBounds is { } bounds && !bounds.IsEmpty &&
+                bounds.Width > 0 && bounds.Height > 0 &&
+                double.IsFinite(bounds.Right + bounds.Bottom) &&
+                Math.Abs(bounds.X) < int.MaxValue && Math.Abs(bounds.Y) < int.MaxValue)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual;
+                SourceInitialized += (_, _) =>
+                {
+                    PositionWindow(this, bounds);
+                    if (settings.EditorMaximized)
+                        WindowState = WindowState.Maximized;
+                };
+            }
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged += DisplaySettingsChanged;
+            Closed += (_, _) => Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= DisplaySettingsChanged;
             InitialPanels.Children.Clear();
             MainContent.Children.Remove(InitialPanels);
             AddPane(ObjectsPane, ObjectsListMenu, 0, 245);
@@ -90,6 +107,12 @@ namespace Assets_Editor
                     pane.Layout.FloatingBounds = window.RestoreBounds;
             }
             MainWindow.SettingsList.EditorLayout = panes.ToDictionary(p => p.View.Name, p => p.Layout);
+            if (!RestoreBounds.IsEmpty)
+            {
+                MainWindow.SettingsList.EditorBounds = RestoreBounds;
+                if (WindowState != WindowState.Minimized)
+                    MainWindow.SettingsList.EditorMaximized = WindowState == WindowState.Maximized;
+            }
             MainWindow.SaveEditorSettings();
         }
 
@@ -143,18 +166,36 @@ namespace Assets_Editor
                 pane.Menu.IsChecked = false;
             };
             pane.FloatingWindow = window;
-            PositionFloatingWindow(window, bounds);
+            PositionWindow(window, bounds);
             window.Show();
         }
 
-        private void PositionFloatingWindow(Window window, Rect bounds)
+        private void DisplaySettingsChanged(object? sender, EventArgs e)
+        {
+            Dispatcher.InvokeAsync(() =>
+            {
+                if (IsVisible && WindowState == WindowState.Normal)
+                    PositionWindow(this, new Rect(Left, Top, ActualWidth, ActualHeight));
+            }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        }
+
+        private void PositionWindow(Window window, Rect bounds)
         {
             var transform = PresentationSource.FromVisual(this)!.CompositionTarget.TransformToDevice;
             var origin = transform.Transform(bounds.Location);
             var screen = Forms.Screen.FromPoint(new System.Drawing.Point((int)origin.X, (int)origin.Y));
+            var screenBounds = screen.Bounds;
+            if (origin.X >= screenBounds.Right || origin.Y >= screenBounds.Bottom ||
+                bounds.Right * transform.M11 <= screenBounds.Left || bounds.Bottom * transform.M22 <= screenBounds.Top)
+                screen = Forms.Screen.PrimaryScreen ?? screen;
             var area = screen.WorkingArea;
             var work = new Rect(area.X / transform.M11, area.Y / transform.M22,
                                 area.Width / transform.M11, area.Height / transform.M22);
+            if (window == this)
+            {
+                MinWidth = Math.Min(workspaceMinimum.Width, work.Width);
+                MinHeight = Math.Min(workspaceMinimum.Height, work.Height);
+            }
             window.Width = Math.Max(window.MinWidth, Math.Min(bounds.Width, work.Width));
             window.Height = Math.Max(window.MinHeight, Math.Min(bounds.Height, work.Height));
             window.Left = Math.Max(work.Left, Math.Min(bounds.Left, work.Right - window.Width));
@@ -201,6 +242,7 @@ namespace Assets_Editor
             MinWidth = Math.Max(780, Workspace.ColumnDefinitions.Sum(c => c.MinWidth) + 32);
             MinHeight = Math.Max(480, Workspace.Children.OfType<Grid>()
                 .Select(g => g.RowDefinitions.Sum(r => r.MinHeight) + 114).DefaultIfEmpty().Max());
+            workspaceMinimum = new Size(MinWidth, MinHeight);
         }
 
         private void AddSplitter(Grid grid, bool vertical)
@@ -297,7 +339,7 @@ namespace Assets_Editor
             var pixel = new Point(cursor.X, cursor.Y);
             var location = PresentationSource.FromVisual(this)!.CompositionTarget.TransformFromDevice.Transform(pixel) - (Vector)offset;
             if (pane.FloatingWindow is { } window)
-                PositionFloatingWindow(window, new Rect(location, size));
+                PositionWindow(window, new Rect(location, size));
             else
             {
                 FloatPane(pane, new Rect(location, size));
