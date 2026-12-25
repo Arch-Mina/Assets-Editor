@@ -166,13 +166,13 @@ namespace Assets_Editor
                 {
                     if (_session == null) return null;
                     if (_session.IsModern)
-                        return _editor.CreateAppearancePreview(appearance, menuIndex, id => _session.GetSpriteStream(id), modern: true);
+                        return _editor.CreateModernAppearancePreview(appearance, menuIndex, id => _session.GetSpriteStream(id));
 
                     return Utils.BitmapToBitmapImage(LegacyAppearance.GetObjectImage(appearance, _session.LegacyStorage));
                 }
 
                 if (_editor.IsModern)
-                    return _editor.CreateAppearancePreview(appearance, menuIndex, id => _editor.GetPreviewSpriteStream(id), modern: true);
+                    return _editor.CreateModernAppearancePreview(appearance, menuIndex, id => _editor.GetPreviewSpriteStream(id));
 
                 return Utils.BitmapToBitmapImage(LegacyAppearance.GetObjectImage(appearance, MainWindow.MainSprStorage));
             }
@@ -272,6 +272,7 @@ namespace Assets_Editor
 
             try
             {
+                _session.ValidateSprites(imported);
                 _editor.AddImportedAppearances(imported, _selectedCategoryIndex, id => _session.GetSpriteStream(id));
                 StatusMessage = $"Imported {imported.Count} {CategoryNoun(_selectedCategoryIndex)}(s).";
             }
@@ -285,8 +286,8 @@ namespace Assets_Editor
         {
             if (_session == null || selectedRows == null || selectedRows.Count == 0) return;
             var streams = selectedRows
+                .Where(row => _session.IsModern || row.Id != 0)
                 .Select(row => _session.GetSpriteStream(row.Id))
-                .Where(stream => stream != null)
                 .ToList();
             if (streams.Count == 0) return;
 
@@ -375,7 +376,7 @@ namespace Assets_Editor
                 List<AppearanceDiff> results = await Task.Run(() =>
                 {
                     Appearances host = hostAppearances.Clone();
-                    return ClientDiffService.Compare(host, id => _editor.GetPreviewSpriteStream((uint)id), session, progress);
+                    return ClientDiffService.Compare(host, id => MainWindow.MainSprStorage.ReadForCompare((uint)id), session, progress);
                 });
                 if (generation != _compareGeneration || !ReferenceEquals(_session, session))
                     return 0;
@@ -420,6 +421,7 @@ namespace Assets_Editor
             int total = 0;
             try
             {
+                _session.ValidateSprites(_diffResults.Where(diff => diff.Kind == DiffKind.New).Select(diff => diff.Import));
                 using var edit = _editor.BeginProjectEdit("import new appearances", allGroups: true);
                 foreach (var laneGroup in _diffResults
                              .Where(diff => diff.Kind == DiffKind.New && diff.Import != null)
@@ -445,6 +447,7 @@ namespace Assets_Editor
             try
             {
                 int replaced = 0;
+                _session.ValidateSprites(_diffResults.Where(diff => diff.Kind == DiffKind.Changed).Select(diff => diff.Import));
                 using var edit = _editor.BeginProjectEdit("replace changed objects", allGroups: true);
                 foreach (var diff in _diffResults.Where(diff => diff.Kind == DiffKind.Changed && diff.Import != null && diff.Main != null))
                 {
@@ -476,6 +479,7 @@ namespace Assets_Editor
             int replaced = 0;
             try
             {
+                _session.ValidateSprites(diffs.Where(diff => diff.Kind is DiffKind.New or DiffKind.Changed).Select(diff => diff.Import));
                 using var edit = _editor.BeginProjectEdit("apply selected diffs", allGroups: true);
                 foreach (var laneGroup in diffs
                              .Where(diff => diff.Kind == DiffKind.New && diff.Import != null)
@@ -521,6 +525,16 @@ namespace Assets_Editor
 
             var sourceLane = AppearanceLanes.Lane(_session.Appearances, _selectedCategoryIndex);
             if (sourceLane == null) return;
+
+            try
+            {
+                _session.ValidateSprites(op.SourceIndices.Where(i => i >= 0 && i < sourceLane.Count).Select(i => sourceLane[i]));
+            }
+            catch (InvalidDataException ex)
+            {
+                StatusMessage = "Replace failed: " + ex.Message;
+                return;
+            }
 
             int replaced = 0;
             using var edit = _editor.BeginProjectEdit("replace objects", allGroups: true);

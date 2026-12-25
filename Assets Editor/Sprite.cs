@@ -613,7 +613,34 @@ namespace Assets_Editor
 
             bool isExtended = MainWindow.GetCurrentPreset()?.Extended ?? false;
 
-            Sprite sprite = Sprites[id];
+            MemoryStream stream = ReadSpritePng(id, isExtended);
+            Sprites[id].MemoryStream = stream;
+            SprLists[(int)id] = stream;
+            return stream;
+        }
+
+        internal MemoryStream ReadForCompare(uint id)
+        {
+            lock (spriteLoadLocks[id % spriteLoadLocks.Length])
+            {
+                if (!SprLists.TryGetValue((int)id, out var cached))
+                    return null;
+                if (cached != null && cached.Length > 0)
+                    return new MemoryStream(cached.ToArray(), writable: false);
+                try
+                {
+                    return ReadSpritePng(id, MainWindow.GetCurrentPreset()?.Extended ?? false);
+                }
+                catch (IOException)
+                {
+                    return null;
+                }
+            }
+        }
+
+        private MemoryStream ReadSpritePng(uint id, bool isExtended)
+        {
+            var sprite = new Sprite { ID = id, Transparent = Sprites[id].Transparent };
             using (FileStream fileStream = new(SprPath, FileMode.Open, FileAccess.Read))
             {
                 using BinaryReader reader = new(fileStream);
@@ -637,11 +664,7 @@ namespace Assets_Editor
             {
                 bmp.Save(stream, ImageFormat.Png);
             }
-            sprite.MemoryStream = stream;
-            sprite.CompressedPixels = null;
-            SprLists[(int)sprite.ID] = sprite.MemoryStream;
-
-            return SprLists[(int)sprite.ID];
+            return stream;
         }
 
     }

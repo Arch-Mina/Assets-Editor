@@ -31,6 +31,9 @@ namespace Assets_Editor
             if (IsModern)
                 return ImportStudioSprites(copies);
 
+            if (MainWindow.MainSprStorage == null || MainWindow.AllSprList.Count == 0)
+                throw new InvalidOperationException("Legacy sprite storage is not loaded.");
+
             using var edit = JoinOrBeginProjectEdit("import sprites", objects: false);
             var ids = new List<uint>(copies.Count);
             foreach (MemoryStream stream in copies)
@@ -164,6 +167,8 @@ namespace Assets_Editor
                     throw new InvalidDataException($"Appearance {appearance.Id} has incomplete frame groups.");
                 for (int i = 0; i < spriteIds.Count; i++)
                 {
+                    if (IsLegacy && spriteIds[i] == 0)
+                        continue;
                     MemoryStream fetched = fetchSprite(spriteIds[i]);
                     streams.Add(CopySpriteStream(fetched));
                     slots.Add((groupIndex, i));
@@ -171,24 +176,22 @@ namespace Assets_Editor
             }
 
             IReadOnlyList<uint> newIds = AddImportedSpriteStreams(streams);
-            for (int i = 0; i < slots.Count && i < newIds.Count; i++)
+            if (newIds.Count != slots.Count)
+                throw new InvalidDataException("Incomplete imported sprite mapping.");
+            for (int i = 0; i < slots.Count; i++)
                 appearance.FrameGroup[slots[i].Group].SpriteInfo.SpriteId[slots[i].Index] = newIds[i];
         }
 
-        internal System.Windows.Media.ImageSource CreateAppearancePreview(
+        internal System.Windows.Media.ImageSource CreateModernAppearancePreview(
             Appearance appearance,
             int menuIndex,
-            Func<uint, MemoryStream> fetchSprite,
-            bool modern)
+            Func<uint, MemoryStream> fetchSprite)
         {
             if (appearance?.FrameGroup == null || appearance.FrameGroup.Count == 0 || fetchSprite == null)
                 return null;
 
             try
             {
-                if (!modern)
-                    return null;
-
                 var group = appearance.FrameGroup[0];
                 var info = group.SpriteInfo;
                 if (info == null || info.SpriteId.Count == 0)

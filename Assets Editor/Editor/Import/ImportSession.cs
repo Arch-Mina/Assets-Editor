@@ -52,6 +52,28 @@ namespace Assets_Editor.Editor.Import
             }
         }
 
+        internal void ValidateSprites(IEnumerable<Appearance> appearances)
+        {
+            var checkedIds = new HashSet<uint>();
+            foreach (var appearance in appearances)
+            {
+                if (appearance == null)
+                    continue;
+                foreach (var group in appearance.FrameGroup)
+                {
+                    if (group.SpriteInfo == null)
+                        throw new InvalidDataException($"Appearance {appearance.Id} has incomplete frame groups.");
+                    foreach (uint id in group.SpriteInfo.SpriteId)
+                    {
+                        if ((!IsModern && id == 0) || !checkedIds.Add(id))
+                            continue;
+                        if (GetSpriteStream(id) is not { Length: > 0 })
+                            throw new InvalidDataException($"Appearance {appearance.Id} references missing sprite {id}.");
+                    }
+                }
+            }
+        }
+
         public bool HasSpriteId(uint id)
         {
             if (IsModern)
@@ -191,7 +213,7 @@ namespace Assets_Editor.Editor.Import
                 string.Equals(entry.Type, "sprite", StringComparison.OrdinalIgnoreCase) &&
                 entry.FirstSpriteid <= spriteId && entry.LastSpriteid >= spriteId);
             if (sheet == null)
-                return SprLists.TryGetValue(0, out MemoryStream blank) ? blank : null;
+                return null;
 
             lock (_sheetLocks[(uint)spriteId % (uint)_sheetLocks.Length])
             {

@@ -119,8 +119,12 @@ namespace Assets_Editor.Editor.Import
                 ImportSession import,
                 CompareProgress progress)
             {
-                var importCache = new SpriteHashCache(id => CopyFetch(import.GetSpriteStream((uint)id)));
-                var hostCache = new SpriteHashCache(id => CopyFetch(mainFetch(id)));
+                var importCache = new SpriteHashCache(id => import.LegacyStorage.ReadForCompare((uint)id));
+                var hostCache = new SpriteHashCache(id =>
+                {
+                    var stream = mainFetch(id);
+                    return stream == null ? null : new MemoryStream(stream.ToArray(), writable: false);
+                });
                 Warm(importCache, CollectSpriteIds(import.Appearances), progress);
                 Warm(hostCache, CollectSpriteIds(main), progress);
                 return new LegacySpriteComparer(importCache, hostCache);
@@ -147,8 +151,6 @@ namespace Assets_Editor.Editor.Import
                 });
             }
 
-            private static MemoryStream CopyFetch(MemoryStream stream) =>
-                stream == null ? null : new MemoryStream(stream.ToArray());
         }
 
         private sealed class ModernSpriteComparer : AppearanceSpriteComparer
@@ -311,11 +313,12 @@ namespace Assets_Editor.Editor.Import
                 }
 
                 progress.AddWork(importFallback.Count + hostFallback.Count);
-                Parallel.Invoke(
-                    () => Parallel.ForEach(importFallback, sheet =>
-                        SheetSpriteHasher.HashSheet(sheet, import.ClientPath, importPixelHashes, progress.Tick)),
-                    () => Parallel.ForEach(hostFallback, sheet =>
-                        SheetSpriteHasher.HashSheet(sheet, MainWindow._assetsPath, hostPixelHashes, progress.Tick)));
+                // Each LZMA decoder allocates its own dictionary and decompressed atlas.
+                var options = new ParallelOptions { MaxDegreeOfParallelism = 2 };
+                Parallel.ForEach(importFallback, options, sheet =>
+                    SheetSpriteHasher.HashSheet(sheet, import.ClientPath, importPixelHashes, progress.Tick));
+                Parallel.ForEach(hostFallback, options, sheet =>
+                    SheetSpriteHasher.HashSheet(sheet, MainWindow._assetsPath, hostPixelHashes, progress.Tick));
             }
 
             private static void CollectSheets(

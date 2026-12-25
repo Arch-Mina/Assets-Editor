@@ -29,7 +29,7 @@ namespace Assets_Editor.Editor.Import
 
         private byte[] HashStream(int spriteId)
         {
-            MemoryStream stream = _fetch(spriteId);
+            using MemoryStream stream = _fetch(spriteId);
             if (stream == null)
                 return null;
             if (stream.CanSeek)
@@ -39,7 +39,7 @@ namespace Assets_Editor.Editor.Import
 
         private byte[] HashPixels(int spriteId)
         {
-            MemoryStream stream = _fetch(spriteId);
+            using MemoryStream stream = _fetch(spriteId);
             if (stream == null)
                 return null;
 
