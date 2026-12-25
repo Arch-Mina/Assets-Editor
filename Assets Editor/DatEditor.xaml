@@ -853,13 +853,13 @@
                                         <Grid Margin="20,20,0,0" Width="265" Height="265" HorizontalAlignment="Left" VerticalAlignment="Top">
                                             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
                                                 <Border BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center" BorderBrush="#FF4F4F4F" Background="{Binding SelectedColor, ElementName=SprBackgroundPicker, Converter={StaticResource NullableColorToBrushConverter} }">
-                                                    <Grid>
+                                                    <Grid SnapsToDevicePixels="True" RenderOptions.EdgeMode="Aliased">
                                                         <Grid.LayoutTransform>
                                                             <ScaleTransform ScaleX="{Binding Value, ElementName=ZoomSlider}" ScaleY="{Binding Value, ElementName=ZoomSlider}"/>
                                                         </Grid.LayoutTransform>
-                                                        <Grid x:Name="SpriteViewerGrid" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                        <Canvas x:Name="BoundsOverlay" IsHitTestVisible="False" ClipToBounds="True"
-                                                                SizeChanged="BoundsPreviewChanged"/>
+                                                        <Image x:Name="TexturePreview" IsHitTestVisible="False" Stretch="None"
+                                                               RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                                        <Grid x:Name="SpriteViewerGrid" Opacity="0" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                     </Grid>
                                                 </Border>
                                             </ScrollViewer>
@@ -979,11 +979,21 @@
                                                                         ToolTip="Preview the item variant for a map floor. The client selects variant (Z % number of variants) + 1."/>
                                                 </StackPanel>
                                             </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                                <CheckBox x:Name="ShowTextureGrid" Content="Grid" VerticalAlignment="Center"
+                                                          Click="TexturePreviewChanged" ToolTip="Show sprite boundaries"/>
+                                                <ComboBox x:Name="TextureRepeat" SelectedIndex="0" Width="180" Margin="16,0,0,0"
+                                                          SelectionChanged="TexturePreviewChanged">
+                                                    <ComboBoxItem Content="Single"/>
+                                                    <ComboBoxItem Content="3 × 3"/>
+                                                    <ComboBoxItem Content="3 × 3 (compact)" ToolTip="Skip empty 32 × 32 margins"/>
+                                                </ComboBox>
+                                            </StackPanel>
                                             <CheckBox x:Name="ShowBoundingBox" Content="Bounding Box" Margin="0,5,0,0" Click="BoundsPreviewChanged"/>
                                             <CheckBox x:Name="ShowBoundingSquare" Content="Bounding Square" Margin="0,5,0,0" Click="BoundsPreviewChanged"/>
                                         </StackPanel>
                                     </StackPanel>
-                                    <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="5,5,5,0" Width="320">
+                                    <StackPanel x:Name="TextureDimensions" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="5,5,5,0" Width="320">
                                         <StackPanel x:Name="GroupCountRow" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
                                             <Label Content="Groups:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
                                             <xctk:IntegerUpDown x:Name="A_SprGroups" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="2" ValueChanged="A_Texture_ValueChanged" />

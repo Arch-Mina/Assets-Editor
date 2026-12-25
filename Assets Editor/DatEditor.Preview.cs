@@ -74,6 +74,26 @@ namespace Assets_Editor
             ? SprBlendLayers.IsEnabled && SprBlendLayers.IsChecked == true
             : SprAllLayers.IsEnabled && SprAllLayers.IsChecked == true;
 
+        private bool IsTexturePreviewActive => ShowTextureGrid.IsChecked == true || TextureRepeat.SelectedIndex > 0;
+
+        private void TexturePreviewChanged(object sender, RoutedEventArgs e)
+        {
+            if (TextureDimensions == null)
+                return;
+
+            bool editable = !IsTexturePreviewActive;
+            TextureDimensions.IsEnabled = BoundingBoxes.IsEnabled = editable;
+            SpriteAnimationGroup.IsEnabled = SpriteFrameAnimationGroup.IsEnabled = editable;
+            SpriteViewerGrid.Visibility = editable ? Visibility.Visible : Visibility.Collapsed;
+            if (!isObjectLoaded)
+                return;
+
+            UpdateFlattenAvailability();
+            foreach (Image tile in SpriteViewerGrid.Children)
+                tile.AllowDrop = editable && !IsLayerPreviewActive;
+            DrawBounds();
+        }
+
         private void PreviewIndexChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
         {
             InternalUpdateThingPreview();
@@ -245,7 +265,7 @@ namespace Assets_Editor
             {
                 Width = IsLegacy ? 32 : image.PixelWidth,
                 Height = IsLegacy ? 32 : image.PixelHeight,
-                AllowDrop = !IsLayerPreviewActive,
+                AllowDrop = !IsLayerPreviewActive && !IsTexturePreviewActive,
                 ToolTip = spriteId.ToString(),
                 Tag = index,
                 Source = image
@@ -254,7 +274,6 @@ namespace Assets_Editor
             Grid.SetColumn(control, column);
             control.MouseLeftButtonDown += Img_PreviewMouseLeftButtonDown;
             control.Drop += Spr_Drop;
-            RenderOptions.SetBitmapScalingMode(control, BitmapScalingMode.NearestNeighbor);
             SpriteViewerGrid.Children.Add(control);
         }
 
@@ -270,7 +289,7 @@ namespace Assets_Editor
 
         private void Spr_Drop(object sender, DragEventArgs e)
         {
-            if (!isObjectLoaded || IsLayerPreviewActive || sender is not Image target)
+            if (!isObjectLoaded || IsLayerPreviewActive || IsTexturePreviewActive || sender is not Image target)
                 return;
 
             var ids = CurrentSpriteInfo.SpriteId;

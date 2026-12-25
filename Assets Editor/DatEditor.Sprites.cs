@@ -175,8 +175,7 @@ namespace Assets_Editor
             PreviewLayer.Value = Math.Clamp(PreviewLayer.Value ?? 1, 1, PreviewLayer.Maximum.Value);
             PreviewFloor.Value = Math.Clamp(PreviewFloor.Value ?? 1, 1, PreviewFloor.Maximum.Value);
             SprAllLayers.IsEnabled = PreviewLayer.Maximum > 1;
-            FlattenLayers.IsEnabled = CurrentObjectAppearance.FrameGroup.Any(group =>
-                (IsLegacy ? group.SpriteInfo?.PatternLayers : group.SpriteInfo?.Layers) > 1);
+            UpdateFlattenAvailability();
             PreviewLayer.IsEnabled = SprAllLayers.IsEnabled && SprAllLayers.IsChecked != true;
             PreviewFloor.IsEnabled = PreviewFloor.Maximum > 1;
             SprAddonSlider.IsEnabled = A_SprPaternY.Value > 1;
@@ -198,6 +197,12 @@ namespace Assets_Editor
                 ANIMATION_LOOP_TYPE.Counted => 2,
                 _ => -1
             } : -1;
+        }
+
+        private void UpdateFlattenAvailability()
+        {
+            FlattenLayers.IsEnabled = !IsTexturePreviewActive && CurrentObjectAppearance.FrameGroup.Any(group =>
+                (IsLegacy ? group.SpriteInfo?.PatternLayers : group.SpriteInfo?.Layers) > 1);
         }
 
         private void A_Texture_ValueChanged(object sender, RoutedPropertyChangedEventArgs<object> e)

@@ -5,7 +5,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 using Tibia.Protobuf.Appearances;
 
 namespace Assets_Editor;
@@ -60,54 +59,31 @@ public partial class DatEditor
 
     private void DrawBounds()
     {
-        BoundsOverlay.Children.Clear();
-        if (!isObjectLoaded || (ShowBoundingBox.IsChecked != true && ShowBoundingSquare.IsChecked != true))
-            return;
-
-        var info = CurrentSpriteInfo;
-        var grid = SpriteViewerGrid;
-        int cols = IsLegacy ? (int)info.PatternWidth : 1;
-        int rows = IsLegacy ? (int)info.PatternHeight : 1;
-        if (cols <= 0 || rows <= 0)
-            return;
-
-        void Outline(double x, double y, double width, double height, Brush color)
+        if (!isObjectLoaded || SpriteViewerGrid.Children.Count == 0)
         {
-            if (width <= 0 || height <= 0)
-                return;
-            var rectangle = new Rectangle { Width = width, Height = height, Stroke = color, StrokeThickness = 1 };
-            Canvas.SetLeft(rectangle, x);
-            Canvas.SetTop(rectangle, y);
-            BoundsOverlay.Children.Add(rectangle);
+            TexturePreview.Source = null;
+            return;
         }
+        DrawTexturePreview();
+    }
 
-        if (grid.Children.Count == 0)
+    private void DrawPatternBounds(int row, int column, Rect pattern, Action<double, double, double, double, Brush> outline)
+    {
+        var info = CurrentSpriteInfo;
+        int direction = HasMissileDirections(info) ? MissileDirection(row * 3 + column)
+            : IsOutfitsMenuOpened() ? CurrentSprDir : 0;
+        if (direction < 0)
             return;
-        var image = (Image)grid.Children[0];
-        double width = image.Width * cols;
-        double height = image.Height * rows;
-        for (int row = 0; row + rows <= grid.RowDefinitions.Count; row += rows)
+        var boxes = info.BoundingBoxPerDirection;
+        if (ShowBoundingBox.IsChecked == true && boxes.Count > 0)
         {
-            double top = row * image.Height;
-            for (int col = 0; col + cols <= grid.ColumnDefinitions.Count; col += cols)
-            {
-                double left = col * image.Width;
-                int direction = HasMissileDirections(info) ? MissileDirection(row / rows * 3 + col / cols)
-                    : IsOutfitsMenuOpened() ? CurrentSprDir : 0;
-                if (direction < 0)
-                    continue;
-                var boxes = info.BoundingBoxPerDirection;
-                if (ShowBoundingBox.IsChecked == true && boxes.Count > 0)
-                {
-                    var box = boxes[Math.Min(direction, boxes.Count - 1)];
-                    Outline(left + box.X, top + box.Y, box.Width, box.Height, Brushes.Lime);
-                }
-                if (ShowBoundingSquare.IsChecked == true)
-                {
-                    double size = SquareSize(info);
-                    Outline(left + width - size, top + height - size, size, size, Brushes.Orange);
-                }
-            }
+            var box = boxes[Math.Min(direction, boxes.Count - 1)];
+            outline(pattern.X + box.X, pattern.Y + box.Y, box.Width, box.Height, Brushes.Lime);
+        }
+        if (ShowBoundingSquare.IsChecked == true)
+        {
+            double size = SquareSize(info);
+            outline(pattern.Right - size, pattern.Bottom - size, size, size, Brushes.Orange);
         }
     }
 
@@ -251,7 +227,7 @@ public partial class DatEditor
             info.ClearBoundingSquare();
     }
 
-    private static Int32Rect VisiblePixels(BitmapSource image)
+    private static Int32Rect VisiblePixels(BitmapSource image, bool ignoreMagenta = true)
     {
         int width = image.PixelWidth;
         int height = image.PixelHeight;
@@ -264,7 +240,7 @@ public partial class DatEditor
             {
                 int offset = (y * width + x) * 4;
                 if (pixels[offset + 3] == 0 ||
-                    (pixels[offset] == 255 && pixels[offset + 1] == 0 && pixels[offset + 2] == 255))
+                    (ignoreMagenta && pixels[offset] == 255 && pixels[offset + 1] == 0 && pixels[offset + 2] == 255))
                     continue;
                 left = Math.Min(left, x);
                 top = Math.Min(top, y);

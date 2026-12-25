@@ -173,7 +173,7 @@ namespace Assets_Editor
                 isObjectLoaded = false;
                 ResetDraftHistory();
                 SpriteViewerGrid.Children.Clear();
-                BoundsOverlay.Children.Clear();
+                TexturePreview.Source = null;
                 return;
             }
 
