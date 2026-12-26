@@ -314,11 +314,6 @@
                                 <materialDesign:PackIcon Kind="Sword" />
                             </MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem x:Name="SpriteStudioMenu" Header="Sprite Studio" Click="SpriteStudio_Click">
-                            <MenuItem.Icon>
-                                <materialDesign:PackIcon Kind="Palette" />
-                            </MenuItem.Icon>
-                        </MenuItem>
                         <MenuItem x:Name="ImportManagerMenu" Header="Import Manager" Click="Import_Click">
                             <MenuItem.Icon>
                                 <materialDesign:PackIcon Kind="ImageSync" />
@@ -335,7 +330,20 @@
                             </MenuItem.Icon>
                         </MenuItem>
                         <Separator/>
-                        <MenuItem Header="Optimize Assets..." Click="OptimizeAssets_Click"/>
+                        <MenuItem Header="Advanced">
+                            <MenuItem x:Name="SpecialMeaningMenu" Header="Special Meaning Appearances" Click="SpecialMeaning_Click">
+                                <MenuItem.Icon>
+                                    <materialDesign:PackIcon Kind="StarOutline"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem x:Name="SpriteStudioMenu" Header="Sprite Studio" Click="SpriteStudio_Click">
+                                <MenuItem.Icon>
+                                    <materialDesign:PackIcon Kind="Palette"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </MenuItem>
+						<Separator/>
+						<MenuItem Header="Optimize Assets..." Click="OptimizeAssets_Click"/>
                         <MenuItem Header="Lua Script Editor" Click="OpenLuaWindow_Click">
                             <MenuItem.Icon>
                                 <materialDesign:PackIcon Kind="Code"/>

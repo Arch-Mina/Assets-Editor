@@ -501,10 +501,10 @@ namespace Assets_Editor
             return frame => ids[frame] == null ? null : ReadObjectThumbnail(ids[frame], scaleInView);
         }
 
-        internal void LoadMissileThumbnail(ObjectThumbnails previews, ShowList row, FrameGroup group)
+        internal void LoadAppearanceThumbnail(ObjectThumbnails previews, ShowList row, FrameGroup group, int category)
         {
             if (group.SpriteInfo != null)
-                previews.Load(row, ThumbnailFrameCount(group.SpriteInfo), CreateModernThumbnailReader(group, 3, true));
+                previews.Load(row, ThumbnailFrameCount(group.SpriteInfo), CreateModernThumbnailReader(group, category, true));
         }
 
     }

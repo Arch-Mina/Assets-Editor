@@ -88,7 +88,7 @@ internal sealed class ProficiencyDialog : Window
         {
             var row = new ShowList { Id = missile.Id, Name = missile.Name };
             choices.Add(new MissileOption(row));
-            editor!.LoadMissileThumbnail(missilePreviews, row, missile.FrameGroup[0]);
+            editor!.LoadAppearanceThumbnail(missilePreviews, row, missile.FrameGroup[0], 3);
         }
         return choices.ToArray();
     }
