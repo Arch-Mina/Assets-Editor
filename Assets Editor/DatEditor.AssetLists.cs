@@ -247,7 +247,7 @@ public partial class DatEditor
     }
 
     private static ShowList? AssetAt(object source) =>
-        Utils.FindAncestorOrSelf<ListViewItem>(source as DependencyObject)?.DataContext as ShowList;
+        Utils.FindAncestorOrSelf<ListViewItem>(source as DependencyObject)?.Content as ShowList;
 
     private void OpenAssetMenu(object sender, MouseButtonEventArgs e)
     {
@@ -394,11 +394,12 @@ public partial class DatEditor
 
     private int TargetIndex(ListView list, DragEventArgs e)
     {
-        if (AssetAt(e.OriginalSource) is not { } item || draggedIds.Length == 0)
+        if (draggedIds.Length == 0 ||
+            ItemsControl.ContainerFromElement(list, e.OriginalSource as DependencyObject) is not ListViewItem container ||
+            container.Content is not ShowList item)
             return -1;
         if (list == SprListView && (!spriteSwapEnabled || item.Id == 0 || draggedIds[0] == 0))
             return -1;
-        var container = Utils.FindAncestorOrSelf<ListViewItem>((DependencyObject)e.OriginalSource);
         int index = list.ItemContainerGenerator.IndexFromContainer(container);
         if (index < 0 || index > list.Items.Count - draggedIds.Length)
             return -1;

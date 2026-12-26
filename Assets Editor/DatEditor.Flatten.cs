@@ -136,6 +136,20 @@ public partial class DatEditor
         }
 
         using var edit = BeginProjectEdit("flatten layers");
+        InstallTextureSprites(sheets, updates, reused, streams, first, next);
+        var pending = transparentSheets.FirstOrDefault(entry =>
+            entry.ObjectType == flattened.AppearanceType && entry.ObjectId == flattened.Id);
+        if (pending != null)
+            SetObjectTransparency(flattened, pending.BaseAlpha);
+        group[position] = flattened;
+        LoadSelectedObjectAppearances(flattened);
+        var sizes = sprites.Select(image => $"{image.PixelWidth}×{image.PixelHeight}").Distinct();
+        StatusBar.ShowMessage($"Flattened object {flattened.Id} into one layer. {string.Join(", ", sizes)}");
+    }
+
+    private void InstallTextureSprites(List<Catalog> sheets, Dictionary<Catalog, Catalog> updates,
+        List<int> reused, List<MemoryStream> streams, int first, int next)
+    {
         foreach (var (original, staged) in updates)
         {
             projectEdit!.TrackSheet(original);
@@ -151,14 +165,6 @@ public partial class DatEditor
             MainWindow.AllSprList.Add(new ShowList { Id = (uint)id });
         }
         CollectionViewSource.GetDefaultView(SprListView.ItemsSource).Refresh();
-        var pending = transparentSheets.FirstOrDefault(entry =>
-            entry.ObjectType == flattened.AppearanceType && entry.ObjectId == flattened.Id);
-        if (pending != null)
-            SetObjectTransparency(flattened, pending.BaseAlpha);
-        group[position] = flattened;
-        LoadSelectedObjectAppearances(flattened);
-        var sizes = sprites.Select(image => $"{image.PixelWidth}×{image.PixelHeight}").Distinct();
-        StatusBar.ShowMessage($"Flattened object {flattened.Id} into one layer. {string.Join(", ", sizes)}");
     }
 
     private static MemoryStream EncodeFlattenedSprite(BitmapSource image)

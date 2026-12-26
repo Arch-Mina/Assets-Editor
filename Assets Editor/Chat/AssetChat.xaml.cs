@@ -48,6 +48,25 @@ public partial class AssetChat : UserControl
         Prompt.Text = history.Instructions;
         Provider.SelectedIndex = history.Provider == "copilot" ? 1 : 0;
         DataObject.AddPastingHandler(Input, Paste);
+        DataObject.AddPastingHandler(Prompt, (_, e) =>
+        {
+            if (e.DataObject.GetDataPresent(DataFormats.UnicodeText))
+                e.FormatToApply = DataFormats.UnicodeText;
+            else e.CancelCommand();
+        });
+        foreach (var box in new[] { Input, Prompt })
+        {
+            box.CommandBindings.Add(new CommandBinding(ApplicationCommands.Copy, (_, e) =>
+            {
+                if (!box.Selection.IsEmpty) Copy(box.Selection.Text);
+                e.Handled = true;
+            }));
+        }
+        Scroll.CommandBindings.Add(new CommandBinding(ApplicationCommands.Copy, (_, e) =>
+        {
+            if (!Scroll.Selection.IsEmpty) Copy(SelectedTranscript());
+            e.Handled = true;
+        }));
         ShowPage();
         editor.Closed += (_, _) =>
         {
@@ -312,10 +331,12 @@ public partial class AssetChat : UserControl
     {
         if (Keyboard.Modifiers == ModifierKeys.None && e.Key is Key.Up or Key.Down)
         {
-            int line = Input.GetLineIndexFromCharacterIndex(Input.CaretIndex);
-            if (line >= 0 && (e.Key == Key.Up ? line == 0 : line == Input.LineCount - 1))
+            int direction = e.Key == Key.Up ? -1 : 1;
+            Input.CaretPosition.GetLineStartPosition(direction, out int moved);
+            if (moved == 0)
             {
-                Input.Select(e.Key == Key.Up ? 0 : Input.Text.Length, 0);
+                var point = direction < 0 ? Input.Document.ContentStart : Input.Document.ContentEnd;
+                Input.Selection.Select(point, point);
                 e.Handled = true;
             }
         }
@@ -351,7 +372,7 @@ public partial class AssetChat : UserControl
         else if (!Submit(message)) return;
         files.Clear();
         ShowFiles();
-        Input.Clear();
+        Input.Text = "";
         Input.Focus();
     }
 

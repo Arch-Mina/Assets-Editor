@@ -909,7 +909,12 @@
                                             <RowDefinition Height="*"/>
                                             <RowDefinition Height="Auto"/>
                                         </Grid.RowDefinitions>
-                                        <local:PreviewToolbar Margin="5,5,5,0">
+                                        <StackPanel Margin="5,5,5,0">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Content="Export spritesheet" Click="ExportTextureSheet_Click" Style="{StaticResource MaterialDesignFlatButton}" Padding="6,0"/>
+                                                <Button Content="Import spritesheet" Click="ImportTextureSheet_Click" Style="{StaticResource MaterialDesignFlatButton}" Padding="6,0"/>
+                                            </StackPanel>
+                                        <local:PreviewToolbar>
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,8,0">
                                             <Label Content="Background:" VerticalAlignment="Center"/>
                                             <xctk:ColorPicker x:Name="SprBackgroundPicker" Width="24" Height="24" VerticalAlignment="Center"
@@ -988,6 +993,7 @@
                                                 </StackPanel>
                                             </StackPanel>
                                         </local:PreviewToolbar>
+                                        </StackPanel>
                                     <StackPanel Grid.Row="2">
                                         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                                             <StackPanel Width="314" HorizontalAlignment="Center" Margin="5,12,5,5">

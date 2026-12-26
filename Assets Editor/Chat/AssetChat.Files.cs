@@ -59,6 +59,8 @@ public partial class AssetChat
                 e.CancelCommand();
                 AddFile("Pasted text.txt", "text", Utf8.GetBytes(text));
             }
+            else if (e.DataObject.GetDataPresent(DataFormats.UnicodeText))
+                e.FormatToApply = DataFormats.UnicodeText;
         }
         catch (Exception ex) { SetStatus(ex.Message); }
     }

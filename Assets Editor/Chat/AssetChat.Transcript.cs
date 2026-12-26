@@ -12,9 +12,9 @@ namespace Assets_Editor;
 
 public partial class AssetChat
 {
-    private Run? streaming;
+    private Paragraph? streaming;
     private Button? activity;
-    private Run? steps;
+    private Paragraph? steps;
 
     private void Copy(string text)
     {
@@ -27,7 +27,10 @@ public partial class AssetChat
         var button = new Button
         {
             ToolTip = title,
-            Content = icon.HasValue ? new PackIcon { Kind = icon.Value } : title,
+            Content = icon.HasValue ? new PackIcon { Kind = icon.Value } : new Emoji.Wpf.TextBlock
+            {
+                Text = title, TextTrimming = TextTrimming.CharacterEllipsis
+            },
             Style = (Style)FindResource(icon.HasValue ? "ChatIcon" : "ChatAction")
         };
         button.Click += (_, _) => run();
@@ -68,7 +71,7 @@ public partial class AssetChat
         }
         ConversationList.ScrollToTop();
         if (history.Conversations.Count == 0)
-            Transcript.Children.Add(new TextBlock
+            Transcript.Children.Add(new Emoji.Wpf.TextBlock
             {
                 Text = "Send a message to start a conversation.\nManage accounts in Preferences.",
                 Opacity = .7, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 40, 0, 0)
@@ -97,24 +100,56 @@ public partial class AssetChat
             open.Height = 50;
             open.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             var caption = new StackPanel();
-            caption.Children.Add(new TextBlock { Text = chat.Title, TextTrimming = TextTrimming.CharacterEllipsis });
-            caption.Children.Add(new TextBlock { Text = $"{chat.Messages.LastOrDefault()?.Time:g}  ·  {chat.Provider}", FontSize = 11, Opacity = .75 });
+            caption.Children.Add(new Emoji.Wpf.TextBlock { Text = chat.Title, TextTrimming = TextTrimming.CharacterEllipsis });
+            caption.Children.Add(new Emoji.Wpf.TextBlock { Text = $"{chat.Messages.LastOrDefault()?.Time:g}  ·  {chat.Provider}", FontSize = 11, Opacity = .75 });
             open.Content = caption;
             row.Children.Add(open);
             Transcript.Children.Add(row);
         }
     }
 
-    private static TextBox Selectable(string text) => new()
+    private static Emoji.Wpf.RichTextBox Selectable(string text) => new()
     {
-        IsReadOnly = true, IsUndoEnabled = false, TextWrapping = TextWrapping.Wrap, Text = text,
+        IsReadOnly = true, IsUndoEnabled = false, Text = text,
         Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(1, 2, 1, 2),
         Style = null, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
     };
 
     // Build plain runs only. A model response must never load XAML, images or external links.
+    private string SelectedTranscript()
+    {
+        var selection = Scroll.Selection;
+        var start = selection.Start;
+        var result = new System.Text.StringBuilder();
+        for (var point = start; point != null && point.CompareTo(selection.End) < 0;
+             point = point.GetNextContextPosition(LogicalDirection.Forward))
+        {
+            if (point.GetPointerContext(LogicalDirection.Forward) != TextPointerContext.ElementStart ||
+                point.GetAdjacentElement(LogicalDirection.Forward) is not Emoji.Wpf.EmojiInline emoji) continue;
+            result.Append(new TextRange(start, point).Text);
+            result.Append(emoji.Text);
+            start = emoji.ElementEnd;
+        }
+        if (start.CompareTo(selection.End) < 0) result.Append(new TextRange(start, selection.End).Text);
+        return result.ToString();
+    }
+
+    private static void AddColoredText(Paragraph paragraph, string text)
+    {
+        var run = new Run(text);
+        paragraph.Inlines.Add(run);
+        if (text.Any(c => c >= 0x2000)) Emoji.Wpf.FlowDocumentExtensions.SubstituteGlyphs(run);
+    }
+
     private static void FormatMessage(Section body, string text)
     {
+        if (!text.Contains('`') && !text.Contains("**") && !text.StartsWith('#') && !text.Contains("\n#"))
+        {
+            var plain = new Paragraph { Margin = new Thickness(0) };
+            AddColoredText(plain, text);
+            body.Blocks.Add(plain);
+            return;
+        }
         var mono = new FontFamily("Consolas");
         var shade = new SolidColorBrush(Color.FromArgb(32, 128, 128, 128));
         bool code = false;
@@ -152,8 +187,11 @@ public partial class AssetChat
                 else paragraph.Inlines.Add(new Bold(new Run(match.Value[2..^2])));
                 start = match.Index + match.Length;
             }
-            paragraph.Inlines.Add(new Run(content[start..]));
+            if (start < content.Length) paragraph.Inlines.Add(new Run(content[start..]));
         }
+        foreach (var run in body.Blocks.OfType<Paragraph>().SelectMany(p => p.Inlines)
+            .SelectMany(i => i is Span span ? span.Inlines.AsEnumerable() : new[] { i }).OfType<Run>().ToArray())
+            if (run.Text.Any(c => c >= 0x2000)) Emoji.Wpf.FlowDocumentExtensions.SubstituteGlyphs(run);
     }
 
     private void AddMessage(Message message)
@@ -165,7 +203,7 @@ public partial class AssetChat
             Padding = new Thickness(10, 4, 8, 7),
             Background = user ? new SolidColorBrush(Color.FromArgb(32, 90, 150, 195)) : Brushes.Transparent
         };
-        Scroll.Document.Blocks.Add(body);
+
         var header = new Paragraph { Margin = new Thickness(0) };
         header.Inlines.Add(new Bold(new Run(message.Author)));
         header.Inlines.Add(new Run($"   {message.Time:t}  {message.Info}   ") { FontSize = 11 });
@@ -173,16 +211,17 @@ public partial class AssetChat
         body.Blocks.Add(header);
         if (reply == message)
         {
-            streaming = new Run(message.Text);
-            body.Blocks.Add(new Paragraph(streaming) { Margin = new Thickness(0) });
+            streaming = new Paragraph { Margin = new Thickness(0) };
+            body.Blocks.Add(streaming);
         }
         else if (message.Text.Length > 0) FormatMessage(body, message.Text);
         foreach (var file in message.Files)
             body.Blocks.Add(new Paragraph(new InlineUIContainer(ActionButton(file.Name, () => Preview(file)))));
+        Scroll.Document.Blocks.Add(body);
         if (message.Steps.Count == 0 && request != message) return;
 
-        var list = new Run(string.Join(Environment.NewLine, message.Steps));
-        var details = new Paragraph(list) { FontSize = 12, Margin = new Thickness(12, 0, 0, 6) };
+        var details = new Paragraph() { FontSize = 12, Margin = new Thickness(12, 0, 0, 6) };
+        AddColoredText(details, string.Join(Environment.NewLine, message.Steps));
         var toggle = new Paragraph { Margin = new Thickness(0) };
         var button = ActionButton(ActivityLabel(message), () =>
         {
@@ -190,12 +229,12 @@ public partial class AssetChat
             else Scroll.Document.Blocks.InsertAfter(toggle, details);
         });
         toggle.Inlines.Add(new InlineUIContainer(button));
-        toggle.Inlines.Add(new InlineUIContainer(ActionButton("Copy steps", () => Copy(list.Text), PackIconKind.ContentCopy)));
+        toggle.Inlines.Add(new InlineUIContainer(ActionButton("Copy steps", () => Copy(string.Join(Environment.NewLine, message.Steps)), PackIconKind.ContentCopy)));
         Scroll.Document.Blocks.Add(toggle);
         if (request == message)
         {
             activity = button;
-            steps = list;
+            steps = details;
         }
     }
 
@@ -211,7 +250,7 @@ public partial class AssetChat
     {
         if (request == null || request.Steps.LastOrDefault() == text) return;
         request.Steps.Add(text);
-        steps.Text = string.Join(Environment.NewLine, request.Steps);
+        AddColoredText(steps, (request.Steps.Count == 1 ? "" : "\n") + text);
         activity.Content = ActivityLabel(request);
         SetStatus(text);
     }
@@ -227,11 +266,10 @@ public partial class AssetChat
         }
         if (complete)
         {
-            if (text.Length != 0) streaming.Text = text;
-            reply.Text = streaming.Text;
-            if (streaming.Parent is Paragraph paragraph && paragraph.Parent is Section section)
+            if (text.Length != 0) reply.Text = text;
+            if (streaming.Parent is Section section)
             {
-                section.Blocks.Remove(paragraph);
+                section.Blocks.Remove(streaming);
                 FormatMessage(section, reply.Text);
             }
             streaming = null;
@@ -239,8 +277,8 @@ public partial class AssetChat
         }
         else
         {
-            streaming.Text += text;
-            reply.Text = streaming.Text;
+            reply.Text += text;
+            AddColoredText(streaming, text);
         }
         if (follow) Scroll.ScrollToEnd();
     }
@@ -267,7 +305,7 @@ public partial class AssetChat
                 DockPanel.SetDock(button, Dock.Right);
                 row.Children.Add(button);
             }
-            row.Children.Add(new TextBlock
+            row.Children.Add(new Emoji.Wpf.TextBlock
             {
                 Text = item.Text.Length != 0 ? item.Text.ReplaceLineEndings(" ") : item.Files.FirstOrDefault()?.Name,
                 ToolTip = item.Text, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis

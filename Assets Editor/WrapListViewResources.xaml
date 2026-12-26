@@ -29,19 +29,23 @@
     <Style x:Key="AssetListItem" TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="materialDesign:ListBoxItemAssist.ShowSelection" Value="True"/>
-    </Style>
-    <Style x:Key="TileItem" TargetType="ListViewItem" BasedOn="{StaticResource AssetListItem}">
         <Setter Property="Padding" Value="0"/>
-        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListViewItem">
                     <Grid Background="Transparent">
                         <Border x:Name="Hover" Background="{DynamicResource MaterialDesignBody}" Opacity="0"/>
                         <Border x:Name="Selection" Background="{DynamicResource MaterialDesignBody}" Opacity="0"/>
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <GridViewRowPresenter x:Name="Columns" Content="{TemplateBinding Content}"
+                                              Columns="{TemplateBinding GridView.ColumnCollection}" VerticalAlignment="Center"/>
+                        <ContentPresenter x:Name="Tile" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="GridView.ColumnCollection" Value="{x:Null}">
+                            <Setter TargetName="Columns" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Tile" Property="Visibility" Value="Visible"/>
+                        </Trigger>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
                             <Setter TargetName="Hover" Property="Opacity" Value="0.12"/>
                         </Trigger>
@@ -55,6 +59,9 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+    <Style x:Key="TileItem" TargetType="ListViewItem" BasedOn="{StaticResource AssetListItem}">
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
     </Style>
     <Style x:Key="TilePreview" TargetType="Image">
         <Setter Property="Width" Value="{Binding Path=(local:AssetListView.PreviewSize), RelativeSource={RelativeSource Self}}"/>

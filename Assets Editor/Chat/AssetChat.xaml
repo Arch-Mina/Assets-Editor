@@ -1,6 +1,7 @@
 <UserControl x:Class="Assets_Editor.AssetChat"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:emoji="clr-namespace:Emoji.Wpf;assembly=Emoji.Wpf"
     xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
     AllowDrop="True" PreviewDragOver="DragFiles" PreviewDrop="DropFiles">
     <UserControl.Resources>
@@ -30,7 +31,7 @@
             </Button>
             <Button x:Name="Guest" DockPanel.Dock="Right" Style="{StaticResource ChatAction}" Visibility="Collapsed"
                     Content="Disconnect MCP client" Click="RevokeMcp"/>
-            <TextBlock x:Name="Heading" Text="Conversations" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" Margin="4,0"/>
+            <emoji:TextBlock x:Name="Heading" Text="Conversations" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" Margin="4,0"/>
         </DockPanel>
         <DockPanel x:Name="ChatPage" Grid.Row="1">
             <ScrollViewer DockPanel.Dock="Bottom" MaxHeight="86" VerticalScrollBarVisibility="Auto">
@@ -43,7 +44,7 @@
                         <Button Content="Reject" Click="RejectClick" Style="{StaticResource ChatAction}"/>
                     </StackPanel>
                     <ScrollViewer MaxHeight="110" VerticalScrollBarVisibility="Auto">
-                        <TextBlock x:Name="ReviewText" TextWrapping="Wrap"/>
+                        <emoji:TextBlock x:Name="ReviewText" TextWrapping="Wrap"/>
                     </ScrollViewer>
                 </DockPanel>
             </Border>
@@ -58,7 +59,7 @@
         <DockPanel Grid.Row="2" Margin="0,4">
             <Button DockPanel.Dock="Right" x:Name="Details" Content="Copy details" Visibility="Collapsed"
                     Style="{StaticResource ChatAction}" Click="CopyDetails"/>
-            <TextBlock x:Name="Status" VerticalAlignment="Center" Opacity=".82" TextWrapping="Wrap" MaxHeight="42" TextTrimming="CharacterEllipsis"/>
+            <emoji:TextBlock x:Name="Status" VerticalAlignment="Center" Opacity=".82" TextWrapping="Wrap" MaxHeight="42" TextTrimming="CharacterEllipsis"/>
         </DockPanel>
         <StackPanel Grid.Row="3" x:Name="Composer">
             <DockPanel Margin="0,3,0,7" x:Name="Options">
@@ -73,9 +74,11 @@
                 <TextBlock DockPanel.Dock="Right" Text="Effort" VerticalAlignment="Center" Margin="8,0,5,0"/>
                 <ComboBox x:Name="Model" DisplayMemberPath="Label" SelectionChanged="ModelChanged"/>
             </DockPanel>
-            <TextBox x:Name="Input" TextWrapping="Wrap" AcceptsReturn="True" MinLines="2" MaxLines="6" Padding="7"
+            <emoji:RichTextBox x:Name="Input" AcceptsReturn="True" MinHeight="52" MaxHeight="132" Padding="7"
                      VerticalScrollBarVisibility="Auto" md:HintAssist.Hint="Ask about your assets…"
-                     Style="{StaticResource MaterialDesignOutlinedTextBox}" PreviewKeyDown="InputKey" TextChanged="InputChanged"/>
+                     PreviewKeyDown="InputKey" TextChanged="InputChanged">
+                <FlowDocument PagePadding="0"><Paragraph Margin="0"/></FlowDocument>
+            </emoji:RichTextBox>
             <ScrollViewer MaxHeight="64" VerticalScrollBarVisibility="Auto">
                 <WrapPanel x:Name="DraftStrip"/>
             </ScrollViewer>
@@ -98,13 +101,13 @@
                 <DockPanel>
                     <Button x:Name="CodexLogout" Visibility="Collapsed" DockPanel.Dock="Right" Content="Sign out" Tag="codex" Click="Logout" Style="{StaticResource ChatAction}"/>
                     <Button x:Name="CodexLogin" DockPanel.Dock="Right" Content="Sign in" Tag="codex" Click="Login" Style="{StaticResource ChatAction}"/>
-                    <TextBlock x:Name="CodexStatus" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    <emoji:TextBlock x:Name="CodexStatus" TextWrapping="Wrap" VerticalAlignment="Center"/>
                 </DockPanel>
                 <TextBlock Text="GitHub Copilot" FontWeight="SemiBold" Margin="0,12,0,0"/>
                 <DockPanel>
                     <Button x:Name="CopilotLogout" Visibility="Collapsed" DockPanel.Dock="Right" Content="Sign out" Tag="copilot" Click="Logout" Style="{StaticResource ChatAction}"/>
                     <Button x:Name="CopilotLogin" DockPanel.Dock="Right" Content="Sign in" Tag="copilot" Click="Login" Style="{StaticResource ChatAction}"/>
-                    <TextBlock x:Name="CopilotStatus" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    <emoji:TextBlock x:Name="CopilotStatus" TextWrapping="Wrap" VerticalAlignment="Center"/>
                 </DockPanel>
                 <StackPanel Orientation="Horizontal">
                     <Button Content="Install Copilot SDK" Click="Setup" Style="{StaticResource ChatAction}"/>
@@ -115,8 +118,10 @@
                     Only send assets and attachments you want to share with your chosen provider. Changes require approval.
                 </TextBlock>
                 <TextBlock Text="Custom instructions" FontWeight="SemiBold" Margin="0,12,0,5"/>
-                <TextBox x:Name="Prompt" MinLines="4" MaxLines="10" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" AcceptsReturn="True" Padding="7"
-                         Style="{StaticResource MaterialDesignOutlinedTextBox}"/>
+                <emoji:RichTextBox x:Name="Prompt" MinHeight="88" MaxHeight="220" VerticalScrollBarVisibility="Auto"
+                                   AcceptsReturn="True" Padding="7">
+                    <FlowDocument PagePadding="0"><Paragraph Margin="0"/></FlowDocument>
+                </emoji:RichTextBox>
                 <TextBlock Text="External MCP access" FontWeight="SemiBold" Margin="0,12,0,4"/>
                 <TextBlock TextWrapping="Wrap" Opacity=".78" Text="Copy a single-use invitation for one external client to inspect assets and propose edits. Connect within two minutes. Revoke access to disconnect."/>
                 <StackPanel Orientation="Horizontal">
