@@ -74,26 +74,6 @@ namespace Assets_Editor
             ? SprBlendLayers.IsEnabled && SprBlendLayers.IsChecked == true
             : SprAllLayers.IsEnabled && SprAllLayers.IsChecked == true;
 
-        private bool IsTexturePreviewActive => ShowTextureGrid.IsChecked == true || TextureRepeat.SelectedIndex > 0;
-
-        private void TexturePreviewChanged(object sender, RoutedEventArgs e)
-        {
-            if (TextureDimensions == null)
-                return;
-
-            bool editable = !IsTexturePreviewActive;
-            TextureDimensions.IsEnabled = BoundingBoxes.IsEnabled = editable;
-            SpriteAnimationGroup.IsEnabled = SpriteFrameAnimationGroup.IsEnabled = editable;
-            SpriteViewerGrid.Visibility = editable ? Visibility.Visible : Visibility.Collapsed;
-            if (!isObjectLoaded)
-                return;
-
-            UpdateFlattenAvailability();
-            foreach (Image tile in SpriteViewerGrid.Children)
-                tile.AllowDrop = editable && !IsLayerPreviewActive;
-            DrawBounds();
-        }
-
         private void PreviewIndexChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
         {
             InternalUpdateThingPreview();
@@ -130,7 +110,7 @@ namespace Assets_Editor
             if (!isObjectLoaded)
                 return;
 
-            var group = CurrentObjectAppearance.FrameGroup[(int)SprGroupSlider.Value];
+            var group = CurrentObjectAppearance.FrameGroup[CurrentGroupIndex];
             var info = group.SpriteInfo;
             var animation = info.Animation;
             UpdateAnimationPreviewAvailability(animation);
@@ -153,8 +133,6 @@ namespace Assets_Editor
 
             var grid = SpriteViewerGrid;
             grid.Children.Clear();
-            grid.RowDefinitions.Clear();
-            grid.ColumnDefinitions.Clear();
 
             try
             {
@@ -175,10 +153,8 @@ namespace Assets_Editor
 
                 int columns = tileColumns * (outfit ? 1 : patternsX);
                 int rows = tileRows * (outfit ? 1 : patternsY);
-                for (int row = 0; row < rows; row++)
-                    grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                for (int column = 0; column < columns; column++)
-                    grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                previewColumns = columns;
+                previewRows = rows;
 
                 var tiles = new Dictionary<uint, BitmapSource>();
                 for (int row = 0; row < rows; row++)
@@ -221,7 +197,7 @@ namespace Assets_Editor
                             image = Utils.ToPreviewSource(GetPreviewSpriteStream(spriteId));
                             tiles.Add(spriteId, image);
                         }
-                        SetImageInGrid(row, column, image, spriteId, index);
+                        AddPreviewTile(image, spriteId, index);
                     }
                 }
             }
@@ -259,19 +235,20 @@ namespace Assets_Editor
             return Utils.ToPreviewSource(preview);
         }
 
-        private void SetImageInGrid(int row, int column, BitmapSource image, uint spriteId, int index)
+        private int previewColumns;
+        private int previewRows;
+
+        private void AddPreviewTile(BitmapSource image, uint spriteId, int index)
         {
             var control = new Image
             {
                 Width = IsLegacy ? 32 : image.PixelWidth,
                 Height = IsLegacy ? 32 : image.PixelHeight,
-                AllowDrop = !IsLayerPreviewActive && !IsTexturePreviewActive,
+                AllowDrop = !IsLayerPreviewActive,
                 ToolTip = spriteId.ToString(),
                 Tag = index,
                 Source = image
             };
-            Grid.SetRow(control, row);
-            Grid.SetColumn(control, column);
             control.MouseLeftButtonDown += Img_PreviewMouseLeftButtonDown;
             control.Drop += Spr_Drop;
             SpriteViewerGrid.Children.Add(control);
@@ -289,7 +266,7 @@ namespace Assets_Editor
 
         private void Spr_Drop(object sender, DragEventArgs e)
         {
-            if (!isObjectLoaded || IsLayerPreviewActive || IsTexturePreviewActive || sender is not Image target)
+            if (!isObjectLoaded || IsLayerPreviewActive || sender is not Image target || !target.IsHitTestVisible)
                 return;
 
             var ids = CurrentSpriteInfo.SpriteId;

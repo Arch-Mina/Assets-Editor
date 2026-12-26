@@ -50,6 +50,15 @@ namespace Assets_Editor
                         WindowState = WindowState.Maximized;
                 };
             }
+            else
+            {
+                SourceInitialized += (_, _) =>
+                {
+                    var work = SystemParameters.WorkArea;
+                    if (Width > work.Width || Height > work.Height)
+                        PositionWindow(this, new Rect(work.Left, work.Top, Width, Height));
+                };
+            }
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged += DisplaySettingsChanged;
             Closed += (_, _) => Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= DisplaySettingsChanged;
             InitialPanels.Children.Clear();
@@ -74,12 +83,18 @@ namespace Assets_Editor
 
         private static void ResizeSpriteColumn(object sender, SizeChangedEventArgs e)
         {
-            if (!e.WidthChanged || ((ListView)sender).View == null)
+            if (e.WidthChanged)
+                ResizeSpriteColumn((ListView)sender);
+        }
+
+        private static void ResizeSpriteColumn(ListView list)
+        {
+            if (list.View is not GridView view)
                 return;
-            var columns = ((GridView)((ListView)sender).View).Columns;
+            var columns = view.Columns;
             var sprite = columns[columns.Count - 1];
             var otherWidths = columns.Where(c => c != sprite).Sum(c => c.Width);
-            sprite.Width = Math.Max(112, e.NewSize.Width - otherWidths - SystemParameters.VerticalScrollBarWidth - 12);
+            sprite.Width = Math.Max(32, list.ActualWidth - otherWidths - SystemParameters.VerticalScrollBarWidth - 12);
         }
 
         private void AddPane(HeaderedContentControl view, MenuItem menu, int column, double width)
@@ -294,6 +309,24 @@ namespace Assets_Editor
         private Pane? dragging;
         private DockTarget? destination;
         private Rect? highlightedArea;
+
+        private void ObjectTabs_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            ((UniformGrid)sender).Columns = e.NewSize.Width < 240 ? 2 : 4;
+        }
+
+        private void PaneHeader_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            var pane = (HeaderedContentControl)((FrameworkElement)sender).TemplatedParent;
+            if (pane.Template.FindName("HeaderTools", pane) is not DockPanel tools ||
+                pane.Template.FindName("PaneTitle", pane) is not Border title)
+                return;
+
+            bool separateRow = tools.ActualWidth > 0 && pane.ActualWidth < tools.ActualWidth + 132;
+            Grid.SetRow(tools, separateRow ? 1 : 0);
+            tools.Margin = new Thickness(0, 0, separateRow ? 0 : 28, 0);
+            title.Margin = new Thickness(0, 0, 28 + (separateRow ? 0 : tools.ActualWidth), 0);
+        }
 
         private void PaneHeader_MouseDown(object sender, MouseButtonEventArgs e)
         {

@@ -231,6 +231,7 @@ public partial class DatEditor
             list.ItemsPanel = original.Panel;
             list.ItemContainerStyle = original.Style;
             list.View = original.View;
+            ResizeSpriteColumn(list);
         }
     }
 

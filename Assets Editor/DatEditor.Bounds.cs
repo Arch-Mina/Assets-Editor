@@ -59,6 +59,8 @@ public partial class DatEditor
 
     private void DrawBounds()
     {
+        if (TexturePreview == null)
+            return;
         if (!isObjectLoaded || SpriteViewerGrid.Children.Count == 0)
         {
             TexturePreview.Source = null;

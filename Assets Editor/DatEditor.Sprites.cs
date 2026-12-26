@@ -121,14 +121,24 @@ namespace Assets_Editor
         private bool isUpdatingFrame;
         public ObservableCollection<Box> BoundingBoxList = [];
 
-        private SpriteInfo CurrentSpriteInfo => CurrentObjectAppearance.FrameGroup[(int)SprGroupSlider.Value].SpriteInfo;
+        private int CurrentGroupIndex { get; set; }
+        private SpriteInfo CurrentSpriteInfo => CurrentObjectAppearance.FrameGroup[CurrentGroupIndex].SpriteInfo;
 
         private void ChangeGroupType(int group)
         {
             StopAnimationPreview();
             isObjectLoaded = false;
             var info = CurrentObjectAppearance.FrameGroup[group].SpriteInfo;
-            A_SprGroups.Value = CurrentObjectAppearance.FrameGroup.Count;
+            CurrentGroupIndex = group;
+            int count = CurrentObjectAppearance.FrameGroup.Count;
+            bool outfit = IsOutfitsMenuOpened();
+            A_SprGroups.Maximum = Math.Max(count, outfit ? 2 : byte.MaxValue);
+            A_SprGroups.Value = count;
+            SprGroupSlider.Maximum = count - 1;
+            SprGroupSlider.Value = group;
+            PreviewGroup.Maximum = count;
+            PreviewGroup.Value = group + 1;
+            PreviewGroup.IsEnabled = count > 1;
             if (IsLegacy)
             {
                 A_SprWidth.Value = (int)info.PatternWidth;
@@ -167,6 +177,7 @@ namespace Assets_Editor
             SprBlendLayer.IsEnabled = A_SprLayers.Value > 1;
             SprMount.IsEnabled = A_SprPaternZ.Value > 1;
             bool outfit = IsOutfitsMenuOpened();
+            UpdateTextureHints();
             SprBlendLayer.Visibility = outfit ? Visibility.Visible : Visibility.Collapsed;
             SprMount.Visibility = outfit && (!IsLegacy || loadedVersion.UsePatternZ) ? Visibility.Visible : Visibility.Collapsed;
             PreviewSelectors.Visibility = outfit ? Visibility.Collapsed : Visibility.Visible;
@@ -175,7 +186,8 @@ namespace Assets_Editor
             PreviewLayer.Value = Math.Clamp(PreviewLayer.Value ?? 1, 1, PreviewLayer.Maximum.Value);
             PreviewFloor.Value = Math.Clamp(PreviewFloor.Value ?? 1, 1, PreviewFloor.Maximum.Value);
             SprAllLayers.IsEnabled = PreviewLayer.Maximum > 1;
-            UpdateFlattenAvailability();
+            FlattenLayers.IsEnabled = CurrentObjectAppearance.FrameGroup.Any(group =>
+                (IsLegacy ? group.SpriteInfo?.PatternLayers : group.SpriteInfo?.Layers) > 1);
             PreviewLayer.IsEnabled = SprAllLayers.IsEnabled && SprAllLayers.IsChecked != true;
             PreviewFloor.IsEnabled = PreviewFloor.Maximum > 1;
             SprAddonSlider.IsEnabled = A_SprPaternY.Value > 1;
@@ -199,10 +211,28 @@ namespace Assets_Editor
             } : -1;
         }
 
-        private void UpdateFlattenAvailability()
+        private void UpdateTextureHints()
         {
-            FlattenLayers.IsEnabled = !IsTexturePreviewActive && CurrentObjectAppearance.FrameGroup.Any(group =>
-                (IsLegacy ? group.SpriteInfo?.PatternLayers : group.SpriteInfo?.Layers) > 1);
+            int category = ObjectMenu.SelectedIndex;
+            bool outfit = IsOutfitsMenuOpened();
+            bool mapPattern = category is 1 or 2;
+            GroupsHint.Visibility = outfit ? Visibility.Visible : Visibility.Collapsed;
+            LayersHint.Visibility = outfit || category == 2 ? Visibility.Visible : Visibility.Collapsed;
+            PatternWidthHint.Visibility = PatternHeightHint.Visibility = PatternDepthHint.Visibility =
+                outfit || mapPattern ? Visibility.Visible : Visibility.Collapsed;
+
+            LayersHint.ToolTip = outfit
+                ? "Layer 2 is the blend layer used to color the outfit."
+                : "With one layer, the effect is drawn above the player. With two layers, layer 1 is drawn below the player and layer 2 above.";
+            PatternWidthHint.ToolTip = outfit
+                ? "Number of directions the outfit can face."
+                : "The map X coordinate selects the horizontal pattern variant.";
+            PatternHeightHint.ToolTip = outfit
+                ? "Base outfit + number of addons available."
+                : "The map Y coordinate selects the vertical pattern variant.";
+            PatternDepthHint.ToolTip = outfit
+                ? "Outfit states: 1 = base, 2 = mounted."
+                : "The map Z coordinate (floor) selects the depth variant.";
         }
 
         private void A_Texture_ValueChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
@@ -213,21 +243,48 @@ namespace Assets_Editor
             if (sender == A_SprGroups)
             {
                 var groups = CurrentObjectAppearance.FrameGroup;
-                if (value == 1 && groups.Count == 2)
+                if (value < 1 || value > A_SprGroups.Maximum)
+                    return;
+                int selected = CurrentGroupIndex;
+                if (value < groups.Count)
                 {
-                    groups.RemoveAt(1);
-                    if (IsLegacy)
-                        groups[0].FixedFrameGroup = FIXED_FRAME_GROUP.OutfitMoving;
+                    groups.RemoveAt(selected);
+                    while (groups.Count > value)
+                        groups.RemoveAt(groups.Count - 1);
+                    selected = Math.Min(selected, groups.Count - 1);
                 }
-                else if (value == 2 && groups.Count == 1)
+                else if (value == 2 && groups.Count == 1 && IsOutfitsMenuOpened())
                 {
                     groups[0].FixedFrameGroup = FIXED_FRAME_GROUP.OutfitIdle;
                     var moving = groups[0].Clone();
                     moving.FixedFrameGroup = FIXED_FRAME_GROUP.OutfitMoving;
                     groups.Add(moving);
+                    if (IsModern)
+                    {
+                        groups[0].Id = (uint)FIXED_FRAME_GROUP.OutfitIdle;
+                        moving.Id = (uint)FIXED_FRAME_GROUP.OutfitMoving;
+                    }
+                    selected = 1;
                 }
-                SprGroupSlider.Value = 0;
-                ChangeGroupType(0);
+                else if (value > groups.Count && !IsOutfitsMenuOpened() && IsModern)
+                {
+                    var source = groups[selected];
+                    var ids = groups.Select(group => group.Id).ToHashSet();
+                    uint id = 0;
+                    while (groups.Count < value)
+                    {
+                        while (ids.Contains(id))
+                            id++;
+                        var copy = source.Clone();
+                        copy.Id = id++;
+                        groups.Add(copy);
+                    }
+                    selected = groups.Count - 1;
+                }
+                else
+                    return;
+
+                ChangeGroupType(selected);
                 RecordDraft();
                 return;
             }
@@ -246,72 +303,88 @@ namespace Assets_Editor
                 return;
             }
 
-            if (A_SprLayers.Value == null || A_SprPaternX.Value == null || A_SprPaternY.Value == null ||
-                A_SprPaternZ.Value == null || A_SprAnimation.Value == null ||
-                IsLegacy && (A_SprWidth.Value == null || A_SprHeight.Value == null))
-                return;
-
-            isObjectLoaded = false;
+            var group = CurrentObjectAppearance.FrameGroup[CurrentGroupIndex];
+            var next = info.Clone();
             if (IsLegacy)
             {
-                info.PatternWidth = (uint)A_SprWidth.Value;
-                info.PatternHeight = (uint)A_SprHeight.Value;
-                info.PatternLayers = (uint)A_SprLayers.Value;
-                info.PatternX = (uint)A_SprPaternX.Value;
-                info.PatternY = (uint)A_SprPaternY.Value;
-                info.PatternZ = (uint)A_SprPaternZ.Value;
-                info.PatternFrames = (uint)A_SprAnimation.Value;
+                if (sender == A_SprWidth) next.PatternWidth = (uint)value;
+                if (sender == A_SprHeight) next.PatternHeight = (uint)value;
+                if (sender == A_SprLayers) next.PatternLayers = (uint)value;
+                if (sender == A_SprPaternX) next.PatternX = (uint)value;
+                if (sender == A_SprPaternY) next.PatternY = (uint)value;
+                if (sender == A_SprPaternZ) next.PatternZ = (uint)value;
+                if (sender == A_SprAnimation) next.PatternFrames = (uint)value;
             }
             else
             {
-                info.Layers = (uint)A_SprLayers.Value;
-                info.PatternWidth = (uint)A_SprPaternX.Value;
-                info.PatternHeight = (uint)A_SprPaternY.Value;
-                info.PatternDepth = (uint)A_SprPaternZ.Value;
+                if (sender == A_SprLayers) next.Layers = (uint)value;
+                if (sender == A_SprPaternX) next.PatternWidth = (uint)value;
+                if (sender == A_SprPaternY) next.PatternHeight = (uint)value;
+                if (sender == A_SprPaternZ) next.PatternDepth = (uint)value;
             }
 
-            int frames = (int)A_SprAnimation.Value;
             if (sender == A_SprAnimation)
             {
-                StopAnimationPreview();
-                if (frames == 1)
-                    info.Animation = null;
+                if (value == 1)
+                    next.Animation = null;
                 else
                 {
-                    info.Animation ??= new SpriteAnimation
+                    next.Animation ??= new SpriteAnimation
                     {
                         AnimationMode = ANIMATION_ANIMATION_MODE.AnimationAsynchronized,
                         DefaultStartPhase = 0,
                         LoopType = ANIMATION_LOOP_TYPE.Infinite
                     };
-                    var phases = info.Animation.SpritePhase;
-                    while (phases.Count < frames)
-                        phases.Add(new SpritePhase { DurationMin = 100, DurationMax = 100 });
-                    while (phases.Count > frames)
+                    uint duration = ObjectMenu.SelectedIndex switch
+                    {
+                        0 => 300,
+                        1 => 500,
+                        3 => 75,
+                        _ => 100
+                    };
+                    var phases = next.Animation.SpritePhase;
+                    while (phases.Count < value)
+                        phases.Add(new SpritePhase { DurationMin = duration, DurationMax = duration });
+                    while (phases.Count > value)
                         phases.RemoveAt(phases.Count - 1);
+                    if (next.Animation.DefaultStartPhase >= value)
+                        next.Animation.DefaultStartPhase = 0;
                 }
             }
 
-            int count = (int)(A_SprLayers.Value * A_SprPaternX.Value * A_SprPaternY.Value * A_SprPaternZ.Value * frames);
-            if (IsLegacy)
-                count *= (int)(info.PatternWidth * info.PatternHeight);
+            try
+            {
+                ResizeTexture(group, next);
+            }
+            catch (Exception ex)
+            {
+                isObjectLoaded = false;
+                ((Xceed.Wpf.Toolkit.IntegerUpDown)sender).Value = (int?)e.OldValue;
+                isObjectLoaded = true;
+                StatusBar.ShowMessage($"Unable to resize texture. {ex.Message}");
+                return;
+            }
 
-            while (info.SpriteId.Count > count)
-                info.SpriteId.RemoveAt(info.SpriteId.Count - 1);
-            while (info.SpriteId.Count < count)
-                info.SpriteId.Add(0);
-
-            UpdateSpriteControls(info);
+            StopAnimationPreview();
+            isObjectLoaded = false;
+            group.SpriteInfo = next;
+            UpdateSpriteControls(next);
             isObjectLoaded = true;
-            ForceSliderChange();
+            InternalUpdateThingPreview();
             RecordDraft();
         }
 
         private void SprGroupSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
-            if (isObjectLoaded && !isUpdatingFrame && CurrentObjectAppearance != null &&
-                SprGroupSlider.Value < CurrentObjectAppearance.FrameGroup.Count)
+            if (isObjectLoaded && !isUpdatingFrame && IsOutfitsMenuOpened())
                 ChangeGroupType((int)SprGroupSlider.Value);
+        }
+
+        private void PreviewGroup_ValueChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
+        {
+            if (isObjectLoaded && !IsOutfitsMenuOpened() && e.NewValue is int number &&
+                number >= 1 && number <= CurrentObjectAppearance.FrameGroup.Count)
+                ChangeGroupType(number - 1);
         }
 
         private void ChangeDirection(object sender, System.Windows.Input.MouseButtonEventArgs e)

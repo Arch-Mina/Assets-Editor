@@ -17,7 +17,7 @@ public partial class DatEditor
 {
     private void FlattenLayers_Click(object sender, RoutedEventArgs e)
     {
-        if (!isObjectLoaded || IsTexturePreviewActive || IsOutfitsMenuOpened() || loadedAppearance == null)
+        if (!isObjectLoaded || IsOutfitsMenuOpened() || loadedAppearance == null)
             return;
         if (ObjListView.SelectedItems.Count != 1)
         {

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Windows;
 using System.Windows.Controls;
+using MaterialDesignThemes.Wpf;
 using Tibia.Protobuf.Appearances;
 
 namespace Assets_Editor
@@ -25,7 +26,7 @@ namespace Assets_Editor
             if (!isObjectLoaded || CurrentObjectAppearance == null)
                 return null;
 
-            int groupIndex = (int)SprGroupSlider.Value;
+            int groupIndex = CurrentGroupIndex;
             if (groupIndex < 0 || groupIndex >= CurrentObjectAppearance.FrameGroup.Count)
                 return null;
 
@@ -45,7 +46,7 @@ namespace Assets_Editor
             if (animationPreviewTimer.IsEnabled)
             {
                 animationPreviewTimer.Stop();
-                SprAnimationPlayPauseButton.Content = "Play";
+                SprAnimationIcon.Kind = PackIconKind.Play;
                 return;
             }
 
@@ -56,7 +57,7 @@ namespace Assets_Editor
             if (SprFramesSlider.Value < 0 || SprFramesSlider.Value >= animation.SpritePhase.Count)
                 SprFramesSlider.Value = 0;
 
-            SprAnimationPlayPauseButton.Content = "Pause";
+            SprAnimationIcon.Kind = PackIconKind.Pause;
             RestartAnimationPreviewTimer();
         }
 
@@ -64,7 +65,7 @@ namespace Assets_Editor
         {
             animationPreviewTimer.Stop();
             animationPreviewDirection = 1;
-            SprAnimationPlayPauseButton.Content = "Play";
+            SprAnimationIcon.Kind = PackIconKind.Play;
         }
 
         private void RestartAnimationPreviewTimer()
@@ -86,7 +87,7 @@ namespace Assets_Editor
                 (minimumDuration, maximumDuration) = (maximumDuration, minimumDuration);
 
             long duration = Random.Shared.NextInt64(minimumDuration, maximumDuration + 1);
-            if (SprGroupSlider.Value > 0)
+            if (IsOutfitsMenuOpened() && CurrentGroupIndex > 0)
                 duration = Math.Max(1, duration / 3);
             animationPreviewTimer.Stop();
             animationPreviewTimer.Interval = TimeSpan.FromMilliseconds(Math.Max(1, duration));

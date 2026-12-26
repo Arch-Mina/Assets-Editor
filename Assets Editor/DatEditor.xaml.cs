@@ -205,6 +205,11 @@ namespace Assets_Editor
             luaWindow.Show();
         }
 
+        private void ResetBackground_Click(object sender, RoutedEventArgs e)
+        {
+            SprBackgroundPicker.SelectedColor = Colors.Gray;
+        }
+
         private void ResetZoom_Click(object sender, RoutedEventArgs e) {
             ZoomSlider.Value = 1;
         }

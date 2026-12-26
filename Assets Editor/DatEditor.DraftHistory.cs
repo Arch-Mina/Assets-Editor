@@ -78,7 +78,7 @@ public partial class DatEditor
 
     private Draft CaptureDraft() => new(CurrentObjectAppearance.Clone(),
         propertyFields.Select(field => field.Control.GetValue(field.Property)).ToArray(),
-        NpcDataList.Select(npc => npc.Clone()).ToArray(), (int)SprGroupSlider.Value,
+        NpcDataList.Select(npc => npc.Clone()).ToArray(), CurrentGroupIndex,
         (int)SprFramesSlider.Value, hasPropertyChanges);
 
     private void ResetDraftHistory()
@@ -123,7 +123,6 @@ public partial class DatEditor
             NpcDataList.Clear();
             NpcDataList.AddRange(state.Npcs.Select(npc => npc.Clone()));
             A_FlagNPCData.Items.Refresh();
-            SprGroupSlider.Value = state.Group;
             ChangeGroupType(state.Group);
             SprFramesSlider.Value = state.Frame;
             hasPropertyChanges = state.Changed;

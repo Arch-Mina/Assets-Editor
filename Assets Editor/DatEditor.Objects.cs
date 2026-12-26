@@ -182,7 +182,9 @@ namespace Assets_Editor
                 outfit ? Visibility.Visible : Visibility.Hidden;
             OutfitOptions.Visibility = outfit ? Visibility.Visible : Visibility.Collapsed;
             bool showGroups = !IsLegacy || outfit && MainWindow.GetCurrentPreset()?.FrameGroups == true;
-            GroupSelector.Visibility = GroupCountRow.Visibility = showGroups ? Visibility.Visible : Visibility.Collapsed;
+            GroupCountRow.Visibility = showGroups ? Visibility.Visible : Visibility.Collapsed;
+            GroupSelector.Visibility = showGroups && outfit ? Visibility.Visible : Visibility.Collapsed;
+            PreviewGroupSelector.Visibility = showGroups && !outfit ? Visibility.Visible : Visibility.Collapsed;
             AddonSelector.Visibility = outfit ? Visibility.Visible : Visibility.Collapsed;
             if (IsLegacy)
                 ObjListViewSelectedIndex.Value = (int)item.Id;
@@ -207,15 +209,6 @@ namespace Assets_Editor
             if (ObjListView.SelectedItems.Count > 1)
                 LoadBatchFlags();
             hasPropertyChanges = false;
-            isUpdatingFrame = true;
-            try
-            {
-                SprGroupSlider.Value = 0;
-            }
-            finally
-            {
-                isUpdatingFrame = false;
-            }
             ChangeGroupType(0);
             ResetDraftHistory();
         }
