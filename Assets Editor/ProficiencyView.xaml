@@ -1,0 +1,67 @@
+<UserControl x:Class="Assets_Editor.ProficiencyView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <DataTemplate x:Key="MissileTemplate">
+            <StackPanel Orientation="Horizontal" Margin="0,3">
+                <Image Source="{Binding Preview.Image}" Width="48" Height="48" Margin="0,0,10,0"
+                       RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="RowTemplate">
+            <TextBlock Text="{Binding Label}" TextWrapping="Wrap"/>
+        </DataTemplate>
+        <Style TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
+            <Setter Property="ItemTemplate" Value="{StaticResource RowTemplate}"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
+            <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Margin" Value="2"/>
+            <Setter Property="Padding" Value="7,0"/>
+            <Setter Property="Height" Value="28"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid Margin="6">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="2*" MinWidth="100"/>
+            <ColumnDefinition Width="6*" MinWidth="150"/>
+            <ColumnDefinition Width="2*" MinWidth="100"/>
+        </Grid.ColumnDefinitions>
+        <DockPanel Margin="0,0,6,0">
+            <TextBox x:Name="Search" DockPanel.Dock="Top" ToolTip="Search by ID or name" TextChanged="SearchChanged"/>
+            <ListBox x:Name="Records" SelectionChanged="RecordChanged"/>
+        </DockPanel>
+        <DockPanel Grid.Column="1">
+            <TextBlock x:Name="Heading" DockPanel.Dock="Top" FontWeight="SemiBold" Margin="4" TextWrapping="Wrap"/>
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="#183E40">
+                <UniformGrid x:Name="Levels" Rows="1" VerticalAlignment="Stretch"/>
+            </ScrollViewer>
+        </DockPanel>
+        <DockPanel Grid.Column="2" Margin="6,0,0,0">
+            <TextBlock x:Name="ItemCount" DockPanel.Dock="Top" Margin="4" FontWeight="SemiBold"/>
+            <ListBox x:Name="Items" MouseDoubleClick="ItemOpened"/>
+        </DockPanel>
+        <WrapPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,5,0,0" x:Name="EditorTools">
+            <Button Content="New" Click="NewRecord"/>
+            <Button x:Name="Rename" Content="Name / version" Click="EditRecord"/>
+            <Button x:Name="Delete" Content="Delete" Click="DeleteRecord"/>
+            <Button x:Name="AddLevel" Content="+ Level" Click="AddLevelClicked"/>
+            <Button x:Name="RemoveLevel" Content="− Level" Click="RemoveLevelClicked"/>
+            <Button x:Name="AddPerk" Content="+ Perk" Click="AddPerkClicked"/>
+            <Button x:Name="EditPerk" Content="Edit perk" Click="EditPerkClicked"/>
+            <Button x:Name="RemovePerk" Content="− Perk" Click="RemovePerkClicked"/>
+        </WrapPanel>
+        <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" x:Name="PickerTools">
+            <Button x:Name="Edit" Content="Edit" Click="OpenEditor"/>
+            <Button x:Name="Choose" Content="Select" Click="ChooseRecord" IsDefault="True"/>
+            <Button Content="Cancel" IsCancel="True"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

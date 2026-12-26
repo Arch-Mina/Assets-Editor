@@ -68,6 +68,12 @@ namespace Assets_Editor
             AddPane(SpritesPane, SpriteListMenu, 2, 225);
             TemplatesPane.Content = new TemplatesWindow(this);
             AddPane(TemplatesPane, TemplatesMenu, 2, 270);
+            ProficiencyMenu.Visibility = IsModern ? Visibility.Visible : Visibility.Collapsed;
+            if (IsModern)
+            {
+                ProficiencyPane.Content = new ProficiencyView(this, false);
+                AddPane(ProficiencyPane, ProficiencyMenu, 1, 900);
+            }
             RestoreAssetView(ObjectsPane, ObjListView);
             RestoreAssetView(SpritesPane, SprListView);
             SpritesPane.Loaded += (_, _) => UpdateSpriteLock();
@@ -100,8 +106,16 @@ namespace Assets_Editor
         private void AddPane(HeaderedContentControl view, MenuItem menu, int column, double width)
         {
             var saved = MainWindow.SettingsList.EditorLayout?.GetValueOrDefault(view.Name);
-            var layout = saved is { Column: >= 0 and < 4, Row: >= 0 and < 4, Width: > 0 and < 100000, Height: > 0 and < 100000 }
+            int limit = IsModern ? 5 : 4;
+            var layout = saved is { Column: >= 0, Row: >= 0, Width: > 0 and < 100000, Height: > 0 and < 100000 }
+                && saved.Column < limit && saved.Row < limit
                 ? saved : new PaneLayout { Column = column, Width = width };
+            if (view == ProficiencyPane && layout != saved)
+            {
+                layout.Hidden = true;
+                layout.Row = panes.Count(p => p.Layout.Column == column);
+                layout.FloatingBounds = new Rect(100, 100, 1050, 620);
+            }
             if (view == TemplatesPane && layout != saved)
             {
                 layout.Hidden = !MainWindow.SettingsList.TemplatesVisible;
@@ -132,7 +146,12 @@ namespace Assets_Editor
                 if (pane.FloatingWindow is { } window)
                     pane.Layout.FloatingBounds = window.RestoreBounds;
             }
-            MainWindow.SettingsList.EditorLayout = panes.ToDictionary(p => p.View.Name, p => p.Layout);
+            var savedProficiency = MainWindow.SettingsList.EditorLayout?.GetValueOrDefault(ProficiencyPane.Name);
+            MainWindow.SettingsList.EditorLayout = panes.Where(p => p.View != ProficiencyPane || !p.Layout.Hidden ||
+                MainWindow.SettingsList.EditorLayout?.ContainsKey(p.View.Name) == true)
+                .ToDictionary(p => p.View.Name, p => p.Layout);
+            if (IsLegacy && savedProficiency != null)
+                MainWindow.SettingsList.EditorLayout[ProficiencyPane.Name] = savedProficiency;
             MainWindow.SettingsList.TemplatesVisible = !panes.Single(p => p.View == TemplatesPane).Layout.Hidden;
             if (!RestoreBounds.IsEmpty)
             {

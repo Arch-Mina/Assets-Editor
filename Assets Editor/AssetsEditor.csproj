@@ -38,6 +38,7 @@
 
   <ItemGroup>
     <Resource Include="Resources\Walking_000.png" />
+    <Resource Include="Resources\Proficiency\*.png" />
   </ItemGroup>
 
   <ItemGroup>

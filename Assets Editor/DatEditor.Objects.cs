@@ -477,10 +477,16 @@ namespace Assets_Editor
                 };
             }
 
+            return CreateModernThumbnailReader(group, ObjectMenu.SelectedIndex, ScaleInView(ObjListView));
+        }
+
+        private Func<int, System.Windows.Media.Imaging.BitmapSource?> CreateModernThumbnailReader(
+            FrameGroup group, int category, bool scaleInView)
+        {
             var info = group.SpriteInfo;
-            int x = ObjectMenu.SelectedIndex is 0 or 2 ? Math.Clamp((int)info.PatternWidth - 1, 0, 2) : 0;
-            int y = ObjectMenu.SelectedIndex == 2 ? Math.Clamp((int)info.PatternHeight - 1, 0, 1) : 0;
-            int layers = IsOutfitsMenuOpened() ? 1 : Math.Max(1, (int)info.Layers);
+            int x = category is 0 or 2 ? Math.Clamp((int)info.PatternWidth - 1, 0, 2) : 0;
+            int y = category == 2 ? Math.Clamp((int)info.PatternHeight - 1, 0, 1) : 0;
+            int layers = category == 0 ? 1 : Math.Max(1, (int)info.Layers);
             int frameCount = ThumbnailFrameCount(info);
             var ids = new uint[frameCount][];
             for (int frame = 0; frame < frameCount; frame++)
@@ -492,8 +498,13 @@ namespace Assets_Editor
                 for (int layer = 0; layer < layers; layer++)
                     ids[frame][layer] = info.SpriteId[index + layer];
             }
-            bool scaleInView = ScaleInView(ObjListView);
             return frame => ids[frame] == null ? null : ReadObjectThumbnail(ids[frame], scaleInView);
+        }
+
+        internal void LoadMissileThumbnail(ObjectThumbnails previews, ShowList row, FrameGroup group)
+        {
+            if (group.SpriteInfo != null)
+                previews.Load(row, ThumbnailFrameCount(group.SpriteInfo), CreateModernThumbnailReader(group, 3, true));
         }
 
     }

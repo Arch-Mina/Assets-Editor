@@ -303,8 +303,7 @@ public partial class DatEditor
             var entry = catalog[i];
             if (entry.Type != "proficiencies")
                 continue;
-            var input = entry.PendingSheetData ?? File.ReadAllBytes(Path.Combine(MainWindow._assetsPath, entry.File));
-            var records = JArray.Parse(Encoding.UTF8.GetString(input).TrimStart('\uFEFF'));
+            var records = ReadProficiencies(entry);
             var unused = records.Where(record => record["ProficiencyId"]?.Type == JTokenType.Integer &&
                 !used.Contains(record["ProficiencyId"]!.Value<uint>())).ToArray();
             if (unused.Length == 0)
@@ -312,16 +311,27 @@ public partial class DatEditor
             foreach (var record in unused)
                 record.Remove();
             removed += unused.Length;
-            var bytes = Encoding.UTF8.GetBytes(records.ToString(Formatting.Indented));
-            string name = $"proficiencies-{Convert.ToHexStringLower(SHA256.HashData(bytes))}.json";
-            var path = Path.Combine(MainWindow._assetsPath, name);
-            bool exists = File.Exists(path);
-            if (exists && !File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes))
-                throw new IOException($"Conflicting proficiency file {name}.");
-            catalog[i] = new Catalog { Type = entry.Type, File = name, PendingSheetData = exists ? null : bytes,
-                Area = entry.Area, Version = entry.Version };
+            catalog[i] = StageProficiencies(entry, records);
         }
         return removed;
+    }
+
+    private static JArray ReadProficiencies(Catalog entry)
+    {
+        var input = entry.PendingSheetData ?? File.ReadAllBytes(Path.Combine(MainWindow._assetsPath, entry.File));
+        return JArray.Parse(Encoding.UTF8.GetString(input).TrimStart((char)0xfeff));
+    }
+
+    private static Catalog StageProficiencies(Catalog entry, JArray records)
+    {
+        var bytes = Encoding.UTF8.GetBytes(records.ToString(Formatting.Indented));
+        string name = $"proficiencies-{Convert.ToHexStringLower(SHA256.HashData(bytes))}.json";
+        var path = Path.Combine(MainWindow._assetsPath, name);
+        bool exists = File.Exists(path);
+        if (exists && !File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes))
+            throw new IOException($"Conflicting proficiency file {name}.");
+        return new Catalog { Type = entry.Type, File = name, PendingSheetData = exists ? null : bytes,
+            Area = entry.Area, Version = entry.Version };
     }
 
     private void RestoreOptimization(OptimizationState state, int category)

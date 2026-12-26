@@ -342,6 +342,7 @@
                         <MenuItem x:Name="ObjectPropertiesMenu" Header="Object Properties" IsCheckable="True"/>
                         <MenuItem x:Name="SpriteListMenu" Header="Sprite List" IsCheckable="True"/>
                         <MenuItem x:Name="TemplatesMenu" Header="Templates" IsCheckable="True"/>
+                        <MenuItem x:Name="ProficiencyMenu" Header="Proficiency Editor" IsCheckable="True"/>
                     </MenuItem>
                     <MenuItem Header="_About">
                         <MenuItem Header="About" Click="About_Click">
@@ -369,6 +370,7 @@
         </DockPanel>
         <Grid x:Name="InitialPanels" Visibility="Collapsed">
             <HeaderedContentControl x:Name="TemplatesPane" MinWidth="270" MinHeight="220" Style="{StaticResource ToolPane}"/>
+            <HeaderedContentControl x:Name="ProficiencyPane" MinWidth="420" MinHeight="300" Style="{StaticResource ToolPane}"/>
             <HeaderedContentControl x:Name="ObjectsPane" MinWidth="180" MinHeight="220" Style="{StaticResource ToolPane}">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -759,10 +761,11 @@
                                                 <Label Content="Slot Count:" Width="75" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                                 <xctk:IntegerUpDown x:Name="A_FlagImbueableSlotCount" Margin="0,0,0,0" Width="80" Minimum="0"/>
                                             </StackPanel>
-                                            <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
                                                 <CheckBox x:Name="A_FlagProficiency" Content="Proficiency" Width="165" Margin="0,-1,0,0" Padding="4,0,0,0"/>
                                                 <Label Content="Proficiency Id:" Width="85" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                                 <xctk:IntegerUpDown x:Name="A_FlagProficiencyId" Margin="0,0,0,0" Width="70" Minimum="0"/>
+                                                <Button Content="Select" Click="SelectProficiency_Click" Margin="5,0,0,0" Padding="6,0" Height="24"/>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
                                                 <Label Content="Minimum Level:" Width="110" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
