@@ -375,7 +375,7 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="40"/>
-                        <RowDefinition Height="75"/>
+                        <RowDefinition Height="80"/>
                     </Grid.RowDefinitions>
                     <TabControl x:Name="ObjectMenu" SelectionChanged="ObjectMenuChanged" SelectedIndex="0">
                         <TabControl.Template>
@@ -424,50 +424,51 @@
                         </ListView.View>
                     </local:AssetListView>
                     <xctk:IntegerUpDown Grid.Row="2" x:Name="ObjListViewSelectedIndex" ParsingNumberStyle="Integer" ValueChanged="ObjListViewSelectedIndex_ValueChanged" Minimum="0" Focusable="False" Margin="0,5,0,0" Background="{DynamicResource MaterialDesignLightSeparatorBackground}"/>
-                    <Border Grid.Row="3" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Top" HorizontalAlignment="Stretch" Margin="-1,5,-1,-1">
-                        <Grid>
+                    <Border Grid.Row="3" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" Margin="-1,5,-1,0">
+                        <Grid Margin="3,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="35"/>
-                                <ColumnDefinition Width="35"/>
+                                <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="35"/>
-                                <RowDefinition Height="35"/>
-                            </Grid.RowDefinitions>
-                            <StackPanel Grid.Column="0" Grid.RowSpan="2" Orientation="Vertical">
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <Button x:Name="ObjectClone" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ContentDuplicate}" Width="35" Height="35" ToolTip="Duplicate Object" materialDesign:RippleAssist.IsDisabled="True" Click="ObjectClone_Click"/>
-                                    <Button x:Name="CopyFlags" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ArrangeBringForward}" Width="35" Height="35" ToolTip="Copy Flags" materialDesign:RippleAssist.IsDisabled="True" Click="CopyObjectFlags"/>
-                                    <Button x:Name="PasteFlags" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ArrangeSendBackward}" Width="35" Height="35" ToolTip="Paste Flags" materialDesign:RippleAssist.IsDisabled="True" Click="PasteObjectFlags"/>
+                            <Viewbox StretchDirection="DownOnly" Stretch="Uniform">
+                                <StackPanel Orientation="Vertical">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Button x:Name="ObjectClone" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ContentDuplicate}" Width="35" Height="35" ToolTip="Duplicate Object" materialDesign:RippleAssist.IsDisabled="True" Click="ObjectClone_Click"/>
+                                        <Button x:Name="CopyFlags" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ArrangeBringForward}" Width="35" Height="35" ToolTip="Copy Flags" materialDesign:RippleAssist.IsDisabled="True" Click="CopyObjectFlags"/>
+                                        <Button x:Name="PasteFlags" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ArrangeSendBackward}" Width="35" Height="35" ToolTip="Paste Flags" materialDesign:RippleAssist.IsDisabled="True" Click="PasteObjectFlags"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <materialDesign:Badged x:Name="ObjectSaveCounter" Width="35" Height="35" Loaded="ObjectSaveCounter_Loaded">
+                                            <Button x:Name="ObjectSave" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ContentSave}" Width="35" Height="35" ToolTip="Save Changes" materialDesign:RippleAssist.IsDisabled="True" Click="ObjectSave_Click"/>
+                                        </materialDesign:Badged>
+                                        <Button x:Name="NewObject" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon FilePlus}" Width="35" Height="35" ToolTip="New Object" materialDesign:RippleAssist.IsDisabled="True" Click="NewObject_Click"/>
+                                        <Button x:Name="DeleteObject" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon Delete}" Width="35" Height="35" ToolTip="Delete Object" materialDesign:RippleAssist.IsDisabled="True" Click="DeleteObject_Click"/>
+                                    </StackPanel>
                                 </StackPanel>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <materialDesign:Badged x:Name="ObjectSaveCounter" Width="35" Height="35" Loaded="ObjectSaveCounter_Loaded">
-                                        <Button x:Name="ObjectSave" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ContentSave}" Width="35" Height="35" ToolTip="Save Changes" materialDesign:RippleAssist.IsDisabled="True" Click="ObjectSave_Click"/>
-                                    </materialDesign:Badged>
-                                    <Button x:Name="NewObject" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon FilePlus}" Width="35" Height="35" ToolTip="New Object" materialDesign:RippleAssist.IsDisabled="True" Click="NewObject_Click"/>
-                                    <Button x:Name="DeleteObject" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon Delete}" Width="35" Height="35" ToolTip="Delete Object" materialDesign:RippleAssist.IsDisabled="True" Click="DeleteObject_Click"/>
-                                </StackPanel>
-                            </StackPanel>
-                            <Button Grid.Column="1" Grid.Row="1" x:Name="ExportObject" Style="{StaticResource MaterialDesignFloatingActionButton}" Width="32" Height="32" ToolTip="Export Objects" materialDesign:RippleAssist.IsDisabled="True" Click="ExportObject_Click">
-                                <materialDesign:PackIcon Width="30" Height="30" Kind="DatabaseArrowUpOutline" />
-                            </Button>
-                            <Button Grid.Column="2" Grid.Row="1" x:Name="ImportObject" Style="{StaticResource MaterialDesignFloatingActionButton}" Width="32" Height="32" ToolTip="Import Objects" materialDesign:RippleAssist.IsDisabled="True" Click="ImportObject_Click">
-                                <materialDesign:PackIcon Width="30" Height="30" Kind="DatabaseArrowDownOutline" />
-                            </Button>
-                            <materialDesign:Badged x:Name="AddExportObjectCounter" Grid.Column="1" Grid.ColumnSpan="2" Badge="0" Width="35" Height="35" VerticalAlignment="Center">
-                                <Button x:Name="AddExportObject" Style="{StaticResource MaterialDesignFloatingActionButton}" Width="32" Height="32" materialDesign:RippleAssist.IsDisabled="True" Click="AddExportObject_Click" PreviewMouseRightButtonDown="AddExportObject_PreviewMouseRightButtonDown">
-                                    <Button.ToolTip>
-                                        <ToolTip>
-                                            <TextBlock>
-                                                Add to Export List<LineBreak/>
-                                                Right click to clear list
-                                            </TextBlock>
-                                        </ToolTip>
-                                    </Button.ToolTip>
-                                    <materialDesign:PackIcon Width="30" Height="30" Kind="DatabasePlus" />
+                            </Viewbox>
+                            <Viewbox Grid.Column="1" StretchDirection="DownOnly" Stretch="Uniform">
+                                <StackPanel Orientation="Horizontal" Margin="2,6">
+                                <materialDesign:Badged x:Name="AddExportObjectCounter" Margin="0,0,3,0" Badge="0" Width="35" Height="35" VerticalAlignment="Center">
+                                    <Button x:Name="AddExportObject" Style="{StaticResource MaterialDesignFloatingActionButton}" Width="32" Height="32" materialDesign:RippleAssist.IsDisabled="True" Click="AddExportObject_Click" PreviewMouseRightButtonDown="AddExportObject_PreviewMouseRightButtonDown">
+                                        <Button.ToolTip>
+                                            <ToolTip>
+                                                <TextBlock>
+                                                    Add to Export List<LineBreak/>
+                                                    Right click to clear list
+                                                </TextBlock>
+                                            </ToolTip>
+                                        </Button.ToolTip>
+                                        <materialDesign:PackIcon Width="30" Height="30" Kind="DatabasePlus" />
+                                    </Button>
+                                </materialDesign:Badged>
+                                <Button Margin="2,0" x:Name="ExportObject" Style="{StaticResource MaterialDesignFloatingActionButton}" Width="32" Height="32" ToolTip="Export Objects" materialDesign:RippleAssist.IsDisabled="True" Click="ExportObject_Click">
+                                    <materialDesign:PackIcon Width="30" Height="30" Kind="DatabaseArrowUpOutline" />
                                 </Button>
-                            </materialDesign:Badged>
+                                <Button Margin="2,0" x:Name="ImportObject" Style="{StaticResource MaterialDesignFloatingActionButton}" Width="32" Height="32" ToolTip="Import Objects" materialDesign:RippleAssist.IsDisabled="True" Click="ImportObject_Click">
+                                    <materialDesign:PackIcon Width="30" Height="30" Kind="DatabaseArrowDownOutline" />
+                                </Button>
+                                </StackPanel>
+                            </Viewbox>
                         </Grid>
                     </Border>
                 </Grid>
