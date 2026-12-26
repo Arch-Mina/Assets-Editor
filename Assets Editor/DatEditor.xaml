@@ -309,21 +309,6 @@
                         <MenuItem Header="History..." Click="History_Click"/>
                     </MenuItem>
                     <MenuItem Header="_Tools">
-                        <MenuItem x:Name="BestiaryMenu" Header="Bestiary Editor" Click="Bestiary_Click">
-                            <MenuItem.Icon>
-                                <materialDesign:PackIcon Kind="BookOpenPageVariant"/>
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        <MenuItem x:Name="ProficiencyMenu" Header="Proficiency Editor" Click="ProficiencyMenu_Click">
-                            <MenuItem.Icon>
-                                <materialDesign:PackIcon Kind="Sword" />
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        <MenuItem x:Name="SoundMenu" Header="Sound Editor" Click="Sound_Click" Visibility="Collapsed">
-                            <MenuItem.Icon>
-                                <materialDesign:PackIcon Kind="VolumeHigh"/>
-                            </MenuItem.Icon>
-                        </MenuItem>
                         <MenuItem x:Name="ImportManagerMenu" Header="Import Manager" Click="Import_Click">
                             <MenuItem.Icon>
                                 <materialDesign:PackIcon Kind="ImageSync" />
@@ -361,6 +346,22 @@
                         </MenuItem>
                     </MenuItem>
                     <MenuItem Header="_Window">
+                        <MenuItem x:Name="BestiaryMenu" Header="Bestiary Editor" Click="Bestiary_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="BookOpenPageVariant"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="SoundMenu" Header="Sound Editor" Click="Sound_Click" Visibility="Collapsed">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="VolumeHigh"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+						<MenuItem x:Name="ProficiencyMenu" Header="Proficiency Editor" Click="ProficiencyMenu_Click">
+							<MenuItem.Icon>
+								<materialDesign:PackIcon Kind="Sword" />
+							</MenuItem.Icon>
+						</MenuItem>
+						<Separator x:Name="EditorMenuSeparator"/>
                         <MenuItem x:Name="ObjectsListMenu" Header="Objects List" IsCheckable="True"/>
                         <MenuItem x:Name="ObjectPropertiesMenu" Header="Object Properties" IsCheckable="True"/>
                         <MenuItem x:Name="SpriteListMenu" Header="Sprite List" IsCheckable="True"/>

@@ -138,6 +138,7 @@ namespace Assets_Editor
             SpecialMeaningMenu.Visibility = modern;
             BestiaryMenu.Visibility = modern;
             SoundMenu.Visibility = modern;
+            EditorMenuSeparator.Visibility = modern;
             ImportManagerMenu.Visibility = Visibility.Visible;
             OtbMenu.Visibility = ExitMenu.Visibility = legacy;
             ImportObject.Visibility = AddExportObjectCounter.Visibility = modern;
