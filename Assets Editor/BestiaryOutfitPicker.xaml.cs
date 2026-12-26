@@ -16,11 +16,16 @@ public partial class BestiaryOutfitPicker : Window
     internal bool IsItem => ItemMode.IsChecked == true;
     internal uint SelectedId => ((ShowList)Choices.SelectedItem).Id;
 
-    internal BestiaryOutfitPicker(Window owner, DatEditor editor, Outfit outfit)
+    internal BestiaryOutfitPicker(Window owner, DatEditor editor, Outfit outfit, bool itemsOnly = false, bool outfitsOnly = false)
     {
         Owner = owner;
         this.editor = editor;
         InitializeComponent();
+        if (itemsOnly || outfitsOnly)
+        {
+            Title = itemsOnly ? "Choose item" : "Choose outfit";
+            ItemMode.Visibility = Visibility.Collapsed;
+        }
         ItemMode.IsChecked = outfit.HasItemId;
         Filter(outfit.HasItemId ? outfit.ItemId : outfit.LookType);
         Loaded += (_, _) => Refresh();

@@ -147,6 +147,8 @@ public partial class MainWindow : Window
         public Dictionary<string, DatEditor.PaneLayout>? EditorLayout { get; set; }
         public Rect? EditorBounds { get; set; }
         public bool EditorMaximized { get; set; }
+        public double SoundListWidth { get; set; } = 286;
+        public double SoundItemsWidth { get; set; } = 260;
         public bool TemplatesVisible { get; set; }
         public bool MoveOnConversion { get; set; }
         public List<FlagTemplate> AssetTemplates { get; set; } = [];

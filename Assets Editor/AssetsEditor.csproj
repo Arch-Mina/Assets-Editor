@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -27,6 +27,8 @@
     <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="14.17.2" />
     <PackageReference Include="MaterialDesignThemes" Version="4.9.0" />
     <PackageReference Include="MoonSharp" Version="2.0.0" />
+    <PackageReference Include="NAudio.Vorbis" Version="1.5.0" />
+    <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="SevenZip" Version="19.0.0" />
     <PackageReference Include="VirtualizingWrapPanel" Version="2.5.1" />
@@ -35,11 +37,12 @@
   <ItemGroup>
     <Protobuf Include="appearances.proto" GrpcServices="None" />
     <Protobuf Include="staticdata.proto" GrpcServices="None" />
-    <Protobuf Include="staticdata.proto" GrpcServices="None" />
+    <Protobuf Include="sounds.proto" GrpcServices="None" />
   </ItemGroup>
 
   <ItemGroup>
     <Resource Include="Resources\Walking_000.png" />
+    <Resource Include="Resources\ItemGroupPreview.png" />
     <Resource Include="Resources\Proficiency\*.png" />
   </ItemGroup>
 

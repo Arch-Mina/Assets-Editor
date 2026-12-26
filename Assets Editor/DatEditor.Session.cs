@@ -19,7 +19,7 @@ namespace Assets_Editor
 
         private bool HasUnsavedChanges()
         {
-            if (projectRevision != compiledRevision ||
+            if (projectRevision != compiledRevision || soundSummary?.Dirty == true ||
                 OwnedWindows.OfType<SprEditor>().Any(window => window.HasUnsavedSheet) ||
                 OwnedWindows.OfType<SpriteStudioWindow>().Any(window => window.HasUnsavedWork))
                 return true;

@@ -137,6 +137,7 @@ namespace Assets_Editor
             ImportAssetsMenu.Visibility = ExportLegacyMenu.Visibility = ExportImagesMenu.Visibility = AssetsCollectionMenu.Visibility = modern;
             SpecialMeaningMenu.Visibility = modern;
             BestiaryMenu.Visibility = modern;
+            SoundMenu.Visibility = modern;
             ImportManagerMenu.Visibility = Visibility.Visible;
             OtbMenu.Visibility = ExitMenu.Visibility = legacy;
             ImportObject.Visibility = AddExportObjectCounter.Visibility = modern;

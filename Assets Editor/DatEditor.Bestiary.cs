@@ -90,7 +90,7 @@ public partial class DatEditor
         thumbnails.Load(preview, 1, _ => RenderCreature(group, snapshot));
     }
 
-    private System.Windows.Media.Imaging.BitmapSource? RenderCreature(FrameGroup group, Outfit outfit)
+    internal System.Windows.Media.Imaging.BitmapSource? RenderCreature(FrameGroup group, Outfit outfit)
     {
         var info = group.SpriteInfo;
         int direction = Math.Clamp((int)info.PatternWidth - 1, 0, 2);

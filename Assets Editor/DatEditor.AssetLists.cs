@@ -363,6 +363,11 @@ public partial class DatEditor
         var data = new DataObject();
         data.SetData("DatEditor.Asset", list.Name);
         var effects = DragDropEffects.Move;
+        if (list == ObjListView && IsModern && ObjectMenu.SelectedIndex == 1)
+        {
+            effects |= DragDropEffects.Copy;
+            data.SetData("DatEditor.SoundItems", selected.Select(row => row.Id).ToArray());
+        }
         if (list == SprListView)
         {
             effects = spriteSwapEnabled ? DragDropEffects.Copy | DragDropEffects.Move : DragDropEffects.Copy;

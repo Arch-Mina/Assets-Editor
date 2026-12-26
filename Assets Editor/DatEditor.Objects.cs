@@ -117,7 +117,10 @@ namespace Assets_Editor
         private void ObjectMenuChanged(object sender, SelectionChangedEventArgs e)
         {
             if (e.OriginalSource == ObjectMenu)
+            {
                 UpdateShowList(ObjectMenu.SelectedIndex);
+                RefreshSoundTab();
+            }
         }
 
         private void ObjListView_ScrollChanged(object sender, ScrollChangedEventArgs e)
@@ -163,6 +166,7 @@ namespace Assets_Editor
             Tab1.IsEnabled = count > 0;
             batchBaseline = null;
             var appearance = item == null ? null : FindAppearance(item.Id);
+            RefreshSoundTab();
             if (appearance == null)
             {
                 StopAnimationPreview();

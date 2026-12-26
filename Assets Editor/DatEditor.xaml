@@ -319,6 +319,11 @@
                                 <materialDesign:PackIcon Kind="Sword" />
                             </MenuItem.Icon>
                         </MenuItem>
+                        <MenuItem x:Name="SoundMenu" Header="Sound Editor" Click="Sound_Click" Visibility="Collapsed">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="VolumeHigh"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
                         <MenuItem x:Name="ImportManagerMenu" Header="Import Manager" Click="Import_Click">
                             <MenuItem.Icon>
                                 <materialDesign:PackIcon Kind="ImageSync" />
@@ -1362,6 +1367,13 @@
                         <GroupBox Header="Full info" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" >
                             <TextBox x:Name="A_FullInfo" TextWrapping="Wrap" Text="TextBlock" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" IsReadOnly="True"/>
                         </GroupBox>
+                    </TabItem>
+                    <TabItem x:Name="SoundTab" Header="Sound Design" Visibility="Collapsed">
+                        <DockPanel Margin="10" IsVisibleChanged="SoundTab_Selected">
+                            <TextBlock DockPanel.Dock="Top" x:Name="SoundInfo" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                            <Button DockPanel.Dock="Bottom" x:Name="EditSounds" Content="Edit sound groups" Click="Sound_Click" Margin="0,10,0,0"/>
+                            <ListBox x:Name="SoundGroups" DisplayMemberPath="Label" SelectedValuePath="Id" MouseDoubleClick="Sound_Click"/>
+                        </DockPanel>
                     </TabItem>
                 </TabControl>
             </HeaderedContentControl>

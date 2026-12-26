@@ -139,6 +139,7 @@ namespace Assets_Editor
             WriteCatalog(MainWindow._assetsPath, MainWindow.catalog);
             using (var output = File.Create(MainWindow._datPath))
                 MainWindow.appearances.WriteTo(output);
+            soundSummary?.Save();
             compiledRevision = projectRevision;
             StatusBar.ShowMessage($"Compiled.");
             return true;
