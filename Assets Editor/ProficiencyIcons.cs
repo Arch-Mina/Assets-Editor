@@ -76,30 +76,70 @@ internal static class ProficiencyIcons
         return icon;
     }
 
-    internal static string Description(JObject perk) =>
-        string.Join("\n", perk.Properties().Select(p => $"{p.Name}  {p.Value}"));
+    private static string Name(Option[] options, int id)
+    {
+        var option = options.FirstOrDefault(entry => entry.Id == id);
+        return string.IsNullOrEmpty(option?.Name) ? "(unknown)" : option.Name;
+    }
 
-    internal static ImageSource Border(bool selected) =>
-        Sheet(selected ? "border-weaponmasterytreeicons-active" : "border-weaponmasterytreeicons-inactive");
-
-    internal static FrameworkElement Preview(JObject perk, Image border)
+    internal static string Label(JObject perk)
     {
         int type = perk.Value<int>("Type");
-        string label = type >= 0 && type < PerkNames.Length ? PerkNames[type] : $"Type {type}";
+        if (type < 0 || type >= PerkNames.Length)
+            return "(unknown)";
+
+        string skill = Name(Skills, perk.Value<int>("SkillId"));
+        string element = Name(Elements, perk.Value<int>("ElementId"));
+        decimal value = perk.Value<decimal?>("Value") ?? 0;
+        string amount = type is <= 4 or >= 18 and <= 22 or 24
+            ? $"{value:+0.##;-0.##;0}" : $"{value * 100:+0.##;-0.##;0}%";
+        return type switch
+        {
+            3 => $"{skill} {amount}",
+            4 => $"{Name(Elements, perk.Value<int>("DamageType"))} Magic Level {amount}",
+            5 => SpellLabel(perk, amount, value),
+            6 => $"Damage vs {perk.Value<string>("BestiaryName") ?? "(unknown)"} {amount}",
+            9 => $"{element} critical chance {amount}",
+            13 => $"{element} critical damage {amount}",
+            22 => $"Perfect shot at range {perk["Range"]} {amount}",
+            25 => $"Auto attack damage from {skill} {amount}",
+            26 => $"Spell damage from {skill} {amount}",
+            27 => $"Spell healing from {skill} {amount}",
+            31 => $"{element} pierce {amount}",
+            32 => $"{element} homing missile {perk.Value<decimal>("Probability") * 100:0.##}% chance",
+            _ => $"{PerkNames[type]} {amount}"
+        };
+    }
+
+    private static string SpellLabel(JObject perk, string amount, decimal value)
+    {
+        string spell = Name(Spells, perk.Value<int>("SpellId"));
+        int type = perk.Value<int>("AugmentType");
+        if (type == 6)
+            return $"{spell} cooldown {value:+0.##;-0.##;0}s";
+        string effect = type == 5 ? "Additional targets" : Name(Augments, type);
+        return $"{spell} {effect} {amount}";
+    }
+
+    internal static Grid Preview(JObject perk)
+    {
         var content = new StackPanel();
         var tile = new Grid { Width = 38, Height = 38 };
-        tile.Children.Add(border);
+        tile.Children.Add(new Image { Source = Sheet("border-weaponmasterytreeicons-inactive") });
         tile.Children.Add(new Image { Source = Icon(perk), Width = 32, Height = 32 });
         content.Children.Add(tile);
         content.Children.Add(new TextBlock
         {
-            Text = $"{label} {perk["Value"] ?? perk["Probability"]}",
+            Text = Label(perk),
+            Margin = new Thickness(5, 4, 5, 0),
             Foreground = Brushes.White,
-            FontSize = 11,
+            FontSize = 12,
             TextAlignment = TextAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
-            MaxWidth = 100
+            MaxWidth = 120
         });
-        return content;
+        var preview = new Grid { Background = Brushes.Transparent, Margin = new Thickness(0, 6, 0, 6) };
+        preview.Children.Add(content);
+        return preview;
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Windows;
+using System.Windows.Data;
 using Newtonsoft.Json.Linq;
 using Catalog = Assets_Editor.MainWindow.Catalog;
 
@@ -43,13 +44,36 @@ public partial class DatEditor
         }
     }
 
-    private void OpenProficiency(int id)
+    private Window? proficiencyWindow;
+
+    private void ProficiencyMenu_Click(object sender, RoutedEventArgs e) => OpenProficiency(null);
+
+    private void OpenProficiency(int? id)
     {
-        var pane = panes.Single(p => p.View == ProficiencyPane);
-        if (pane.Layout.Hidden)
-            SetPaneVisible(pane, true);
-        ((ProficiencyView)pane.View.Content).SelectId(id);
-        (pane.FloatingWindow ?? this).Activate();
+        if (!IsModern)
+            return;
+        if (proficiencyWindow == null)
+        {
+            var view = new ProficiencyView(this, false);
+            var window = new Window
+            {
+                Owner = this, Title = "Proficiency Editor", Content = view,
+                Style = (Style)FindResource("MaterialDesignWindow"),
+                Width = 1120, Height = 650, MinWidth = 720, MinHeight = 400,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                ShowInTaskbar = false
+            };
+            window.SetBinding(IsEnabledProperty, new Binding(nameof(IsHitTestVisible)) { Source = MainContent });
+            window.Closing += (_, e) => e.Cancel = !view.ConfirmClose();
+            window.Closed += (_, _) => proficiencyWindow = null;
+            proficiencyWindow = window;
+            window.Show();
+        }
+        if (id.HasValue)
+            ((ProficiencyView)proficiencyWindow.Content).SelectId(id);
+        if (proficiencyWindow.WindowState == WindowState.Minimized)
+            proficiencyWindow.WindowState = WindowState.Normal;
+        proficiencyWindow.Activate();
     }
 
     internal void OpenProficiencyItem(uint id)

@@ -35,7 +35,7 @@ internal sealed class ProficiencyDialog : Window
         panel.Children.Add(fields);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         panel.Children.Add(buttons);
-        var save = new Button { Content = "Save", IsDefault = true, Margin = new Thickness(0, 10, 8, 0) };
+        var save = new Button { Content = "Apply", IsDefault = true, Margin = new Thickness(0, 10, 8, 0) };
         save.Click += (_, _) => Save();
         buttons.Children.Add(save);
         buttons.Children.Add(new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(0, 10, 0, 0) });

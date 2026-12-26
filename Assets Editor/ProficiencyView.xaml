@@ -1,6 +1,7 @@
 <UserControl x:Class="Assets_Editor.ProficiencyView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes">
     <UserControl.Resources>
         <DataTemplate x:Key="MissileTemplate">
             <StackPanel Orientation="Horizontal" Margin="0,3">
@@ -23,6 +24,33 @@
             <Setter Property="Padding" Value="7,0"/>
             <Setter Property="Height" Value="28"/>
         </Style>
+        <Style x:Key="SheetControl" TargetType="ButtonBase">
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Margin" Value="2"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryHueMidForegroundBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource PrimaryHueMidBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ButtonBase">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource PrimaryHueLightBrush}"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource PrimaryHueDarkBrush}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.55"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
     <Grid Margin="6">
         <Grid.RowDefinitions>
@@ -35,31 +63,61 @@
             <ColumnDefinition Width="2*" MinWidth="100"/>
         </Grid.ColumnDefinitions>
         <DockPanel Margin="0,0,6,0">
+            <StackPanel x:Name="EditorTools" DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button x:Name="New" Content="{md:PackIcon Plus}" ToolTip="New proficiency" Click="NewRecord"/>
+                <Button x:Name="Rename" Content="{md:PackIcon Pencil}" ToolTip="Edit name / version" Click="EditRecord"/>
+                <Button x:Name="Delete" Content="{md:PackIcon Delete}" ToolTip="Delete proficiency" Click="DeleteRecord"/>
+            </StackPanel>
             <TextBox x:Name="Search" DockPanel.Dock="Top" ToolTip="Search by ID or name" TextChanged="SearchChanged"/>
             <ListBox x:Name="Records" SelectionChanged="RecordChanged"/>
         </DockPanel>
         <DockPanel Grid.Column="1">
-            <TextBlock x:Name="Heading" DockPanel.Dock="Top" FontWeight="SemiBold" Margin="4" TextWrapping="Wrap"/>
-            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="#183E40">
-                <UniformGrid x:Name="Levels" Rows="1" VerticalAlignment="Stretch"/>
+            <Grid DockPanel.Dock="Top" Margin="0,0,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Margin="4,0">
+                    <TextBlock x:Name="PreviewTitle" Text="Preview" FontWeight="Bold"/>
+                    <TextBlock x:Name="Heading" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                </StackPanel>
+                <StackPanel x:Name="SheetControls" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <RepeatButton x:Name="ScrollLeft" Style="{StaticResource SheetControl}" ToolTip="Scroll left"
+                                  Delay="350" Interval="120" IsEnabled="False" Click="ScrollLeftClicked">
+                        <md:PackIcon Kind="ChevronLeft" Width="20" Height="20"/>
+                    </RepeatButton>
+                    <Button x:Name="ZoomIn" Style="{StaticResource SheetControl}" ToolTip="Zoom in" Click="ZoomInClicked">
+                        <md:PackIcon Kind="MagnifyPlus" Width="20" Height="20"/>
+                    </Button>
+                    <Button x:Name="ZoomOut" Style="{StaticResource SheetControl}" ToolTip="Zoom out" Click="ZoomOutClicked">
+                        <md:PackIcon Kind="MagnifyMinus" Width="20" Height="20"/>
+                    </Button>
+                    <RepeatButton x:Name="ScrollRight" Style="{StaticResource SheetControl}" ToolTip="Scroll right"
+                                  Delay="350" Interval="120" IsEnabled="False" Click="ScrollRightClicked">
+                        <md:PackIcon Kind="ChevronRight" Width="20" Height="20"/>
+                    </RepeatButton>
+                </StackPanel>
+                <Button x:Name="Save" Grid.Column="2" HorizontalAlignment="Right" Content="Save" Click="SaveClicked" IsEnabled="False"/>
+                <Button x:Name="Edit" Grid.Column="2" HorizontalAlignment="Right" Content="Edit proficiency" Click="OpenEditor"/>
+            </Grid>
+            <Button x:Name="AddLevel" DockPanel.Dock="Right" VerticalAlignment="Top" Width="28" Padding="0"
+                    Content="{md:PackIcon Plus}" ToolTip="Add level" Click="AddLevelClicked"/>
+            <ScrollViewer x:Name="Sheet" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                          Background="#183E40" ScrollChanged="SheetScrollChanged" PreviewMouseWheel="SheetWheel" PreviewMouseDown="SheetMouseDown"
+                          PreviewMouseMove="SheetMouseMove" PreviewMouseUp="SheetMouseUp" LostMouseCapture="SheetLostCapture">
+                <UniformGrid x:Name="Levels" Rows="1" VerticalAlignment="Stretch">
+                    <UniformGrid.LayoutTransform>
+                        <ScaleTransform x:Name="SheetScale"/>
+                    </UniformGrid.LayoutTransform>
+                </UniformGrid>
             </ScrollViewer>
         </DockPanel>
         <DockPanel Grid.Column="2" Margin="6,0,0,0">
             <TextBlock x:Name="ItemCount" DockPanel.Dock="Top" Margin="4" FontWeight="SemiBold"/>
             <ListBox x:Name="Items" MouseDoubleClick="ItemOpened"/>
         </DockPanel>
-        <WrapPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,5,0,0" x:Name="EditorTools">
-            <Button Content="New" Click="NewRecord"/>
-            <Button x:Name="Rename" Content="Name / version" Click="EditRecord"/>
-            <Button x:Name="Delete" Content="Delete" Click="DeleteRecord"/>
-            <Button x:Name="AddLevel" Content="+ Level" Click="AddLevelClicked"/>
-            <Button x:Name="RemoveLevel" Content="− Level" Click="RemoveLevelClicked"/>
-            <Button x:Name="AddPerk" Content="+ Perk" Click="AddPerkClicked"/>
-            <Button x:Name="EditPerk" Content="Edit perk" Click="EditPerkClicked"/>
-            <Button x:Name="RemovePerk" Content="− Perk" Click="RemovePerkClicked"/>
-        </WrapPanel>
-        <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" x:Name="PickerTools">
-            <Button x:Name="Edit" Content="Edit" Click="OpenEditor"/>
+        <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0" x:Name="PickerTools">
             <Button x:Name="Choose" Content="Select" Click="ChooseRecord" IsDefault="True"/>
             <Button Content="Cancel" IsCancel="True"/>
         </StackPanel>

@@ -40,6 +40,10 @@ namespace Assets_Editor
             {
                 e.Cancel = true;
             }
+            else if (!e.Cancel && proficiencyWindow?.Content is ProficiencyView view && !view.ConfirmClose())
+            {
+                e.Cancel = true;
+            }
             else if (!e.Cancel && HasUnsavedChanges())
             {
                 var choice = ConfirmClose();

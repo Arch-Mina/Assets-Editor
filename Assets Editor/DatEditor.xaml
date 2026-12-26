@@ -309,6 +309,7 @@
                         <MenuItem Header="History..." Click="History_Click"/>
                     </MenuItem>
                     <MenuItem Header="_Tools">
+                        <MenuItem x:Name="ProficiencyMenu" Header="Proficiency Editor" Click="ProficiencyMenu_Click"/>
                         <MenuItem x:Name="SpriteStudioMenu" Header="Sprite Studio" Click="SpriteStudio_Click">
                             <MenuItem.Icon>
                                 <materialDesign:PackIcon Kind="Palette" />
@@ -342,7 +343,6 @@
                         <MenuItem x:Name="ObjectPropertiesMenu" Header="Object Properties" IsCheckable="True"/>
                         <MenuItem x:Name="SpriteListMenu" Header="Sprite List" IsCheckable="True"/>
                         <MenuItem x:Name="TemplatesMenu" Header="Templates" IsCheckable="True"/>
-                        <MenuItem x:Name="ProficiencyMenu" Header="Proficiency Editor" IsCheckable="True"/>
                     </MenuItem>
                     <MenuItem Header="_About">
                         <MenuItem Header="About" Click="About_Click">
@@ -370,7 +370,6 @@
         </DockPanel>
         <Grid x:Name="InitialPanels" Visibility="Collapsed">
             <HeaderedContentControl x:Name="TemplatesPane" MinWidth="270" MinHeight="220" Style="{StaticResource ToolPane}"/>
-            <HeaderedContentControl x:Name="ProficiencyPane" MinWidth="420" MinHeight="300" Style="{StaticResource ToolPane}"/>
             <HeaderedContentControl x:Name="ObjectsPane" MinWidth="180" MinHeight="220" Style="{StaticResource ToolPane}">
                 <Grid>
                     <Grid.RowDefinitions>
