@@ -36,7 +36,8 @@ public partial class ProficiencyView : UserControl
     private Point panStart;
     private Vector panOffset;
     internal bool EditRequested { get; private set; }
-    private JObject? Current => records.OfType<JObject>().FirstOrDefault(r => r.Value<int>("ProficiencyId") == SelectedId);
+    private JObject? Current => Records.SelectedItems.Count == 1
+        ? records.OfType<JObject>().FirstOrDefault(r => r.Value<int>("ProficiencyId") == SelectedId) : null;
     internal int? SelectedId => Records.SelectedItem is Row row ? (int)row.Id : null;
 
     internal ProficiencyView(DatEditor editor, bool picker)
@@ -45,7 +46,7 @@ public partial class ProficiencyView : UserControl
         this.picker = picker;
         InitializeComponent();
         if (!picker)
-            PreviewKeyDown += (_, e) => draftHistory.HandleKey(e);
+            InitializeEditing();
         EditorTools.Visibility = picker ? Visibility.Collapsed : Visibility.Visible;
         PreviewTitle.Visibility = Edit.Visibility = picker ? Visibility.Visible : Visibility.Collapsed;
         Save.Visibility = AddLevel.Visibility = picker ? Visibility.Collapsed : Visibility.Visible;
@@ -63,6 +64,8 @@ public partial class ProficiencyView : UserControl
     internal void SelectId(int? id)
     {
         preferredId = id;
+        if (batchChange && id != SelectedId)
+            DiscardDraft(id);
         if (Search.Text.Length > 0)
             Search.Text = "";
         else if (initialized)
@@ -116,8 +119,10 @@ public partial class ProficiencyView : UserControl
     {
         string search = Search.Text.Trim();
         var matches = rows.Where(r => r.Label.Contains(search, StringComparison.OrdinalIgnoreCase)).ToList();
+        changingSelection = true;
         Records.SelectedItem = null;
         Records.ItemsSource = matches;
+        changingSelection = false;
         SelectRow(matches);
     }
 
@@ -130,28 +135,39 @@ public partial class ProficiencyView : UserControl
             Render();
     }
 
-    private void RecordChanged(object sender, SelectionChangedEventArgs e)
+    private void RecordChanged(object sender, SelectionChangedEventArgs e) => UpdateSelection();
+
+    private void UpdateSelection()
     {
-        if (SelectedId is not int id)
+        if (changingSelection)
             return;
-        if (lastEdit?.Value<int>("ProficiencyId") != id)
+        if (SelectedId is not int id)
         {
-            if (Dirty && lastEdit != null)
-            {
-                DiscardDraft(id);
-                return;
-            }
-            ResetDraft();
+            Render();
+            return;
         }
+        bool differentRecord = lastEdit?.Value<int>("ProficiencyId") != id || Records.SelectedItems.Count > 1;
+        bool discard = batchChange ? !SelectedRows().SequenceEqual(batchSelection) : differentRecord && lastEdit != null;
+        if (discard && Dirty)
+        {
+            var selection = SelectedRows();
+            DiscardDraft(id);
+            SelectRecords(selection);
+            return;
+        }
+        if (differentRecord && !batchChange)
+            ResetDraft();
         preferredId = id;
-        if (!picker)
-            lastEdit ??= (JObject?)Current?.DeepClone();
+        if (!picker && Current != null)
+            lastEdit ??= (JObject)Current.DeepClone();
         Render();
     }
 
     private void ResetDraft()
     {
         draftHistory.Clear();
+        batchChange = false;
+        batchSelection = [];
         pendingDeletion = false;
         lastEdit = null;
     }
@@ -189,6 +205,8 @@ public partial class ProficiencyView : UserControl
 
     private void SheetMouseDown(object sender, MouseButtonEventArgs e)
     {
+        if (!picker && e.ChangedButton == MouseButton.Left)
+            BeginSheetSelection(e);
         if (e.ChangedButton != MouseButton.Middle || !Sheet.CaptureMouse())
             return;
         panStart = e.GetPosition(Sheet);
@@ -199,6 +217,10 @@ public partial class ProficiencyView : UserControl
 
     private void SheetMouseMove(object sender, MouseEventArgs e)
     {
+        if (!picker && !marqueeStart.HasValue && e.MiddleButton != MouseButtonState.Pressed)
+            TrackLevel(e.GetPosition(Sheet));
+        if (marqueeStart.HasValue)
+            UpdateMarquee(e.GetPosition(Sheet));
         if (!Sheet.IsMouseCaptured || e.MiddleButton != MouseButtonState.Pressed)
             return;
         Vector offset = panOffset + (panStart - e.GetPosition(Sheet));
@@ -209,13 +231,30 @@ public partial class ProficiencyView : UserControl
 
     private void SheetMouseUp(object sender, MouseButtonEventArgs e)
     {
+        if (e.ChangedButton == MouseButton.Left && pressedLevel.HasValue)
+        {
+            FinishLevelDrag(e.GetPosition(Sheet));
+            e.Handled = true;
+            return;
+        }
+        if (e.ChangedButton == MouseButton.Left && marqueeStart.HasValue)
+            Sheet.ReleaseMouseCapture();
         if (e.ChangedButton != MouseButton.Middle || !Sheet.IsMouseCaptured)
             return;
         Sheet.ReleaseMouseCapture();
         e.Handled = true;
     }
 
-    private void SheetLostCapture(object sender, MouseEventArgs e) => Sheet.Cursor = null;
+    private void SheetLostCapture(object sender, MouseEventArgs e)
+    {
+        Sheet.ForceCursor = false;
+        Sheet.Cursor = null;
+        pressedLevel = null;
+        movingLevel = false;
+        HighlightLevel(null);
+        marqueeStart = null;
+        Marquee.Visibility = Visibility.Collapsed;
+    }
 
     private void SheetWheel(object sender, MouseWheelEventArgs e)
     {
@@ -246,7 +285,7 @@ public partial class ProficiencyView : UserControl
 
     private void RefreshItems()
     {
-        var id = SelectedId;
+        var id = Records.SelectedItems.Count == 1 ? SelectedId : null;
         var items = MainWindow.appearances.Object.Where(item =>
             item.Flags?.Proficiency is { HasProficiencyId: true } flag && flag.ProficiencyId == id)
             .OrderBy(item => item.Id).Select(item => new Row(item.Id, item.Name)).ToList();
@@ -257,10 +296,16 @@ public partial class ProficiencyView : UserControl
     private void Render()
     {
         RefreshItems();
+        ClearPerkSelection(true);
+        HighlightLevel(null);
         Levels.Children.Clear();
         var record = Current;
         Heading.Text = record == null ? "" : $"{record["ProficiencyId"]}  {record["Name"]}   ·   v{record["Version"]}";
         Rename.IsEnabled = Delete.IsEnabled = AddLevel.IsEnabled = Edit.IsEnabled = Choose.IsEnabled = record != null && !pendingDeletion;
+        Duplicate.IsEnabled = Records.SelectedItems.Count > 0 && !pendingDeletion;
+        New.IsEnabled = initialized && Records.SelectedItems.Count < 2;
+        if (Records.SelectedItems.Count > 1)
+            Heading.Text = $"{Records.SelectedItems.Count} selected";
         if (pendingDeletion)
         {
             Heading.Text += "  ·  Pending deletion";
@@ -293,6 +338,11 @@ public partial class ProficiencyView : UserControl
                 DockPanel.SetDock(add, Dock.Bottom);
                 column.Children.Add(add);
                 MakeDropTarget(column, bonuses, null);
+                column.MouseRightButtonDown += (_, e) => ShowPasteMenu(column, bonuses, e);
+                header.Tag = index;
+                header.Cursor = Cursors.Hand;
+                header.ToolTip = "Drag to swap levels";
+                remove.Cursor = Cursors.Arrow;
             }
 
             var title = new StackPanel
@@ -342,35 +392,18 @@ public partial class ProficiencyView : UserControl
         tile.MouseEnter += (_, _) => remove.Visibility = Visibility.Visible;
         tile.MouseLeave += (_, _) => remove.Visibility = Visibility.Hidden;
         tile.Cursor = Cursors.Hand;
-        tile.ToolTip = "Click to edit · Drag to move";
-        Point? start = null;
-        tile.MouseLeftButtonDown += (_, e) =>
-        {
-            start = e.GetPosition(tile);
-            tile.CaptureMouse();
-        };
+        tile.ToolTip = "Double-click to edit · Drag to move";
+        tile.Tag = bonus;
+        tiles.Add(bonus, tile);
+        tile.MouseLeftButtonDown += (_, e) => PerkPressed(tile, bonus, e);
         tile.MouseLeftButtonUp += (_, _) =>
         {
-            if (start == null)
-                return;
-            start = null;
-            tile.ReleaseMouseCapture();
-            if (tile.IsMouseOver)
-                ModifyPerk(bonuses, bonus);
+            if (dragStart.HasValue && dragSource == bonus && selectedPerks.Count > 1 && Keyboard.Modifiers == ModifierKeys.None)
+                SelectPerk(bonus, ModifierKeys.None);
+            dragStart = null;
         };
-        tile.LostMouseCapture += (_, _) => start = null;
-        tile.MouseMove += (_, e) =>
-        {
-            if (start is not Point origin || e.LeftButton != MouseButtonState.Pressed)
-                return;
-            var delta = e.GetPosition(tile) - origin;
-            if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance &&
-                Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance)
-                return;
-            start = null;
-            tile.ReleaseMouseCapture();
-            DragDrop.DoDragDrop(tile, new DataObject(typeof(JObject), bonus), DragDropEffects.Move);
-        };
+        tile.MouseRightButtonDown += (_, e) => PerkMenu(tile, bonus, e);
+        tile.MouseMove += (_, e) => StartDrag(tile, e, bonus);
         MakeDropTarget(tile, bonuses, bonus);
     }
 
@@ -407,6 +440,11 @@ public partial class ProficiencyView : UserControl
 
     private void MovePerk(JObject source, JArray destination, JObject? target, bool after)
     {
+        if (selectedPerks.Contains(source) && selectedPerks.Count > 1)
+        {
+            MoveSelection(destination, target, after);
+            return;
+        }
         var origin = (JArray)source.Parent!;
         int from = origin.IndexOf(source);
         int to = target == null ? destination.Count : destination.IndexOf(target) + (after ? 1 : 0);
@@ -417,6 +455,7 @@ public partial class ProficiencyView : UserControl
         source.Remove();
         destination.Insert(to, source);
         Changed();
+        SelectPerks([source]);
     }
 
     private void ItemOpened(object sender, MouseButtonEventArgs e)
@@ -511,7 +550,7 @@ public partial class ProficiencyView : UserControl
     private void BuildRows()
     {
         rows = records.Cast<JObject>().Select(r => new Row(r.Value<int>("ProficiencyId"), r.Value<string>("Name") ?? ""))
-            .OrderBy(r => r.Id).ToList();
+                .ToList();
     }
 
     private void UpdateRecords(int? id)
@@ -527,7 +566,7 @@ public partial class ProficiencyView : UserControl
 
     private void NewRecord(object sender, RoutedEventArgs e)
     {
-        if (!initialized)
+        if (!initialized || Records.SelectedItems.Count > 1)
             return;
         int id = 1;
         while (rows.Any(r => r.Id == id))
@@ -544,7 +583,7 @@ public partial class ProficiencyView : UserControl
 
     private void EditRecord(object sender, RoutedEventArgs e)
     {
-        if (ProficiencyDialog.EditRecord(this, Current!, null))
+        if (Current != null && ProficiencyDialog.EditRecord(this, Current, null))
         {
             Changed();
             UpdateRecords(SelectedId);
@@ -553,6 +592,8 @@ public partial class ProficiencyView : UserControl
 
     private void DeleteRecord(object sender, RoutedEventArgs e)
     {
+        if (Current == null)
+            return;
         RefreshItems();
         if (Items.Items.Count > 0)
         {

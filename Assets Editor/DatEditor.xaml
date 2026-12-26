@@ -309,7 +309,11 @@
                         <MenuItem Header="History..." Click="History_Click"/>
                     </MenuItem>
                     <MenuItem Header="_Tools">
-                        <MenuItem x:Name="ProficiencyMenu" Header="Proficiency Editor" Click="ProficiencyMenu_Click"/>
+                        <MenuItem x:Name="ProficiencyMenu" Header="Proficiency Editor" Click="ProficiencyMenu_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="Sword" />
+                            </MenuItem.Icon>
+                        </MenuItem>
                         <MenuItem x:Name="SpriteStudioMenu" Header="Sprite Studio" Click="SpriteStudio_Click">
                             <MenuItem.Icon>
                                 <materialDesign:PackIcon Kind="Palette" />
@@ -1167,28 +1171,32 @@
                                             </ScrollViewer>
                                         </TabItem>
                                         <TabItem Header="Bounds">
-                                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-                                            <GroupBox x:Name="BoundingBoxes" Header="Bounding Box" HorizontalAlignment="Stretch" MinWidth="320">
-                                                <StackPanel>
+                                            <ScrollViewer x:Name="BoundsScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                            <GroupBox x:Name="BoundingBoxes" Header="Bounding Box" HorizontalAlignment="Stretch" MinWidth="320"
+                                                      Width="{Binding ViewportWidth, ElementName=BoundsScroller}">
+                                                <StackPanel Background="{DynamicResource MaterialDesignPaper}">
                                                 <Grid Margin="0,0,0,8">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto"/>
                                                         <ColumnDefinition Width="*"/>
                                                         <ColumnDefinition Width="Auto"/>
                                                     </Grid.ColumnDefinitions>
-                                                    <Label Content="Bounding Square" Padding="0" VerticalAlignment="Center"/>
+                                                    <Label Content="Bounding Square" Padding="0" VerticalAlignment="Center" Foreground="{DynamicResource MaterialDesignBody}"/>
                                                     <xctk:IntegerUpDown Grid.Column="1" x:Name="A_SprBounding" Margin="6,0" Minimum="0" Maximum="384" ValueChanged="A_Texture_ValueChanged"/>
                                                     <Button Grid.Column="2" Content="Auto-detect" Padding="6,0" Click="AutoDetectBounds_Click"/>
                                                 </Grid>
-                                                <DataGrid x:Name="BoxPerDirection" Height="200" AutoGenerateColumns="False" CanUserReorderColumns="False" CanUserResizeColumns="False" CanUserResizeRows="False" RowEditEnding="BoxPerDirection_RowEditEnding" CanUserSortColumns="False" CanUserDeleteRows="False">
+                                                <DataGrid x:Name="BoxPerDirection" Height="200" MinColumnWidth="64" AutoGenerateColumns="False" CanUserReorderColumns="False" CanUserResizeColumns="False" CanUserResizeRows="False" RowEditEnding="BoxPerDirection_RowEditEnding" CanUserSortColumns="False" CanUserDeleteRows="False">
                                                     <DataGrid.ContextMenu>
                                                         <ContextMenu>
                                                             <MenuItem Header="Delete Row" Click="BoxPerDirection_Delete"/>
                                                         </ContextMenu>
                                                     </DataGrid.ContextMenu>
                                                     <DataGrid.ColumnHeaderStyle>
-                                                        <Style TargetType="DataGridColumnHeader">
-                                                            <Setter Property="FontSize" Value="10"/>
+                                                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+                                                            <Setter Property="FontSize" Value="12"/>
+                                                            <Setter Property="Foreground" Value="{DynamicResource MaterialDesignBody}"/>
+                                                            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+                                                            <Setter Property="Padding" Value="16,0"/>
                                                             <Setter Property="Background" Value="{DynamicResource MaterialDesignLightSeparatorBackground}"/>
                                                         </Style>
                                                     </DataGrid.ColumnHeaderStyle>

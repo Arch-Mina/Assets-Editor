@@ -13,6 +13,7 @@ namespace Assets_Editor;
 internal static class ProficiencyIcons
 {
     private static readonly Dictionary<string, BitmapImage> Sheets = new();
+    private static readonly Dictionary<(string File, int Frame), CroppedBitmap> Icons = new();
     internal static ImageSource Star => Sheet("icon-star-tiny-gold");
 
     private static BitmapImage Sheet(string name)
@@ -71,8 +72,11 @@ internal static class ProficiencyIcons
             "spell-icons-32x32" => sheet,
             _ => "icons-weaponmastery-" + sheet
         };
-        var icon = new CroppedBitmap(Sheet(file), new Int32Rect(frame * 32, 0, 32, 32));
+        if (Icons.TryGetValue((file, frame), out var icon))
+            return icon;
+        icon = new CroppedBitmap(Sheet(file), new Int32Rect(frame * 32, 0, 32, 32));
         icon.Freeze();
+        Icons.Add((file, frame), icon);
         return icon;
     }
 

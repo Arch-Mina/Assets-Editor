@@ -19,8 +19,12 @@ public sealed class AssetListView : ListView
     public static readonly RoutedCommand ZoomIn = new();
     public static readonly RoutedCommand ZoomOut = new();
     public static readonly RoutedCommand ResetZoom = new();
-    public static readonly DependencyProperty PreviewSizeProperty = DependencyProperty.Register(
-        nameof(PreviewSize), typeof(int), typeof(AssetListView), new FrameworkPropertyMetadata(DefaultPreviewSize));
+    public static readonly DependencyProperty PreviewSizeProperty = DependencyProperty.RegisterAttached(
+        nameof(PreviewSize), typeof(int), typeof(AssetListView),
+        new FrameworkPropertyMetadata(DefaultPreviewSize, FrameworkPropertyMetadataOptions.Inherits));
+
+    public static int GetPreviewSize(DependencyObject target) => (int)target.GetValue(PreviewSizeProperty);
+    public static void SetPreviewSize(DependencyObject target, int value) => target.SetValue(PreviewSizeProperty, value);
 
     public int PreviewSize
     {
@@ -172,6 +176,7 @@ public partial class DatEditor
 
     private void ConfigureAssetList(ListView list)
     {
+        list.ItemContainerStyle = (Style)FindResource("AssetListItem");
         listViews[list] = (list.View, list.ItemContainerStyle, list.ItemsPanel);
         list.AllowDrop = true;
         list.PreviewMouseLeftButtonDown += AssetMouseDown;

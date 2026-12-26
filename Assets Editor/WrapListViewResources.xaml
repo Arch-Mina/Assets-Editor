@@ -26,7 +26,11 @@
     <ItemsPanelTemplate x:Key="TilePanel">
         <local:AssetTilePanel/>
     </ItemsPanelTemplate>
-    <Style x:Key="TileItem" TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
+    <Style x:Key="AssetListItem" TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="materialDesign:ListBoxItemAssist.ShowSelection" Value="True"/>
+    </Style>
+    <Style x:Key="TileItem" TargetType="ListViewItem" BasedOn="{StaticResource AssetListItem}">
         <Setter Property="Padding" Value="0"/>
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
         <Setter Property="Template">
@@ -53,8 +57,8 @@
         </Setter>
     </Style>
     <Style x:Key="TilePreview" TargetType="Image">
-        <Setter Property="Width" Value="{Binding PreviewSize, RelativeSource={RelativeSource AncestorType=local:AssetListView}}"/>
-        <Setter Property="Height" Value="{Binding PreviewSize, RelativeSource={RelativeSource AncestorType=local:AssetListView}}"/>
+        <Setter Property="Width" Value="{Binding Path=(local:AssetListView.PreviewSize), RelativeSource={RelativeSource Self}}"/>
+        <Setter Property="Height" Value="{Binding Path=(local:AssetListView.PreviewSize), RelativeSource={RelativeSource Self}}"/>
         <Setter Property="Stretch" Value="Uniform"/>
         <Setter Property="RenderOptions.BitmapScalingMode" Value="NearestNeighbor"/>
     </Style>

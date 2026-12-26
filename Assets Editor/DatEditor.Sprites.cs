@@ -406,7 +406,8 @@ namespace Assets_Editor
             if (e.EditAction != DataGridEditAction.Commit || restoringDraft)
                 return;
             var target = CurrentSpriteInfo;
-            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.DataBind, new Action(() =>
+            // RowEditEnding runs before the binding group finishes writing the edited values.
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() =>
             {
                 if (!isObjectLoaded || target != CurrentSpriteInfo)
                     return;

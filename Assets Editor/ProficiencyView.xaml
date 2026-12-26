@@ -77,6 +77,7 @@
                         </Style>
                     </StackPanel.Resources>
                     <Button x:Name="New" Content="{md:PackIcon FilePlus}" ToolTip="New proficiency" Click="NewRecord"/>
+                    <Button x:Name="Duplicate" Content="{md:PackIcon ContentDuplicate}" ToolTip="Duplicate selected proficiencies" Click="DuplicateRecords"/>
                     <Button x:Name="Rename" Content="{md:PackIcon Pencil}" ToolTip="Edit name / version" Click="EditRecord"/>
                     <Button x:Name="Delete" Content="{md:PackIcon Delete}" ToolTip="Delete proficiency" Click="DeleteRecord"/>
                 </StackPanel>
@@ -117,7 +118,8 @@
             </Grid>
             <Button x:Name="AddLevel" DockPanel.Dock="Right" VerticalAlignment="Top" Width="28" Padding="0"
                     Content="{md:PackIcon Plus}" ToolTip="Add level" Click="AddLevelClicked"/>
-            <ScrollViewer x:Name="Sheet" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+            <Grid>
+            <ScrollViewer x:Name="Sheet" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Focusable="True"
                           Background="#183E40" ScrollChanged="SheetScrollChanged" PreviewMouseWheel="SheetWheel" PreviewMouseDown="SheetMouseDown"
                           PreviewMouseMove="SheetMouseMove" PreviewMouseUp="SheetMouseUp" LostMouseCapture="SheetLostCapture">
                 <UniformGrid x:Name="Levels" Rows="1" VerticalAlignment="Stretch">
@@ -126,6 +128,10 @@
                     </UniformGrid.LayoutTransform>
                 </UniformGrid>
             </ScrollViewer>
+            <Canvas IsHitTestVisible="False" ClipToBounds="True">
+                <Border x:Name="Marquee" Visibility="Collapsed" BorderBrush="#80DFFF" BorderThickness="1" Background="#3380DFFF"/>
+            </Canvas>
+            </Grid>
         </DockPanel>
         <DockPanel Grid.Column="2" Margin="6,0,0,0">
             <TextBlock x:Name="ItemCount" DockPanel.Dock="Top" Margin="4" FontWeight="SemiBold"/>
