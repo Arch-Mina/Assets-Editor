@@ -63,13 +63,27 @@
             <ColumnDefinition Width="2*" MinWidth="100"/>
         </Grid.ColumnDefinitions>
         <DockPanel Margin="0,0,6,0">
-            <StackPanel x:Name="EditorTools" DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Center">
-                <Button x:Name="New" Content="{md:PackIcon Plus}" ToolTip="New proficiency" Click="NewRecord"/>
-                <Button x:Name="Rename" Content="{md:PackIcon Pencil}" ToolTip="Edit name / version" Click="EditRecord"/>
-                <Button x:Name="Delete" Content="{md:PackIcon Delete}" ToolTip="Delete proficiency" Click="DeleteRecord"/>
-            </StackPanel>
-            <TextBox x:Name="Search" DockPanel.Dock="Top" ToolTip="Search by ID or name" TextChanged="SearchChanged"/>
-            <ListBox x:Name="Records" SelectionChanged="RecordChanged"/>
+            <TextBox x:Name="Search" DockPanel.Dock="Top" Margin="0,0,0,6"
+                     Style="{StaticResource MaterialDesignFilledTextBox}"
+                     md:HintAssist.Hint="Search by ID or name" md:TextFieldAssist.HasClearButton="True"
+                     TextChanged="SearchChanged"/>
+            <Viewbox x:Name="EditorTools" DockPanel.Dock="Bottom" StretchDirection="DownOnly" Margin="0,4,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <StackPanel.Resources>
+                        <Style TargetType="Button" BasedOn="{StaticResource MaterialDesignIconButton}">
+                            <Setter Property="Width" Value="35"/>
+                            <Setter Property="Height" Value="35"/>
+                            <Setter Property="md:RippleAssist.IsDisabled" Value="True"/>
+                        </Style>
+                    </StackPanel.Resources>
+                    <Button x:Name="New" Content="{md:PackIcon FilePlus}" ToolTip="New proficiency" Click="NewRecord"/>
+                    <Button x:Name="Rename" Content="{md:PackIcon Pencil}" ToolTip="Edit name / version" Click="EditRecord"/>
+                    <Button x:Name="Delete" Content="{md:PackIcon Delete}" ToolTip="Delete proficiency" Click="DeleteRecord"/>
+                </StackPanel>
+            </Viewbox>
+            <Border BorderBrush="{DynamicResource PrimaryHueMidBrush}" BorderThickness="0,0,0,1">
+                <ListBox x:Name="Records" SelectionChanged="RecordChanged"/>
+            </Border>
         </DockPanel>
         <DockPanel Grid.Column="1">
             <Grid DockPanel.Dock="Top" Margin="0,0,0,4">
