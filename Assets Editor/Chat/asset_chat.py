@@ -248,7 +248,35 @@ class Chat:
                 self.thread = None
                 emit("account", text="Codex disconnected.", signedIn=False, provider="codex")
 
+    def codex_limits(self, limits):
+        rows = []
+        for key in ("primary", "secondary"):
+            window = limits.get(key)
+            if window and isinstance(window.get("usedPercent"), (int, float)):
+                rows.append(dict(kind=key, remaining=100-window["usedPercent"],
+                                 minutes=window.get("windowDurationMins"), reset=window.get("resetsAt")))
+        emit("limits", provider="codex", rows=rows)
+
+    async def refresh_limits(self, provider):
+        try:
+            if provider == "codex":
+                result = await self.request("account/rateLimits/read", {})
+                self.codex_limits(result["rateLimits"])
+            elif provider == "copilot" and self.copilot_client:
+                from copilot._generated.rpc import AccountGetQuotaRequest
+                result = await self.copilot_client.rpc.account.get_quota(AccountGetQuotaRequest())
+                rows = [dict(kind=key, remaining=value.remaining_percentage, reset=value.reset_date,
+                             unlimited=value.is_unlimited_entitlement, used=value.used_requests,
+                             total=value.entitlement_requests)
+                        for key, value in result.quota_snapshots.items()]
+                emit("limits", provider=provider, rows=rows)
+        except Exception:
+            emit("limits", provider=provider, rows=[])
+
     def notify(self, method, params):
+        if method == "account/rateLimits/updated":
+            self.codex_limits(params["rateLimits"])
+            return
         title_turn = self.title_turns.get(params.get("threadId"))
         if title_turn is not None:
             future, messages = title_turn
@@ -298,6 +326,8 @@ class Chat:
                         turn_usage=total_token_usage(self.codex_turn_usage))
 
     def finish(self, message="", details="", turn_usage=None):
+        if self.turn_provider and (self.turn_provider != "codex" or self.process.returncode is None):
+            asyncio.create_task(self.refresh_limits(self.turn_provider))
         self.busy = False
         self.turn_provider = None
         self.turn = None
@@ -321,6 +351,7 @@ class Chat:
                  text="Signed in with ChatGPT" if signed_in else "Sign in to ChatGPT in Preferences.")
             models = []
             if signed_in:
+                asyncio.create_task(self.refresh_limits("codex"))
                 cursor = None
                 while True:
                     page = await self.request("model/list", {"cursor": cursor})
@@ -359,6 +390,7 @@ class Chat:
                          text=auth.status_message or "GitHub Copilot is not signed in.")
                     emit("models", models=[], provider="copilot")
                     return
+                asyncio.create_task(self.refresh_limits("copilot"))
                 models = await self.copilot_client.list_models()
                 emitted = []
                 for model in models:

@@ -164,6 +164,7 @@ public partial class AssetChat : UserControl
     {
         if (bridge == null) return;
         history.Provider = Service;
+        ShowLimits();
         SetModels();
         SetStatus(Account(Service).Text);
         if (ready && !models.ContainsKey(Service)) bridge.Send(new { command = "refresh", provider = Service });
@@ -237,6 +238,8 @@ public partial class AssetChat : UserControl
                 ClearReview();
                 Guest.Visibility = Visibility.Collapsed;
                 signedIn.Clear();
+                quotas.Clear();
+                ShowLimits();
                 models.Clear();
                 steering = null;
                 if (busy) Finish(text);
@@ -244,9 +247,15 @@ public partial class AssetChat : UserControl
                 CodexStatus.Text = CopilotStatus.Text = text;
                 SetStatus(text);
                 break;
+            case "limits":
+                quotas[provider] = (JArray)data["rows"];
+                if (provider == Service) ShowLimits();
+                break;
             case "account":
                 if ((bool?)data["signedIn"] == true) signedIn.Add(provider);
                 else signedIn.Remove(provider);
+                if (!signedIn.Contains(provider)) quotas.Remove(provider);
+                if (provider == Service) ShowLimits();
                 (provider == "copilot" ? CopilotLogin : CodexLogin).Content =
                     signedIn.Contains(provider) ? "Switch account" : "Sign in";
                 (provider == "copilot" ? CopilotLogout : CodexLogout).Visibility =

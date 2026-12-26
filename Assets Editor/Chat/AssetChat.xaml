@@ -82,7 +82,7 @@
             <ScrollViewer MaxHeight="64" VerticalScrollBarVisibility="Auto">
                 <WrapPanel x:Name="DraftStrip"/>
             </ScrollViewer>
-            <DockPanel Margin="0,6,0,0" LastChildFill="False">
+            <DockPanel Margin="0,6,0,0">
                 <ComboBox x:Name="ApprovalMode" DockPanel.Dock="Left" SelectedIndex="0" MinWidth="135"
                           VerticalAlignment="Center" ToolTip="Approval mode for Asset Chat">
                     <ComboBoxItem Content="Manual" ToolTip="Review every edit before applying it."/>
@@ -93,6 +93,7 @@
                 <Button Content="Attach files" Style="{StaticResource ChatAction}" Click="AttachClick" Margin="0,0,6,0"/>
                 <Button x:Name="Send" Content="Send" Click="SendClick" MinWidth="76" Height="29"/>
                 </StackPanel>
+                <WrapPanel x:Name="Limits" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0"/>
             </DockPanel>
         </StackPanel>
         <ScrollViewer x:Name="Preferences" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
