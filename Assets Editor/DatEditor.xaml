@@ -39,6 +39,9 @@
                                     <Button HorizontalAlignment="Right" Style="{StaticResource ToolButton}" Content="{materialDesign:PackIcon Close}"
                                             ToolTip="Close" Click="ClosePane_Click"/>
                                     <DockPanel x:Name="HeaderTools" HorizontalAlignment="Right" Margin="0,0,28,0" SizeChanged="PaneHeader_SizeChanged">
+                                    <Button x:Name="AutoDock" DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Click="ToggleAutoDock">
+                                        <materialDesign:PackIcon Width="18" Height="18"/>
+                                    </Button>
                                     <Control x:Name="TileZoom" Foreground="{DynamicResource PrimaryHueMidForegroundBrush}" DockPanel.Dock="Right" Visibility="Collapsed"
                                                     Template="{StaticResource TileZoomTemplate}"/>
                                     <Button x:Name="ViewSwitch" DockPanel.Dock="Right" Style="{StaticResource ToolButton}"
@@ -69,6 +72,9 @@
                                 <Setter TargetName="ViewSwitch" Property="Visibility" Value="Collapsed"/>
                             </Trigger>
                             <Trigger Property="Name" Value="TemplatesPane">
+                                <Setter TargetName="ViewSwitch" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                            <Trigger Property="Name" Value="ChatPane">
                                 <Setter TargetName="ViewSwitch" Property="Visibility" Value="Collapsed"/>
                             </Trigger>
                             <Trigger Property="Name" Value="SpritesPane">
@@ -366,6 +372,7 @@
                         <MenuItem x:Name="ObjectPropertiesMenu" Header="Object Properties" IsCheckable="True"/>
                         <MenuItem x:Name="SpriteListMenu" Header="Sprite List" IsCheckable="True"/>
                         <MenuItem x:Name="TemplatesMenu" Header="Templates" IsCheckable="True"/>
+                        <MenuItem x:Name="ChatMenu" Header="Asset Chat" IsCheckable="True"/>
                     </MenuItem>
                     <MenuItem Header="_About">
                         <MenuItem Header="About" Click="About_Click">
@@ -393,6 +400,7 @@
         </DockPanel>
         <Grid x:Name="InitialPanels" Visibility="Collapsed">
             <HeaderedContentControl x:Name="TemplatesPane" MinWidth="270" MinHeight="220" Style="{StaticResource ToolPane}"/>
+            <HeaderedContentControl x:Name="ChatPane" MinWidth="480" MinHeight="360" Style="{StaticResource ToolPane}"/>
             <HeaderedContentControl x:Name="ObjectsPane" MinWidth="180" MinHeight="220" Style="{StaticResource ToolPane}">
                 <Grid>
                     <Grid.RowDefinitions>

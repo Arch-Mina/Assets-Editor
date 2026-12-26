@@ -34,7 +34,7 @@ public partial class DatEditor
 
     private void HistoryKeyDown(object sender, KeyEventArgs e)
     {
-        if (MainContent.IsHitTestVisible && !compilingOnClose && projectEdit == null)
+        if (!ChatPane.IsKeyboardFocusWithin && MainContent.IsHitTestVisible && !compilingOnClose && projectEdit == null)
             history.HandleKey(e);
     }
 
@@ -53,7 +53,7 @@ public partial class DatEditor
         }) { Owner = this }.ShowDialog();
     }
 
-    internal bool ApplyScriptChanges(Dictionary<Appearance, Appearance> changes)
+    internal bool ApplyScriptChanges(Dictionary<Appearance, Appearance> changes, string action = "Lua script")
     {
         if (projectEdit != null || compilingOnClose)
             return false;
@@ -76,7 +76,7 @@ public partial class DatEditor
         if (found != changes.Count || (hasPropertyChanges && loadedAppearance != null && changes.ContainsKey(loadedAppearance)))
             return false;
 
-        using var edit = BeginProjectEdit("Lua script", allGroups: true);
+        using var edit = BeginProjectEdit(action, allGroups: true);
         int category = ObjectMenu.SelectedIndex;
         uint? selected = loadedAppearance == null ? null : changes.GetValueOrDefault(loadedAppearance, loadedAppearance).Id;
         deletingObjects = true;

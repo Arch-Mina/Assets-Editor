@@ -317,7 +317,7 @@ namespace Assets_Editor
 
             using var edit = BeginProjectEdit("save object");
             var flags = CurrentObjectAppearance.Flags;
-            SaveCommonFlags(flags);
+            SaveCommonFlags(CurrentObjectAppearance);
             SaveWingsOffset(flags);
             if (IsLegacy)
             {
@@ -353,13 +353,14 @@ namespace Assets_Editor
             return true;
         }
 
-        private void SaveCommonFlags(AppearanceFlags flags)
+        private void SaveCommonFlags(Appearance target)
         {
-            if (CurrentObjectAppearance.HasName || !string.IsNullOrWhiteSpace(A_FlagName.Text))
-                CurrentObjectAppearance.Name = A_FlagName.Text;
+            var flags = target.Flags;
+            if (target.HasName || !string.IsNullOrWhiteSpace(A_FlagName.Text))
+                target.Name = A_FlagName.Text;
 
-            if (CurrentObjectAppearance.HasDescription || !string.IsNullOrWhiteSpace(A_FlagDescription.Text))
-                CurrentObjectAppearance.Description = A_FlagDescription.Text;
+            if (target.HasDescription || !string.IsNullOrWhiteSpace(A_FlagDescription.Text))
+                target.Description = A_FlagDescription.Text;
 
             if ((bool)A_FlagGround.IsChecked)
             {

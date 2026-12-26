@@ -1,0 +1,129 @@
+<UserControl x:Class="Assets_Editor.AssetChat"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+    AllowDrop="True" PreviewDragOver="DragFiles" PreviewDrop="DropFiles">
+    <UserControl.Resources>
+        <Style x:Key="ChatIcon" TargetType="Button" BasedOn="{StaticResource MaterialDesignFlatButton}">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Padding" Value="3"/>
+        </Style>
+        <Style x:Key="ChatAction" TargetType="Button" BasedOn="{StaticResource MaterialDesignFlatButton}">
+            <Setter Property="Padding" Value="8,2"/>
+            <Setter Property="Height" Value="28"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid Margin="9,5,9,8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,5">
+            <Button x:Name="Back" Visibility="Collapsed" Style="{StaticResource ChatIcon}" ToolTip="Back to conversations" Click="BackClick">
+                <md:PackIcon Kind="ArrowLeft"/>
+            </Button>
+            <Button x:Name="Settings" DockPanel.Dock="Right" Style="{StaticResource ChatIcon}" ToolTip="Preferences" Click="SettingsClick">
+                <md:PackIcon Kind="Cog"/>
+            </Button>
+            <Button x:Name="Guest" DockPanel.Dock="Right" Style="{StaticResource ChatAction}" Visibility="Collapsed"
+                    Content="Disconnect MCP client" Click="RevokeMcp"/>
+            <TextBlock x:Name="Heading" Text="Conversations" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" Margin="4,0"/>
+        </DockPanel>
+        <DockPanel x:Name="ChatPage" Grid.Row="1">
+            <ScrollViewer DockPanel.Dock="Bottom" MaxHeight="86" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="QueuePanel"/>
+            </ScrollViewer>
+            <Border x:Name="Review" DockPanel.Dock="Bottom" Visibility="Collapsed" Padding="6" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right">
+                        <Button Content="Apply" Click="ApplyClick" Style="{StaticResource ChatAction}"/>
+                        <Button Content="Reject" Click="RejectClick" Style="{StaticResource ChatAction}"/>
+                    </StackPanel>
+                    <ScrollViewer MaxHeight="110" VerticalScrollBarVisibility="Auto">
+                        <TextBlock x:Name="ReviewText" TextWrapping="Wrap"/>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+            <RichTextBox x:Name="Scroll" IsReadOnly="True" IsUndoEnabled="False" IsDocumentEnabled="True"
+                         VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent" Padding="0" Style="{x:Null}">
+                <FlowDocument PagePadding="0"/>
+            </RichTextBox>
+            <ScrollViewer x:Name="ConversationList" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="Transcript"/>
+            </ScrollViewer>
+        </DockPanel>
+        <DockPanel Grid.Row="2" Margin="0,4">
+            <Button DockPanel.Dock="Right" x:Name="Details" Content="Copy details" Visibility="Collapsed"
+                    Style="{StaticResource ChatAction}" Click="CopyDetails"/>
+            <TextBlock x:Name="Status" VerticalAlignment="Center" Opacity=".82" TextWrapping="Wrap" MaxHeight="42" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+        <StackPanel Grid.Row="3" x:Name="Composer">
+            <DockPanel Margin="0,3,0,7" x:Name="Options">
+                <TextBlock Text="Provider" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                <ComboBox x:Name="Provider" MinWidth="76" SelectionChanged="ProviderChanged" Margin="0,0,8,0">
+                    <ComboBoxItem Content="Codex"/><ComboBoxItem Content="Copilot"/>
+                </ComboBox>
+                <TextBlock Text="Model" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                <CheckBox DockPanel.Dock="Right" x:Name="Fast" Content="⚡ Fast" VerticalAlignment="Center"
+                          ToolTip="Use the model's Fast service tier. Uses more of your plan allowance." Margin="8,0,0,0"/>
+                <ComboBox DockPanel.Dock="Right" x:Name="Effort" MinWidth="74" MaxWidth="110"/>
+                <TextBlock DockPanel.Dock="Right" Text="Effort" VerticalAlignment="Center" Margin="8,0,5,0"/>
+                <ComboBox x:Name="Model" DisplayMemberPath="Label" SelectionChanged="ModelChanged"/>
+            </DockPanel>
+            <TextBox x:Name="Input" TextWrapping="Wrap" AcceptsReturn="True" MinLines="2" MaxLines="6" Padding="7"
+                     VerticalScrollBarVisibility="Auto" md:HintAssist.Hint="Ask about your assets…"
+                     Style="{StaticResource MaterialDesignOutlinedTextBox}" PreviewKeyDown="InputKey" TextChanged="InputChanged"/>
+            <ScrollViewer MaxHeight="64" VerticalScrollBarVisibility="Auto">
+                <WrapPanel x:Name="DraftStrip"/>
+            </ScrollViewer>
+            <DockPanel Margin="0,6,0,0" LastChildFill="False">
+                <ComboBox x:Name="ApprovalMode" DockPanel.Dock="Left" SelectedIndex="0" MinWidth="135"
+                          VerticalAlignment="Center" ToolTip="Approval mode for Asset Chat">
+                    <ComboBoxItem Content="Manual" ToolTip="Review every edit before applying it."/>
+                    <ComboBoxItem Content="Auto-approve" ToolTip="Apply metadata, flags and pixel edits automatically. Review duplication and frame group changes."/>
+                    <ComboBoxItem Content="Full access" ToolTip="Apply all supported editor operations automatically, including duplication and frame group changes."/>
+                </ComboBox>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Attach files" Style="{StaticResource ChatAction}" Click="AttachClick" Margin="0,0,6,0"/>
+                <Button x:Name="Send" Content="Send" Click="SendClick" MinWidth="76" Height="29"/>
+                </StackPanel>
+            </DockPanel>
+        </StackPanel>
+        <ScrollViewer x:Name="Preferences" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="3,0">
+                <TextBlock Text="Codex · ChatGPT" FontWeight="SemiBold"/>
+                <DockPanel>
+                    <Button x:Name="CodexLogout" Visibility="Collapsed" DockPanel.Dock="Right" Content="Sign out" Tag="codex" Click="Logout" Style="{StaticResource ChatAction}"/>
+                    <Button x:Name="CodexLogin" DockPanel.Dock="Right" Content="Sign in" Tag="codex" Click="Login" Style="{StaticResource ChatAction}"/>
+                    <TextBlock x:Name="CodexStatus" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                </DockPanel>
+                <TextBlock Text="GitHub Copilot" FontWeight="SemiBold" Margin="0,12,0,0"/>
+                <DockPanel>
+                    <Button x:Name="CopilotLogout" Visibility="Collapsed" DockPanel.Dock="Right" Content="Sign out" Tag="copilot" Click="Logout" Style="{StaticResource ChatAction}"/>
+                    <Button x:Name="CopilotLogin" DockPanel.Dock="Right" Content="Sign in" Tag="copilot" Click="Login" Style="{StaticResource ChatAction}"/>
+                    <TextBlock x:Name="CopilotStatus" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                </DockPanel>
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Install Copilot SDK" Click="Setup" Style="{StaticResource ChatAction}"/>
+                    <Button Content="Refresh accounts" Click="Refresh" Style="{StaticResource ChatAction}"/>
+                </StackPanel>
+                <TextBlock TextWrapping="Wrap" Opacity=".78" Margin="0,6">
+                    Requires Python 3.11+ and Codex CLI or the Copilot SDK. Signing out of Copilot may affect other apps using the same account.
+                    Only send assets and attachments you want to share with your chosen provider. Changes require approval.
+                </TextBlock>
+                <TextBlock Text="Custom instructions" FontWeight="SemiBold" Margin="0,12,0,5"/>
+                <TextBox x:Name="Prompt" MinLines="4" MaxLines="10" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" AcceptsReturn="True" Padding="7"
+                         Style="{StaticResource MaterialDesignOutlinedTextBox}"/>
+                <TextBlock Text="External MCP access" FontWeight="SemiBold" Margin="0,12,0,4"/>
+                <TextBlock TextWrapping="Wrap" Opacity=".78" Text="Copy a single-use invitation for one external client to inspect assets and propose edits. Connect within two minutes. Revoke access to disconnect."/>
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Copy MCP configuration" Click="CopyMcp" Style="{StaticResource ChatAction}"/>
+                    <Button Content="Revoke access" Click="RevokeMcp" Style="{StaticResource ChatAction}"/>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

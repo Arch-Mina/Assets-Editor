@@ -21,6 +21,7 @@ namespace Assets_Editor
             public double Height { get; set; } = 1;
             public bool Hidden { get; set; }
             public bool TileView { get; set; }
+            public bool DisableAutoDock { get; set; }
             public Rect? FloatingBounds { get; set; }
         }
 
@@ -68,6 +69,8 @@ namespace Assets_Editor
             AddPane(SpritesPane, SpriteListMenu, 2, 225);
             TemplatesPane.Content = new TemplatesWindow(this);
             AddPane(TemplatesPane, TemplatesMenu, 2, 270);
+            ChatPane.Loaded += (_, _) => ChatPane.Content ??= new AssetChat(this);
+            AddPane(ChatPane, ChatMenu, 2, 540);
             ProficiencyMenu.Visibility = IsModern ? Visibility.Visible : Visibility.Collapsed;
             RestoreAssetView(ObjectsPane, ObjListView);
             RestoreAssetView(SpritesPane, SprListView);
@@ -101,21 +104,22 @@ namespace Assets_Editor
         private void AddPane(HeaderedContentControl view, MenuItem menu, int column, double width)
         {
             var saved = MainWindow.SettingsList.EditorLayout?.GetValueOrDefault(view.Name);
-            const int limit = 4;
+            const int limit = 5;
             var layout = saved is { Column: >= 0, Row: >= 0, Width: > 0 and < 100000, Height: > 0 and < 100000 }
                 && saved.Column < limit && saved.Row < limit
                 ? saved : new PaneLayout { Column = column, Width = width };
-            if (view == TemplatesPane && layout != saved)
+            if ((view == TemplatesPane || view == ChatPane) && layout != saved)
             {
-                layout.Hidden = !MainWindow.SettingsList.TemplatesVisible;
+                layout.Hidden = view == ChatPane || !MainWindow.SettingsList.TemplatesVisible;
                 layout.Row = panes.Count(p => p.Layout.Column == column);
-                layout.FloatingBounds = new Rect(100, 100, 440, 420);
+                layout.FloatingBounds = view == ChatPane ? new Rect(120, 100, 560, 720) : new Rect(100, 100, 440, 420);
             }
             if (layout.FloatingBounds is { } bounds && (bounds.IsEmpty || !double.IsFinite(bounds.Width + bounds.Height + bounds.X + bounds.Y)))
                 layout.FloatingBounds = null;
             var pane = new Pane(view, menu, layout);
             panes.Add(pane);
             view.Header = menu.Header;
+            view.Loaded += (_, _) => UpdateAutoDock(pane);
             menu.IsChecked = !layout.Hidden;
             menu.Click += (_, _) => SetPaneVisible(pane, menu.IsChecked);
         }
@@ -331,6 +335,23 @@ namespace Assets_Editor
             title.Margin = new Thickness(0, 0, 28 + (separateRow ? 0 : tools.ActualWidth), 0);
         }
 
+        private void ToggleAutoDock(object sender, RoutedEventArgs e)
+        {
+            var pane = panes.Single(p => p.View == ((Button)sender).TemplatedParent);
+            pane.Layout.DisableAutoDock = !pane.Layout.DisableAutoDock;
+            UpdateAutoDock(pane);
+        }
+
+        private static void UpdateAutoDock(Pane pane)
+        {
+            if (pane.View.Template.FindName("AutoDock", pane.View) is not Button button ||
+                button.Content is not MaterialDesignThemes.Wpf.PackIcon icon) return;
+            icon.Kind = pane.Layout.DisableAutoDock ? MaterialDesignThemes.Wpf.PackIconKind.PinOff
+                : MaterialDesignThemes.Wpf.PackIconKind.Pin;
+            button.ToolTip = pane.Layout.DisableAutoDock ? "Auto-docking off · click to enable"
+                : "Auto-docking on · click to disable";
+        }
+
         private void PaneHeader_MouseDown(object sender, MouseButtonEventArgs e)
         {
             var header = (Border)sender;
@@ -356,6 +377,11 @@ namespace Assets_Editor
 
             var pane = panes.Single(p => p.View == header.TemplatedParent);
             header.ReleaseMouseCapture();
+            if (pane.Layout.DisableAutoDock && pane.FloatingWindow is { } floating)
+            {
+                floating.DragMove();
+                return;
+            }
             var offset = header.TranslatePoint(dragOrigin, pane.View);
             var size = pane.View.RenderSize;
             bool cancelled = false;
@@ -363,7 +389,7 @@ namespace Assets_Editor
             header.QueryContinueDrag += CheckCancel;
             dragging = pane;
             destination = null;
-            DockPreview.Visibility = Visibility.Visible;
+            if (!pane.Layout.DisableAutoDock) DockPreview.Visibility = Visibility.Visible;
             try
             {
                 DragDrop.DoDragDrop(header, new DataObject("DatEditor.Pane", pane.View.Name), DragDropEffects.Move);
