@@ -309,6 +309,11 @@
                         <MenuItem Header="History..." Click="History_Click"/>
                     </MenuItem>
                     <MenuItem Header="_Tools">
+                        <MenuItem x:Name="BestiaryMenu" Header="Bestiary Editor" Click="Bestiary_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="BookOpenPageVariant"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
                         <MenuItem x:Name="ProficiencyMenu" Header="Proficiency Editor" Click="ProficiencyMenu_Click">
                             <MenuItem.Icon>
                                 <materialDesign:PackIcon Kind="Sword" />

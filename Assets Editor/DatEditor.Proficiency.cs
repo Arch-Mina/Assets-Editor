@@ -107,6 +107,11 @@ public partial class DatEditor
     {
         var before = MainWindow.catalog.SingleOrDefault(c => c.Type == "proficiencies");
         var after = StageProficiencies(before ?? new Catalog { Type = "proficiencies" }, records);
+        SaveCatalogEntry(before, after, action);
+    }
+
+    private void SaveCatalogEntry(Catalog? before, Catalog after, string action)
+    {
         int index = before == null ? MainWindow.catalog.Count : MainWindow.catalog.IndexOf(before);
         int previous = projectRevision;
         int next = ++nextRevision;

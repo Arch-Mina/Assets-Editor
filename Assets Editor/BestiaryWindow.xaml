@@ -1,0 +1,97 @@
+<Window x:Class="Assets_Editor.BestiaryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+        Title="Bestiary Editor" Width="870" Height="610" MinWidth="720" MinHeight="480"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Style="{StaticResource MaterialDesignWindow}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <DataTemplate x:Key="OutfitColor">
+            <StackPanel Orientation="Horizontal">
+                <Border Background="{Binding Brush}" Width="22" Height="18" Margin="0,0,6,0" BorderThickness="1" BorderBrush="Gray"/>
+                <TextBlock Text="{Binding Index}"/>
+            </StackPanel>
+        </DataTemplate>
+    </Window.Resources>
+    <Grid Margin="12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="2*" MinWidth="220"/>
+            <ColumnDefinition Width="3*" MinWidth="420"/>
+        </Grid.ColumnDefinitions>
+        <DockPanel Margin="0,0,14,0">
+            <TextBox x:Name="Search" DockPanel.Dock="Top" Margin="0,0,0,6" TextChanged="SearchChanged"
+                     Style="{StaticResource MaterialDesignFilledTextBox}" md:HintAssist.Hint="Search by ID or name"
+                     md:TextFieldAssist.HasClearButton="True"/>
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
+                <Button Style="{StaticResource MaterialDesignIconButton}" Content="{md:PackIcon FilePlus}" ToolTip="New creature" Click="NewCreature"/>
+                <Button x:Name="Delete" Style="{StaticResource MaterialDesignIconButton}" Content="{md:PackIcon Delete}" ToolTip="Delete creature" Click="DeleteCreature"/>
+            </StackPanel>
+            <Border BorderBrush="{DynamicResource PrimaryHueMidBrush}" BorderThickness="0,0,0,1">
+                <ListBox x:Name="Creatures" SelectionChanged="SelectionChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="2,4">
+                                <md:PackIcon DockPanel.Dock="Right" Kind="Crown" Width="16" Height="16" ToolTip="Boss"
+                                             Visibility="{Binding Boss, Converter={StaticResource BoolToVis}}"/>
+                                <TextBlock DockPanel.Dock="Left" Width="48" Text="{Binding Id}" Opacity="0.75"/>
+                                <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+        </DockPanel>
+        <DockPanel Grid.Column="1">
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                <Button Content="Save" IsDefault="True" Click="SaveClicked" Margin="0,0,8,0"/>
+                <Button Content="Cancel" IsCancel="True"/>
+            </StackPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="Form" Margin="0,0,8,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="100"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="RaceId" md:HintAssist.Hint="ID" Style="{StaticResource MaterialDesignOutlinedTextBox}"/>
+                        <TextBox x:Name="CreatureName" Grid.Column="1" Margin="8,0" md:HintAssist.Hint="Name" Style="{StaticResource MaterialDesignOutlinedTextBox}"/>
+                        <CheckBox x:Name="Boss" Grid.Column="2" Content="Boss" VerticalAlignment="Center" Click="BossChanged"/>
+                    </Grid>
+                    <UniformGrid x:Name="Parameters" Columns="2" Margin="0,10,0,0">
+                        <TextBox x:Name="Difficulty" Margin="0,0,8,6" md:HintAssist.Hint="Difficulty (stars)" Style="{StaticResource MaterialDesignOutlinedTextBox}"/>
+                        <TextBox x:Name="Occurrence" Margin="0,0,0,6" md:HintAssist.Hint="Occurrence" Style="{StaticResource MaterialDesignOutlinedTextBox}"/>
+                        <TextBox x:Name="Field6" Margin="0,0,8,6" md:HintAssist.Hint="Field 6" Style="{StaticResource MaterialDesignOutlinedTextBox}"/>
+                        <TextBox x:Name="Field7" Margin="0,0,0,6" md:HintAssist.Hint="Field 7" Style="{StaticResource MaterialDesignOutlinedTextBox}"/>
+                    </UniformGrid>
+                    <TextBox x:Name="BossFlag" Margin="0,10,0,6" md:HintAssist.Hint="Boss field 4" Style="{StaticResource MaterialDesignOutlinedTextBox}"/>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="150"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="Preview" Height="158" Padding="0" Background="#26353A" BorderThickness="0"
+                                ToolTip="Choose outfit or item" Click="ChooseOutfit">
+                            <StackPanel>
+                                <Image x:Name="Sprite" Width="112" Height="112" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                <TextBlock x:Name="LookId" Foreground="White" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Button>
+                        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                            <UniformGrid x:Name="Palette" Columns="2">
+                                <ComboBox x:Name="Head" md:HintAssist.Hint="Head" Margin="0,0,6,8"/>
+                                <ComboBox x:Name="Body" md:HintAssist.Hint="Body" Margin="0,0,0,8"/>
+                                <ComboBox x:Name="Legs" md:HintAssist.Hint="Legs" Margin="0,0,6,8"/>
+                                <ComboBox x:Name="Feet" md:HintAssist.Hint="Feet" Margin="0,0,0,8"/>
+                            </UniformGrid>
+                            <StackPanel x:Name="Addons" Orientation="Horizontal" Margin="0,8,0,0">
+                                <CheckBox x:Name="Addon1" Content="Addon 1" Click="OutfitChanged"/>
+                                <CheckBox x:Name="Addon2" Content="Addon 2" Click="OutfitChanged" Margin="14,0,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Grid>
+</Window>

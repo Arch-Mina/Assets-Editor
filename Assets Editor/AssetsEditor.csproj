@@ -34,6 +34,8 @@
 
   <ItemGroup>
     <Protobuf Include="appearances.proto" GrpcServices="None" />
+    <Protobuf Include="staticdata.proto" GrpcServices="None" />
+    <Protobuf Include="staticdata.proto" GrpcServices="None" />
   </ItemGroup>
 
   <ItemGroup>

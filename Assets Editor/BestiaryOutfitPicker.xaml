@@ -1,0 +1,30 @@
+<Window x:Class="Assets_Editor.BestiaryOutfitPicker"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Assets_Editor"
+        xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+        Title="Choose appearance" Width="560" Height="520" MinWidth="350" MinHeight="300"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Style="{StaticResource MaterialDesignWindow}">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="WrapListViewResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+    <DockPanel Margin="12">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <CheckBox x:Name="ItemMode" Content="Item" DockPanel.Dock="Right" VerticalAlignment="Center" Click="FilterChanged" Margin="12,0,0,0"/>
+            <TextBox x:Name="Search" md:HintAssist.Hint="Search by ID or name" Style="{StaticResource MaterialDesignFilledTextBox}"
+                     md:TextFieldAssist.HasClearButton="True" TextChanged="FilterChanged"/>
+        </DockPanel>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+            <Button x:Name="Select" Content="Select" IsDefault="True" Click="Confirm" Margin="0,0,8,0" IsEnabled="False"/>
+            <Button Content="Cancel" IsCancel="True"/>
+        </StackPanel>
+        <local:AssetListView x:Name="Choices" Style="{StaticResource {x:Type ListView}}" ItemsPanel="{StaticResource TilePanel}"
+                             ItemContainerStyle="{StaticResource TileItem}" ItemTemplate="{StaticResource TileTemplate}"
+                             ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             SelectionChanged="SelectionChanged" MouseDoubleClick="DoubleClick" ScrollViewer.ScrollChanged="Scrolled"/>
+    </DockPanel>
+</Window>

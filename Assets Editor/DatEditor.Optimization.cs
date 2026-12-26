@@ -101,10 +101,13 @@ public partial class DatEditor
         {
             progress.Report("Checking objects…");
             var groups = new[] { objects.Outfit, objects.Object, objects.Effect, objects.Missile };
+            Dictionary<uint, uint>? outfitIds = null;
             Dictionary<uint, uint>? itemIds = null;
             for (int i = 0; i < groups.Length; i++)
             {
                 var ids = CompactObjects(groups[i], options, packed?.TextureIds ?? packed?.Ids, token);
+                if (i == 0)
+                    outfitIds = ids;
                 if (i == 1)
                     itemIds = ids;
                 if (i == category && selection.HasValue)
@@ -115,6 +118,8 @@ public partial class DatEditor
             }
             if (itemIds != null)
                 RemapItemReferences(objects, itemIds, before.Objects.Object.Select(item => item.Id).ToHashSet());
+            if (IsModern && outfitIds != null && itemIds != null)
+                RemapBestiary(catalog, outfitIds, itemIds, before.Objects);
             transparency.RemoveAll(entry => entry.ObjectId == 0);
         }
         if (updateSprites && packed != null)
@@ -325,11 +330,16 @@ public partial class DatEditor
     private static Catalog StageProficiencies(Catalog entry, JArray records)
     {
         var bytes = Encoding.UTF8.GetBytes(records.ToString(Formatting.Indented));
-        string name = $"proficiencies-{Convert.ToHexStringLower(SHA256.HashData(bytes))}.json";
+        return StageCatalogAsset(entry, bytes, "json");
+    }
+
+    private static Catalog StageCatalogAsset(Catalog entry, byte[] bytes, string extension)
+    {
+        string name = $"{entry.Type}-{Convert.ToHexStringLower(SHA256.HashData(bytes))}.{extension}";
         var path = Path.Combine(MainWindow._assetsPath, name);
         bool exists = File.Exists(path);
         if (exists && !File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes))
-            throw new IOException($"Conflicting proficiency file {name}.");
+            throw new IOException($"Conflicting asset file {name}.");
         return new Catalog { Type = entry.Type, File = name, PendingSheetData = exists ? null : bytes,
             Area = entry.Area, Version = entry.Version };
     }
