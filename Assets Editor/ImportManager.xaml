@@ -3,183 +3,241 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:Assets_Editor" xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls" 
-        xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit" 
+        xmlns:local="clr-namespace:Assets_Editor"
+        xmlns:import="clr-namespace:Assets_Editor.Editor.Import"
+        xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        xmlns:vwp="clr-namespace:WpfToolkit.Controls;assembly=VirtualizingWrapPanel"
         mc:Ignorable="d"
-        Title="Import Manager" Height="860" Width="800" materialDesign:ShadowAssist.CacheMode="{x:Null}"
+        Title="Import Manager"
+        Width="1280" Height="780"
+        MinWidth="980" MinHeight="560"
         Style="{StaticResource MaterialDesignWindow}">
+    <Window.Resources>
+        <ItemsPanelTemplate x:Key="ImportWrapPanel">
+            <vwp:VirtualizingWrapPanel Orientation="Horizontal" IsVirtualizing="True" VirtualizationMode="Recycling" ItemSize="92,108"/>
+        </ItemsPanelTemplate>
+        <Style x:Key="ImportTileItem" TargetType="ListViewItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="3"/>
+            <Setter Property="Width" Value="86"/>
+            <Setter Property="Height" Value="102"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        </Style>
+        <DataTemplate x:Key="ImportShowListTemplate" DataType="{x:Type local:ShowList}">
+            <Border BorderBrush="{DynamicResource PrimaryHueMidBrush}" BorderThickness="1" Padding="4" Background="{DynamicResource MaterialDesignPaper}">
+                <StackPanel>
+                    <Image Source="{Binding Image}" Width="64" Height="64" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                    <TextBlock Text="{Binding Id}" HorizontalAlignment="Center" FontSize="11"/>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
     <Grid>
-        <materialDesign:DialogHost Grid.Row="1" x:Name="ImportAsDialogHost" OverlayBackground="Gray" >
-            <materialDesign:DialogHost.DialogContent>
-                <GroupBox Header="Import Object As" Width="300" Height="150">
-                    <Grid >
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="40"/>
-                            <RowDefinition Height="60"/>
-                        </Grid.RowDefinitions>
-                        <ComboBox SelectedIndex="0" Width="150">
-                            <ComboBoxItem Content="Outfit"></ComboBoxItem>
-                        </ComboBox>
-                        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center">
-                            <Button Click="ConvertObject"  Content="Import" Width="100" Margin="0,0,20,0"/>
-                            <Button Command="{x:Static materialDesign:DialogHost.CloseDialogCommand}" Content="Cancel" Width="100"/>
-                        </StackPanel>
-                    </Grid>
-                </GroupBox>
-            </materialDesign:DialogHost.DialogContent>
-        </materialDesign:DialogHost>
-        <TabControl>
-            <TabItem Header="Import From Client" BorderBrush="{DynamicResource PrimaryHueMidBrush}" Background="{DynamicResource PrimaryHueDarkBrush}">
-                <Grid HorizontalAlignment="Center" VerticalAlignment="Stretch">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="60"/>
-                        <RowDefinition Height="20"/>
-                        <RowDefinition Height="20"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <StackPanel Orientation="Horizontal" Grid.Row="0" HorizontalAlignment="Center" Margin="5,10,5,5">
-                        <Label Content="Client Path:" VerticalAlignment="Center"/>
-                        <TextBox x:Name="ClientPathText" VerticalAlignment="Center" Width="300" IsEnabled="False" Margin="5,0,5,0"/>
-                        <Button x:Name="OpenClient" Style="{StaticResource MaterialDesignIconButton}" materialDesign:RippleAssist.IsDisabled="True" Height="55" Width="55" Click="OpenClient_Click">
-                            <materialDesign:PackIcon Kind="CardSearch" Height="40" Width="40" />
-                        </Button>
-                    </StackPanel>
-                    <CheckBox Grid.Row="1" x:Name="SprTransparent" Content="Transparent" HorizontalAlignment="Center"></CheckBox>
-                    <ProgressBar x:Name="LoadProgress" Minimum="0" Maximum="100" Value="0" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="50,0,50,5" Height="10" MaxWidth="500" Grid.Row="2"/>
-                    <Grid HorizontalAlignment="Center" VerticalAlignment="Stretch" Grid.Row="3" Margin="5,0,5,0">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <Border Grid.Row="0" Grid.Column="0" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Stretch" HorizontalAlignment="Left" Margin="10,5,0,10">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="45"/>
-                                    <RowDefinition Height="*"/>
-                                    <RowDefinition Height="40"/>
-                                    <RowDefinition Height="45"/>
-                                </Grid.RowDefinitions>
-                                <ComboBox Grid.Row="0" x:Name="ObjectMenu" Style="{StaticResource MaterialDesignFilledComboBox}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" SelectionChanged="ObjectMenuChanged" SelectedIndex="0" Width="228" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Padding="0,-15,0,0" Focusable="False" SnapsToDevicePixels="True" FlowDirection="LeftToRight" Height="50" Background="{DynamicResource PrimaryHueMidBrush}" BorderThickness="0,0,0,0" >
-                                    <ComboBoxItem Content="Outfits"/>
-                                    <ComboBoxItem Content="Items"/>
-                                    <ComboBoxItem Content="Effects"/>
-                                    <ComboBoxItem Content="Missiles"/>
-                                </ComboBox>
-                                <ListView Grid.Row="1" x:Name="ObjListView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" SelectionMode="Extended" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.ScrollChanged="ObjListView_ScrollChanged" SelectionChanged="ObjListView_SelectionChanged" MouseMove="ObjListView_Drag"  SelectedIndex="0" Margin="0,5,0,0">
-                                    <ListView.View>
-                                        <GridView AllowsColumnReorder="False">
-                                            <GridView.ColumnHeaderContainerStyle>
-                                                <Style TargetType="{x:Type GridViewColumnHeader}">
-                                                    <Setter Property="IsHitTestVisible" Value="False"/>
-                                                    <Setter Property="Visibility" Value="Collapsed" />
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition MinWidth="200" Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition MinWidth="160" Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition MinWidth="260" Width="1.5*"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="1.3*" MinWidth="280"/>
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Row="0" Grid.Column="0" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" Margin="10,8,0,8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="45"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="40"/>
+                    <RowDefinition Height="45"/>
+                </Grid.RowDefinitions>
+                <ComboBox Grid.Row="0" x:Name="ObjectMenu" Style="{StaticResource MaterialDesignFilledComboBox}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" SelectionChanged="ObjectMenuChanged" SelectedIndex="{Binding SelectedCategoryIndex}" Width="180" Height="42" Background="{DynamicResource PrimaryHueMidBrush}" BorderThickness="0">
+                    <ComboBoxItem Content="Outfits"/>
+                    <ComboBoxItem Content="Items"/>
+                    <ComboBoxItem Content="Effects"/>
+                    <ComboBoxItem Content="Missiles"/>
+                </ComboBox>
+                <ListView Grid.Row="1" x:Name="ObjListView" ItemsSource="{Binding CurrentObjectRows}" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" SelectionMode="Extended" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.ScrollChanged="ObjListView_ScrollChanged" SelectionChanged="ObjListView_SelectionChanged" PreviewMouseLeftButtonDown="ObjListView_PreviewMouseLeftButtonDown" MouseMove="ObjListView_Drag" ItemsPanel="{StaticResource ImportWrapPanel}" ItemContainerStyle="{StaticResource ImportTileItem}" ItemTemplate="{StaticResource ImportShowListTemplate}" Loaded="ObjListView_Loaded" SizeChanged="ObjListView_SizeChanged"/>
+                <xctk:IntegerUpDown Grid.Row="2" x:Name="ObjListViewSelectedIndex" ValueChanged="ObjListViewSelectedIndex_ValueChanged" Minimum="0" Margin="4"/>
+                <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center">
+                    <Button Style="{StaticResource MaterialDesignIconButton}" ToolTip="Import selected object(s)" PreviewMouseLeftButtonDown="ObjectImport_PreviewMouseLeftButtonDown">
+                        <materialDesign:PackIcon Kind="ArrowDownBox" Width="25" Height="25"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <GridSplitter Grid.Row="0" Grid.Column="1" Width="5" HorizontalAlignment="Center" VerticalAlignment="Stretch" ResizeDirection="Columns"/>
+
+        <GroupBox Grid.Row="0" Grid.Column="2" Header="Sprite List" Margin="0,8,0,8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="40"/>
+                    <RowDefinition Height="45"/>
+                </Grid.RowDefinitions>
+                <ListView Grid.Row="0" x:Name="SprListView" ItemsSource="{Binding SpriteRows}" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" SelectionMode="Extended" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.ScrollChanged="SprListView_ScrollChanged" ItemsPanel="{StaticResource ImportWrapPanel}" ItemContainerStyle="{StaticResource ImportTileItem}" ItemTemplate="{StaticResource ImportShowListTemplate}" Loaded="SprListView_Loaded" SizeChanged="SprListView_SizeChanged"/>
+                <xctk:IntegerUpDown Grid.Row="1" x:Name="SprListViewSelectedIndex" Value="{Binding ElementName=SprListView, Path=SelectedIndex, Mode=TwoWay}" ValueChanged="SprListViewSelectedIndex_ValueChanged" Minimum="0" Margin="4"/>
+                <Button Grid.Row="2" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Import selected sprite(s)" PreviewMouseLeftButtonDown="ImportSpr_PreviewMouseLeftButtonDown" HorizontalAlignment="Center">
+                    <materialDesign:PackIcon Kind="ArrowDownBox" Width="25" Height="25"/>
+                </Button>
+            </Grid>
+        </GroupBox>
+
+        <GridSplitter Grid.Row="0" Grid.Column="3" Width="5" HorizontalAlignment="Center" VerticalAlignment="Stretch" ResizeDirection="Columns"/>
+
+        <GroupBox Grid.Row="0" Grid.Column="4" Header="Compare with your project" Margin="0,8,0,8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="10"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <ProgressBar Grid.Row="0" Minimum="0" Maximum="100" Value="{Binding DiffProgress, Mode=OneWay}" Height="10"/>
+                <WrapPanel Grid.Row="1" Margin="5,4">
+                    <Button Content="Compare" Click="CheckDiffItems_Click" Margin="0,2,6,2" ToolTip="Scan every outfit, item, effect, and missile in both clients"/>
+                    <ComboBox ItemsSource="{Binding DiffFilters}" SelectedItem="{Binding DiffFilter}" Width="110" Margin="0,2,6,2"/>
+                    <Button Content="Apply Selected" Click="ApplySelectedDiffs_Click" Margin="0,2,6,2"/>
+                    <Button Content="Import New" Click="ImportAllNew_Click" Margin="0,2,6,2"/>
+                    <Button Content="Replace Changed" Click="ReplaceAllChanged_Click" Margin="0,2"/>
+                </WrapPanel>
+                <TextBlock Grid.Row="2" Text="{Binding DiffLegend}" TextWrapping="Wrap" Margin="8,0,8,6" FontSize="11" Opacity="0.85"/>
+                <ListView Grid.Row="3" x:Name="ItemListView" ItemsSource="{Binding DiffRows}" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" SelectionMode="Extended" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.ScrollChanged="ItemListView_ScrollChanged" SelectionChanged="ItemListView_SelectionChanged" Loaded="ItemListView_Loaded" SizeChanged="ItemListView_SizeChanged">
+                    <ListView.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <vwp:VirtualizingWrapPanel Orientation="Horizontal" IsVirtualizing="True" VirtualizationMode="Recycling" ItemSize="188,220"/>
+                        </ItemsPanelTemplate>
+                    </ListView.ItemsPanel>
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="Width" Value="180"/>
+                            <Setter Property="Height" Value="212"/>
+                            <Setter Property="Padding" Value="0"/>
+                            <Setter Property="Margin" Value="4"/>
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="VerticalContentAlignment" Value="Top"/>
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate DataType="{x:Type import:DiffRowViewModel}">
+                            <Border Margin="2" Padding="6" BorderThickness="2" CornerRadius="2">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="BorderBrush" Value="#666"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Kind}" Value="{x:Static import:DiffKind.New}">
+                                                <Setter Property="BorderBrush" Value="#2E7D32"/>
+                                                <Setter Property="Background" Value="#142E7D32"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Kind}" Value="{x:Static import:DiffKind.Changed}">
+                                                <Setter Property="BorderBrush" Value="#EF6C00"/>
+                                                <Setter Property="Background" Value="#14EF6C00"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Kind}" Value="{x:Static import:DiffKind.Removed}">
+                                                <Setter Property="BorderBrush" Value="#C62828"/>
+                                                <Setter Property="Background" Value="#14C62828"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <StackPanel>
+                                    <Border HorizontalAlignment="Center" Padding="6,1" CornerRadius="2" Margin="0,0,0,4">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="#666"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Kind}" Value="{x:Static import:DiffKind.New}">
+                                                        <Setter Property="Background" Value="#2E7D32"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Kind}" Value="{x:Static import:DiffKind.Changed}">
+                                                        <Setter Property="Background" Value="#EF6C00"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Kind}" Value="{x:Static import:DiffKind.Removed}">
+                                                        <Setter Property="Background" Value="#C62828"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding KindLabel}" Foreground="White" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                    </Border>
+                                    <Grid HorizontalAlignment="Center" Margin="0,0,0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                                            <StackPanel.Style>
+                                                <Style TargetType="StackPanel">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Kind}" Value="{x:Static import:DiffKind.Removed}">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
                                                 </Style>
-                                            </GridView.ColumnHeaderContainerStyle>
-                                            <GridViewColumn Header="Id" DisplayMemberBinding="{Binding Id}" Width="60"/>
-                                            <GridViewColumn Header="Sprite" Width="90">
-                                                <GridViewColumn.CellTemplate>
-                                                    <DataTemplate>
-                                                        <Image Source="{Binding Image}" Stretch="None" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
-                                                    </DataTemplate>
-                                                </GridViewColumn.CellTemplate>
-                                            </GridViewColumn>
-                                        </GridView>
-                                    </ListView.View>
-                                </ListView>
-                                <xctk:IntegerUpDown Grid.Row="2" x:Name="ObjListViewSelectedIndex" Background="{DynamicResource MaterialDesignLightSeparatorBackground}" ParsingNumberStyle="Integer" ValueChanged="ObjListViewSelectedIndex_ValueChanged" Minimum="0" Focusable="False" Margin="0,5,0,0"/>
-                                <Border Grid.Row="3" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Top" HorizontalAlignment="Stretch" Margin="-1,5,-1,-1">
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                        <Button x:Name="ObjectImport" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Import Object" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ObjectImport_PreviewMouseLeftButtonDown" VerticalAlignment="Center">
-                                            <materialDesign:PackIcon Kind="ArrowDownBox" Width="25" Height="25"/>
-                                        </Button>
-                                        <Button x:Name="ObjectImportAs" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Import Object As" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ObjectImportAs_PreviewMouseLeftButtonDown" VerticalAlignment="Center">
-                                            <materialDesign:PackIcon Kind="PuzzleEdit" Width="25" Height="25"/>
-                                        </Button>
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                        </Border>
-                        <GroupBox Grid.Row="0" Grid.Column="1" Header="Sprite List" Width="225" HorizontalAlignment="Stretch" Margin="10,5,0,10" VerticalAlignment="Stretch" Padding="1,10,0,0">
-                            <GroupBox.HeaderTemplate>
-                                <DataTemplate>
-                                    <StackPanel Orientation="Horizontal">
-                                        <materialDesign:PackIcon Kind="ImageArea" Height="32" Width="32" VerticalAlignment="Center" />
-                                        <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Text="{Binding}" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </GroupBox.HeaderTemplate>
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="*"/>
-                                    <RowDefinition Height="40"/>
-                                    <RowDefinition Height="45"/>
-                                </Grid.RowDefinitions>
-                                <ListView Grid.Row="0" Grid.Column="0" Margin="0,5,0,0" x:Name="SprListView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" SelectionMode="Extended" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.ScrollChanged="SprListView_ScrollChanged" SelectedIndex="0">
-                                    <ListView.View>
-                                        <GridView AllowsColumnReorder="False">
-                                            <GridView.ColumnHeaderContainerStyle>
-                                                <Style TargetType="{x:Type GridViewColumnHeader}">
-                                                    <Setter Property="IsHitTestVisible" Value="False"/>
-                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                            </StackPanel.Style>
+                                            <Image Source="{Binding ImportThumb}" Width="64" Height="64" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                            <TextBlock Text="Import" FontSize="9" HorizontalAlignment="Center" Opacity="0.7"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Margin="4,0,0,0">
+                                            <StackPanel.Style>
+                                                <Style TargetType="StackPanel">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Kind}" Value="{x:Static import:DiffKind.New}">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
                                                 </Style>
-                                            </GridView.ColumnHeaderContainerStyle>
-                                            <GridViewColumn Header="Id" DisplayMemberBinding="{Binding Id}" Width="60"/>
-                                            <GridViewColumn Header="Sprite" Width="90">
-                                                <GridViewColumn.CellTemplate>
-                                                    <DataTemplate>
-                                                        <Image Source="{Binding Image}" Stretch="None" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
-                                                    </DataTemplate>
-                                                </GridViewColumn.CellTemplate>
-                                            </GridViewColumn>
-                                        </GridView>
-                                    </ListView.View>
-                                </ListView>
-                                <xctk:IntegerUpDown Grid.Row="1" x:Name="SprListViewSelectedIndex" Background="{DynamicResource MaterialDesignLightSeparatorBackground}" ParsingNumberStyle="Integer" Value="{Binding ElementName=SprListView, Path=SelectedIndex, Mode=TwoWay}" ValueChanged="SprListViewSelectedIndex_ValueChanged" Minimum="0" Focusable="False" Margin="0,5,0,0"/>
-                                <Border Grid.Row="2" Grid.Column="0" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Top" HorizontalAlignment="Stretch" Margin="0,5,0,0">
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                        <Button x:Name="ImportSpr" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Import Sprite" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ImportSpr_PreviewMouseLeftButtonDown" VerticalAlignment="Center">
-                                            <materialDesign:PackIcon Kind="ArrowDownBox" Width="25" Height="25"/>
-                                        </Button>
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                        </GroupBox>
-                        <GroupBox Grid.Row="0" Grid.Column="2" Header="Import OBD file" Width="300" Height="300" HorizontalAlignment="Stretch" Margin="10,5,10,10" VerticalAlignment="Top" Padding="1,10,0,0">
-                            <GroupBox.HeaderTemplate>
-                                <DataTemplate>
-                                    <StackPanel Orientation="Horizontal">
-                                        <materialDesign:PackIcon Kind="CubeScan" Height="32" Width="32" VerticalAlignment="Center" />
-                                        <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Text="{Binding}" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </GroupBox.HeaderTemplate>
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="150"/>
-                                    <RowDefinition Height="50"/>
-                                    <RowDefinition Height="50"/>
-                                </Grid.RowDefinitions>
-                                <Border Grid.Row="0" Grid.Column="0" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10,5,0,10">
-                                    <Image x:Name="OBDImage" Grid.Row="0" Stretch="None" RenderOptions.BitmapScalingMode="NearestNeighbor" MinWidth="32" MinHeight="32"/>
-                                </Border>
-                                <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Top">
-                                    <Label Content="Select File:" VerticalAlignment="Center"/>
-                                    <Button x:Name="ImportObject" VerticalAlignment="Center" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon CardSearch}" ToolTip="Select Object" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ImportObject_PreviewMouseLeftButtonDown"/>
+                                            </StackPanel.Style>
+                                            <Image Source="{Binding MainThumb}" Width="64" Height="64" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                            <TextBlock Text="Project" FontSize="9" HorizontalAlignment="Center" Opacity="0.7"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="{Binding Title}" HorizontalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Subtitle}" HorizontalAlignment="Center" TextWrapping="Wrap" FontSize="10" Opacity="0.9" Margin="0,2,0,0"/>
+                                    <TextBlock Text="{Binding ActionHint}" HorizontalAlignment="Center" TextWrapping="Wrap" FontSize="9" Opacity="0.65" FontStyle="Italic" Margin="0,2,0,0"/>
                                 </StackPanel>
-                                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,5,0,0" HorizontalAlignment="Center">
-                                    <Label Content="View" VerticalAlignment="Top"/>
-                                    <Slider x:Name="ObjImportSlider" Width="40" IsSnapToTickEnabled="True" TickFrequency="1" Minimum="0" Maximum="1" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="15,5,15,0"/>
-                                    <Label Content="Import" VerticalAlignment="Top" />
-                                </StackPanel>
-                            </Grid>
-                        </GroupBox>
-                    </Grid>
-                </Grid>
-            </TabItem>
-        </TabControl>
+                            </Border>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Grid>
+        </GroupBox>
+
+        <GridSplitter Grid.Row="0" Grid.Column="5" Width="5" HorizontalAlignment="Center" VerticalAlignment="Stretch" ResizeDirection="Columns"/>
+
+        <Grid Grid.Row="0" Grid.Column="6" Margin="10,8,10,8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Label Content="Client Path:" VerticalAlignment="Center"/>
+                <TextBox Text="{Binding ClientPath, Mode=OneWay}" Width="180" IsReadOnly="True" VerticalAlignment="Center"/>
+                <Button x:Name="OpenClient" Style="{StaticResource MaterialDesignIconButton}" Height="48" Width="48" Click="OpenClient_Click" ToolTip="Open another client folder">
+                    <materialDesign:PackIcon Kind="CardSearch" Height="32" Width="32"/>
+                </Button>
+            </StackPanel>
+            <ProgressBar Grid.Row="1" Value="{Binding LoadProgress, Mode=OneWay}" Minimum="0" Maximum="100" Height="10" Margin="0,4,0,8"/>
+            <GroupBox Grid.Row="2" Header="Import OBD file">
+                <StackPanel>
+                    <Image x:Name="OBDImage" Stretch="None" RenderOptions.BitmapScalingMode="NearestNeighbor" MinWidth="32" MinHeight="32" HorizontalAlignment="Center" Margin="0,8"/>
+                    <Button Content="Select .obd" Click="ImportObject_Click" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                    <CheckBox Content="Import on open" IsChecked="{Binding ImportOnSelect}" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                </StackPanel>
+            </GroupBox>
+            <TextBox Grid.Row="3" Text="{Binding SelectedAppearanceInfo, Mode=OneWay}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" IsReadOnly="True" FontFamily="Consolas" Margin="0,8,0,0"/>
+        </Grid>
+
+        <Border Grid.Row="1" Grid.ColumnSpan="7" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource MaterialDesignDivider}" Padding="12,6">
+            <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap"/>
+        </Border>
     </Grid>
 </Window>

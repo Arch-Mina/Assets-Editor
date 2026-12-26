@@ -11,7 +11,8 @@ namespace Assets_Editor
 {
     internal sealed class ObjectThumbnails
     {
-        private static readonly SemaphoreSlim workers = new(2);
+        // Keep capacity for layout, input and rendering on busy machines.
+        private static readonly SemaphoreSlim workers = new(Math.Max(2, Environment.ProcessorCount * 3 / 4));
         private readonly Dictionary<ShowList, CancellationTokenSource> active = [];
         private DispatcherOperation pending;
 
@@ -23,7 +24,7 @@ namespace Assets_Editor
                 Remove(item);
         }
 
-        private void Remove(ShowList item)
+        public void Remove(ShowList item)
         {
             if (active.Remove(item, out var request))
             {
@@ -42,7 +43,7 @@ namespace Assets_Editor
             pending = list.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
             {
                 pending = null;
-                var panel = Utils.FindVisualChild<VirtualizingStackPanel>(list);
+                var panel = Utils.FindVisualChild<VirtualizingPanel>(list);
                 if (panel == null)
                 {
                     Clear();
@@ -82,6 +83,7 @@ namespace Assets_Editor
                 List<ImageSource> frames;
                 try
                 {
+                    var dispatcher = Dispatcher.CurrentDispatcher;
                     frames = await Task.Run(() =>
                     {
                         var result = new List<ImageSource>();
@@ -90,7 +92,15 @@ namespace Assets_Editor
                             token.ThrowIfCancellationRequested();
                             var frame = readFrame(i);
                             if (frame != null)
+                            {
                                 result.Add(frame);
+                                if (i == 0 && frameCount > 1)
+                                    dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+                                    {
+                                        if (!token.IsCancellationRequested)
+                                            item.Image = frame;
+                                    }));
+                            }
                         }
                         return result;
                     }, token);

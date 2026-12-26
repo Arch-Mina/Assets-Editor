@@ -1,5 +1,4 @@
-﻿using MaterialDesignThemes.Wpf;
-using System;
+﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -10,11 +9,15 @@ namespace Assets_Editor;
 /// Manages the clipboard safely. Prevents crashes and resolves issues with clipboard accessibility.
 /// </summary>
 public class ClipboardManager {
-    public static void CopyText(string text, string thingName, Snackbar subscriber, long seconds = 2) {
-        TryCopyAsync(text, thingName, subscriber, 10, seconds);
+    public static void CopyText(string text, string thingName, MessageStatus subscriber) {
+        CopyText(text, thingName, subscriber.ShowMessage);
     }
 
-    private static async void TryCopyAsync(string text, string thingName, Snackbar subscriber, int remainingRetries, long seconds) {
+    public static void CopyText(string text, string thingName, Action<string> notify) {
+        TryCopyAsync(text, thingName, notify, 10);
+    }
+
+    private static async void TryCopyAsync(string text, string thingName, Action<string> notify, int remainingRetries) {
         bool success = false;
         string? exceptionMessage = null;
         int delayMs = 100;
@@ -35,23 +38,13 @@ public class ClipboardManager {
         });
 
         if (success) {
-            Application.Current.Dispatcher.Invoke(() => {
-                subscriber.MessageQueue?.Enqueue(
-                    $"{thingName} copied to clipboard.",
-                    null, null, null, false, true, TimeSpan.FromSeconds(seconds)
-                );
-            });
+            Application.Current.Dispatcher.Invoke(() => notify($"{thingName} copied to clipboard."));
         } else if (remainingRetries > 0) {
             // Reschedule itself after a short delay
             await Task.Delay(delayMs);
-            TryCopyAsync(text, thingName, subscriber, remainingRetries - 1, seconds);
+            TryCopyAsync(text, thingName, notify, remainingRetries - 1);
         } else {
-            Application.Current.Dispatcher.Invoke(() => {
-                subscriber.MessageQueue?.Enqueue(
-                    exceptionMessage ?? "Clipboard unavailable.",
-                    null, null, null, false, true, TimeSpan.FromSeconds(seconds)
-                );
-            });
+            Application.Current.Dispatcher.Invoke(() => notify(exceptionMessage ?? "Clipboard unavailable."));
         }
     }
 }

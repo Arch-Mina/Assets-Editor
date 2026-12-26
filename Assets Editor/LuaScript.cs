@@ -21,23 +21,34 @@ public class LuaThings : IEnumerable<KeyValuePair<string, object>> {
     }
     // end interface implementation
 
-    private static List<Appearance> GetOutfits() {
-        return MainWindow.appearances?.Outfit?.ToList() ?? [];
+    private Appearance[][] originals = [];
+    private readonly Dictionary<Appearance, Appearance> drafts = new(ReferenceEqualityComparer.Instance);
+
+    internal void Begin(Appearances assets) {
+        drafts.Clear();
+        originals = [assets.Outfit.ToArray(), assets.Object.ToArray(), assets.Effect.ToArray(), assets.Missile.ToArray()];
     }
 
-    private static List<Appearance> GetObjects() {
-        return MainWindow.appearances?.Object?.ToList() ?? [];
+    internal Dictionary<Appearance, Appearance> Finish() {
+        var changed = drafts.Where(pair => !pair.Key.Equals(pair.Value))
+            .ToDictionary(pair => pair.Key, pair => pair.Value.Clone(), (IEqualityComparer<Appearance>)ReferenceEqualityComparer.Instance);
+        originals = [];
+        drafts.Clear();
+        return changed;
     }
 
-    private static List<Appearance> GetEffects() {
-        return MainWindow.appearances?.Effect?.ToList() ?? [];
+    private Appearance DraftFor(Appearance item) {
+        if (!drafts.TryGetValue(item, out var draft))
+            drafts[item] = draft = item.Clone();
+        return draft;
     }
 
-    private static List<Appearance> GetMissiles() {
-        return MainWindow.appearances?.Missile?.ToList() ?? [];
-    }
+    private List<Appearance> GetOutfits() => originals[0].Select(DraftFor).ToList();
+    private List<Appearance> GetObjects() => originals[1].Select(DraftFor).ToList();
+    private List<Appearance> GetEffects() => originals[2].Select(DraftFor).ToList();
+    private List<Appearance> GetMissiles() => originals[3].Select(DraftFor).ToList();
 
-    private static DynValue Lua_getDynCollection(ScriptExecutionContext context, string type) {
+    private DynValue Lua_getDynCollection(ScriptExecutionContext context, string type) {
         List<Appearance>? results = type switch {
             "outfits" => GetOutfits(),
             "objects" => GetObjects(),
@@ -57,23 +68,23 @@ public class LuaThings : IEnumerable<KeyValuePair<string, object>> {
         return DynValue.NewTable(luaTable);
     }
 
-    public static DynValue Lua_getOutfits(ScriptExecutionContext context, CallbackArguments _) {
+    public DynValue Lua_getOutfits(ScriptExecutionContext context, CallbackArguments _) {
         return Lua_getDynCollection(context, "outfits");
     }
 
-    public static DynValue Lua_getItems(ScriptExecutionContext context, CallbackArguments _) {
+    public DynValue Lua_getItems(ScriptExecutionContext context, CallbackArguments _) {
         return Lua_getDynCollection(context, "objects");
     }
 
-    public static DynValue Lua_getEffects(ScriptExecutionContext context, CallbackArguments _) {
+    public DynValue Lua_getEffects(ScriptExecutionContext context, CallbackArguments _) {
         return Lua_getDynCollection(context, "effects");
     }
 
-    public static DynValue Lua_getMissiles(ScriptExecutionContext context, CallbackArguments _) {
+    public DynValue Lua_getMissiles(ScriptExecutionContext context, CallbackArguments _) {
         return Lua_getDynCollection(context, "missiles");
     }
 
-    public static Appearance? FindById(string type, uint id) {
+    public Appearance? FindById(string type, uint id) {
         if (string.IsNullOrEmpty(type)) return null;
         return type.ToLowerInvariant() switch {
             "outfit" => GetOutfits().FirstOrDefault(x => x.Id == id),
@@ -84,7 +95,7 @@ public class LuaThings : IEnumerable<KeyValuePair<string, object>> {
         };
     }
 
-    public static DynValue Lua_getOutfitById(ScriptExecutionContext _, CallbackArguments args) {
+    public DynValue Lua_getOutfitById(ScriptExecutionContext _, CallbackArguments args) {
         if (args.Count < 1 || args[0].Type != DataType.Number)
             return DynValue.Nil;
 
@@ -94,7 +105,7 @@ public class LuaThings : IEnumerable<KeyValuePair<string, object>> {
         return outfit != null ? UserData.Create(outfit) : DynValue.Nil;
     }
 
-    public static DynValue Lua_getItemById(ScriptExecutionContext _, CallbackArguments args) {
+    public DynValue Lua_getItemById(ScriptExecutionContext _, CallbackArguments args) {
         if (args.Count < 1 || args[0].Type != DataType.Number)
             return DynValue.Nil;
 
@@ -104,7 +115,7 @@ public class LuaThings : IEnumerable<KeyValuePair<string, object>> {
         return item != null ? UserData.Create(item) : DynValue.Nil;
     }
 
-    public static DynValue Lua_getEffectById(ScriptExecutionContext _, CallbackArguments args) {
+    public DynValue Lua_getEffectById(ScriptExecutionContext _, CallbackArguments args) {
         if (args.Count < 1 || args[0].Type != DataType.Number)
             return DynValue.Nil;
 
@@ -114,7 +125,7 @@ public class LuaThings : IEnumerable<KeyValuePair<string, object>> {
         return effect != null ? UserData.Create(effect) : DynValue.Nil;
     }
 
-    public static DynValue Lua_getMissileById(ScriptExecutionContext _, CallbackArguments args) {
+    public DynValue Lua_getMissileById(ScriptExecutionContext _, CallbackArguments args) {
         if (args.Count < 1 || args[0].Type != DataType.Number)
             return DynValue.Nil;
 

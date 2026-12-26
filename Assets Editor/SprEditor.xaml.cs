@@ -1,15 +1,14 @@
-﻿using Efundies;
+using Efundies;
 using MaterialDesignThemes.Wpf;
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
+using System.Threading.Tasks;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -32,6 +31,11 @@ namespace Assets_Editor
         {
             InitializeComponent();
             _editor = editor;
+            RefreshSheetList();
+            PreviewKeyDown += (_, e) => sheetHistory.HandleKey(e);
+            sheetHistory.Changed += UpdateHistoryButtons;
+            sheetHistory.Status += message => SprStatusBar.ShowMessage(message);
+            UpdateHistoryButtons();
             TSpriteType.ItemsSource = DatEditor.SpriteSizes
 
             .Select(s => {
@@ -53,8 +57,68 @@ namespace Assets_Editor
         private bool EmptyTiles = true;
         private int focusedIndex = 0;
         private BitmapSource emptyBitmapSource;
-        public static ObservableCollection<ShowList> CustomSheetsList = new ObservableCollection<ShowList>();
         private Catalog CurrentSheet = null;
+        internal Catalog EditedSheet => CurrentSheet;
+        private readonly EditHistory sheetHistory = new();
+        private int sheetRevision;
+        private int savedSheetRevision;
+        private int nextSheetRevision;
+        internal bool HasUnsavedSheet => sheetRevision != savedSheetRevision;
+        internal void TrimHistory() => sheetHistory.Trim();
+
+        internal void RefreshSheetAfterHistory(IEnumerable<int> changedIds)
+        {
+            if (CurrentSheet == null || !changedIds.Any(id => id >= CurrentSheet.FirstSpriteid && id <= CurrentSheet.LastSpriteid))
+                return;
+            int firstId = CurrentSheet.FirstSpriteid;
+            CurrentSheet = MainWindow.catalog.FirstOrDefault(sheet => sheet.Type == "sprite" && sheet.FirstSpriteid == firstId);
+            if (HasUnsavedSheet)
+                return;
+            if (CurrentSheet == null)
+            {
+                CreateNewSheetImg(SprType, false);
+                return;
+            }
+            EditSheetFor(CurrentSheet);
+        }
+
+        private void UpdateHistoryButtons()
+        {
+            UndoButton.IsEnabled = sheetHistory.UndoName != null;
+            RedoButton.IsEnabled = sheetHistory.RedoName != null;
+        }
+
+        private void Undo_Click(object sender, RoutedEventArgs e) => sheetHistory.Undo();
+        private void Redo_Click(object sender, RoutedEventArgs e) => sheetHistory.Redo();
+
+        private void EditTiles(string name, Action change)
+        {
+            var images = Utils.GetLogicalChildCollection<Image>(SheetWrap);
+            var before = images.Select(image => image.Source).ToArray();
+            try
+            {
+                change();
+            }
+            finally
+            {
+                var tiles = images.Select((image, index) => (Image: image, Before: before[index], After: image.Source))
+                    .Where(tile => tile.Before != tile.After).ToArray();
+                if (tiles.Length > 0)
+                {
+                    int oldRevision = sheetRevision;
+                    int newRevision = sheetRevision = ++nextSheetRevision;
+                    EmptyTiles = false;
+                    void Restore(bool undo)
+                    {
+                        foreach (var tile in tiles)
+                            tile.Image.Source = undo ? tile.Before : tile.After;
+                        sheetRevision = undo ? oldRevision : newRevision;
+                        EmptyTiles = !HasUnsavedSheet && CurrentSheet == null;
+                    }
+                    sheetHistory.Add(name, () => Restore(true), () => Restore(false));
+                }
+            }
+        }
         private void CreateNewSheetImg(int sprType, bool modify)
         {
             EmptyTiles = true;
@@ -67,6 +131,8 @@ namespace Assets_Editor
             SpriteHeight = sprLayout.SpriteSizeY;
 
             SheetWrap.Children.Clear();
+            sheetHistory.Clear();
+            sheetRevision = savedSheetRevision = 0;
 
             int sprMaxW = DatEditor.SprSheetWidth;
             int sprMaxH = DatEditor.SprSheetHeight;
@@ -201,8 +267,7 @@ namespace Assets_Editor
             if (Clipboard.ContainsFileDropList())
             {
                 var files = Clipboard.GetFileDropList();
-                MakeFilesAsSprites(files.Cast<string>().ToArray(), focusedIndex, null);
-                EmptyTiles = false;
+                EditTiles("paste sprites", () => MakeFilesAsSprites(files.Cast<string>().ToArray(), focusedIndex, null));
             }
         }
         
@@ -211,7 +276,7 @@ namespace Assets_Editor
             List<Image> images = Utils.GetLogicalChildCollection<Image>(SheetWrap);
             if (focusedIndex >= 0 && focusedIndex < images.Count)
             {
-                images[focusedIndex].Source = emptyBitmapSource;
+                EditTiles("delete sprite", () => images[focusedIndex].Source = emptyBitmapSource);
             }
         }
 
@@ -226,9 +291,7 @@ namespace Assets_Editor
                 }
                 
                 string[] files = (string[])e.Data.GetData(DataFormats.FileDrop);
-                MakeFilesAsSprites(files, targetSpriteIndex, e);
-                
-                EmptyTiles = false;
+                EditTiles("import sprites", () => MakeFilesAsSprites(files, targetSpriteIndex, e));
                 ClearBorders();
             } else if (e.Data.GetData(e.Data.GetFormats()[0]) is Border sourceBorder)
             {
@@ -236,9 +299,9 @@ namespace Assets_Editor
                 {
                     var sourceImage = Utils.GetLogicalChildCollection<Image>(sourceBorder)[0];
                     var targetImage = Utils.GetLogicalChildCollection<Image>(targetBorder)[0];
-                    (targetImage.Source, sourceImage.Source) = (sourceImage.Source, targetImage.Source);
+                    EditTiles("swap sprites", () =>
+                        (targetImage.Source, sourceImage.Source) = (sourceImage.Source, targetImage.Source));
                 }
-                EmptyTiles = false;
                 ClearBorders();
             }
         }
@@ -407,7 +470,7 @@ namespace Assets_Editor
             List<Image> images = Utils.GetLogicalChildCollection<Image>(SheetWrap);
             if(images.Count == 0)
             {
-                SprStatusBar.MessageQueue?.Enqueue($"Current sheet is empty.", null, null, null, false, true, TimeSpan.FromSeconds(3));
+                SprStatusBar.ShowMessage($"Current sheet is empty.");
                 return;
             }
             SaveFileDialog saveFileDialog = new()
@@ -448,10 +511,14 @@ namespace Assets_Editor
 
         private void ImportSheet_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
+            StageCurrentSheet();
+        }
+
+        internal bool StageCurrentSheet()
+        {
             List<Image> images = Utils.GetLogicalChildCollection<Image>(SheetWrap);
             if (images.Count > 0 && EmptyTiles == false)
             {
-                EmptyTiles = true;
                 Catalog sprInfo = new Catalog
                 {
                     Type = "sprite",
@@ -471,16 +538,16 @@ namespace Assets_Editor
                     sprInfo.LastSpriteid = CurrentSheet.LastSpriteid;
                     sprInfo.Area = CurrentSheet.Area;
                 }
-                int counter = 0;
+                var tiles = new List<MemoryStream>(images.Count);
                 foreach (Image child in images)
                 {
 
                     BitmapSource bitmapSource = Utils.BitmapFromControl(child, 96, 96, SpriteWidth, SpriteHeight);
                     PngBitmapEncoder png = new PngBitmapEncoder();
                     png.Frames.Add(BitmapFrame.Create(bitmapSource));
-                    MemoryStream stream = new MemoryStream();
-                    png.Save(stream);
-                    Bitmap imported = new Bitmap(stream);
+                    using var input = new MemoryStream();
+                    png.Save(input);
+                    using var imported = new Bitmap(input);
                     var lockedBitmap = new LockBitmap(imported);
                     lockedBitmap.LockBits();
                     for (int y = 0; y < imported.Height; y++)
@@ -494,26 +561,24 @@ namespace Assets_Editor
                         }
                     }
                     lockedBitmap.UnlockBits();
-                    stream = new MemoryStream();
+                    var stream = new MemoryStream();
                     imported.Save(stream, System.Drawing.Imaging.ImageFormat.Png);
-                    SprLists[sprInfo.FirstSpriteid + counter] = stream;
-                    counter++;
+                    tiles.Add(stream);
                 }
                 using Bitmap targetImg = GetBitmapFromTiles(images);
                 DatEditor.StageSpriteSheet(sprInfo, targetImg);
+                using var edit = _editor.BeginProjectEdit("save sprite sheet", objects: false);
+                // Short sheets may be followed immediately by a different sprite type.
+                int declaredCount = sprInfo.LastSpriteid - sprInfo.FirstSpriteid + 1;
+                for (int i = 0; i < Math.Min(tiles.Count, declaredCount); i++)
+                    _editor.SetSprite(sprInfo.FirstSpriteid + i, tiles[i]);
                 if (CurrentSheet != null)
                     MainWindow.catalog.Remove(CurrentSheet);
 
                 MainWindow.catalog.Add(sprInfo);
 
-                ShowList foundEntry = SprEditor.CustomSheetsList.FirstOrDefault(showList => showList.Id == (uint)sprInfo.FirstSpriteid);
-
-                if (foundEntry != null)
-                {
-                    SprEditor.CustomSheetsList.Remove(foundEntry);
-                }
-
-                SprEditor.CustomSheetsList.Add(new ShowList() { Id = (uint)sprInfo.FirstSpriteid, Image = Utils.BitmapToBitmapImage(targetImg), Name = sprInfo.File });
+                EmptyTiles = true;
+                savedSheetRevision = sheetRevision;
 
                 if (CurrentSheet == null)
                 {
@@ -522,51 +587,39 @@ namespace Assets_Editor
                         AllSprList.Add(new ShowList() { Id = (uint)i });
                     }
                 }
-                SprStatusBar.MessageQueue?.Enqueue($"Sheet ready to compile.", null, null, null, false, true, TimeSpan.FromSeconds(3));
+                CurrentSheet = sprInfo;
+                SprStatusBar.ShowMessage($"Sheet ready to compile.");
                 CollectionViewSource.GetDefaultView(_editor.SprListView.ItemsSource).Refresh();
+                return true;
             }
-            else
-                SprStatusBar.MessageQueue?.Enqueue($"Create a new sheet to import.", null, null, null, false, true, TimeSpan.FromSeconds(3));
+            SprStatusBar.ShowMessage($"Create a new sheet to import.");
+            return false;
         }
 
         private void EditSheet_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            if (SheetsList.SelectedIndex > -1)
-            {               
-                ShowList showList = (ShowList)SheetsList.SelectedItem;
-                if (showList == null)
-                    return;
-                EditSheetFor(showList);
-            }
+            if (SheetsList.SelectedItem is Catalog sheet)
+                EditSheetFor(sheet);
         }
 
-        private void EditSheetFor(ShowList showList)
+        private void EditSheetFor(Catalog sheet)
         {
-            CurrentSheet = MainWindow.catalog.Find(x => x.File == showList.Name);
-            CreateNewSheetImg(CurrentSheet.SpriteType, true);
-            EmptyTiles = false;
-            List<Image> images = Utils.GetLogicalChildCollection<Image>(SheetWrap);
-            Bitmap? original = Utils.BitmapImageToBitmap((BitmapImage)showList.Image);
-            if (original == null) {
+            var original = LoadSheet(sheet);
+            if (original == null)
                 return;
-            }
 
-            int sprCount = 0;
-            int xCols = DatEditor.SprSheetWidth / SpriteWidth;
-            int yCols = DatEditor.SprSheetHeight / SpriteHeight;
-            for (int x = 0; x < yCols; x++)
+            CurrentSheet = sheet;
+            CreateNewSheetImg(sheet.SpriteType, true);
+            EmptyTiles = false;
+            var images = Utils.GetLogicalChildCollection<Image>(SheetWrap);
+            int columns = DatEditor.SprSheetWidth / SpriteWidth;
+            for (int i = 0; i < images.Count; i++)
             {
-                for (int y = 0; y < xCols; y++)
-                {
-                    Rectangle rect = new(y * SpriteWidth, x * SpriteHeight, SpriteWidth, SpriteHeight);
-                    Bitmap crop = new(SpriteWidth, SpriteHeight);
-                    crop = original.Clone(rect, crop.PixelFormat);
-                    images[sprCount].Source = Utils.BitmapToBitmapImage(crop);
-                    sprCount++;
-                }
+                var bounds = new Int32Rect(i % columns * SpriteWidth, i / columns * SpriteHeight,
+                    SpriteWidth, SpriteHeight);
+                images[i].Source = new CroppedBitmap(original, bounds);
             }
         }
-
         private void CreateNewSheet_Click(object sender, RoutedEventArgs e)
         {
             if (TSpriteType.SelectedIndex > -1)
@@ -581,96 +634,80 @@ namespace Assets_Editor
             NewSheetDialogHost.IsOpen = true;
         }
 
-        private void SearchSpr_Click(object sender, RoutedEventArgs e)
+        internal void RefreshSheetList()
         {
+            var selected = SheetsList.SelectedItem as Catalog;
+            SheetsList.ItemsSource = MainWindow.catalog
+                .Where(sheet => sheet.Type == "sprite")
+                .OrderBy(sheet => sheet.FirstSpriteid)
+                .ToList();
+            SheetsList.Items.Filter = item =>
+                SearchSpr.IsChecked != true || A_SearchSprId.Value is not int id ||
+                ContainsSprite((Catalog)item, id);
+            if (selected != null)
+                SheetsList.SelectedItem = SheetsList.Items.Cast<Catalog>()
+                    .FirstOrDefault(sheet => sheet.FirstSpriteid == selected.FirstSpriteid);
+        }
 
-            foreach (var catalog in MainWindow.catalog)
+        private static bool ContainsSprite(Catalog sheet, int id) =>
+            id >= sheet.FirstSpriteid && id <= sheet.LastSpriteid;
+
+        private void FilterChanged(object sender, RoutedEventArgs e)
+        {
+            if (SheetsList?.ItemsSource != null)
+                CollectionViewSource.GetDefaultView(SheetsList.ItemsSource).Refresh();
+        }
+
+        private BitmapSource LoadSheet(Catalog sheet)
+        {
+            try
             {
-                if (A_SearchSprId.Value >= catalog.FirstSpriteid && A_SearchSprId.Value <= catalog.LastSpriteid)
-                {
-                    string _sprPath = String.Format("{0}{1}", MainWindow._assetsPath, catalog.File);
-                    if (catalog.PendingSheetData != null || File.Exists(_sprPath))
-                    {
-                        ShowList foundEntry = SprEditor.CustomSheetsList.FirstOrDefault(showList => showList.Id == (uint)catalog.FirstSpriteid);
-                        if (foundEntry == null)
-                        {
-                            using System.Drawing.Bitmap SheetM = catalog.LoadSpriteSheet();
-                            using Bitmap transparentBitmap = new Bitmap(SheetM.Width, SheetM.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-                            using (Graphics g = Graphics.FromImage(transparentBitmap))
-                            {
-                                g.Clear(System.Drawing.Color.FromArgb(255, 255, 0, 255));
-                                g.DrawImage(SheetM, 0, 0);
-
-                            }
-
-                            SprEditor.CustomSheetsList.Add(new ShowList() { Id = (uint)catalog.FirstSpriteid, Image = Utils.BitmapToBitmapImage(transparentBitmap), Name = catalog.File });
-                        }
-                        
-                    }
-                }
+                return _editor.ReadSheetPreview(sheet);
             }
-            SheetsList.ItemsSource = SprEditor.CustomSheetsList;
+            catch (Exception ex)
+            {
+                SprStatusBar.ShowMessage($"Unable to load sheet {sheet.FirstSpriteid}. {ex.Message}");
+                return null;
+            }
+        }
 
+        private void PreviewContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            var image = (Image)sender;
+            image.Source = null;
+            image.ToolTip = null;
+            if (image.IsLoaded)
+                PreviewLoaded(image, null);
+        }
+
+        private async void PreviewLoaded(object sender, RoutedEventArgs e)
+        {
+            var image = (Image)sender;
+            if (image.DataContext is not Catalog sheet || image.Source != null)
+                return;
+
+            try
+            {
+                var preview = await Task.Run(() => _editor.ReadSheetPreview(sheet));
+                if (image.DataContext == sheet)
+                    image.Source = preview;
+            }
+            catch (Exception ex)
+            {
+                if (image.DataContext == sheet)
+                    image.ToolTip = ex.Message;
+            }
         }
 
         public void OpenForSpriteId(int spriteId)
         {
-            foreach (var catalog in MainWindow.catalog)
-            {
-                if (spriteId >= catalog.FirstSpriteid && spriteId <= catalog.LastSpriteid)
-                {
-                    string _sprPath = String.Format("{0}{1}", MainWindow._assetsPath, catalog.File);
-                    if (catalog.PendingSheetData != null || File.Exists(_sprPath))
-                    {
-                        ShowList? foundEntry = CustomSheetsList.FirstOrDefault(showList => showList.Id == (uint)catalog.FirstSpriteid);
-                        if (foundEntry == null)
-                        {
-                            using System.Drawing.Bitmap SheetM = catalog.LoadSpriteSheet();
-                            using Bitmap transparentBitmap = new(SheetM.Width, SheetM.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-                            using (Graphics g = Graphics.FromImage(transparentBitmap))
-                            {
-                                // draw on a transparent background
-                                g.Clear(System.Drawing.Color.Transparent);
-                                g.DrawImage(SheetM, 0, 0);
-                            }
+            var sheet = SheetsList.Items.Cast<Catalog>().FirstOrDefault(item => ContainsSprite(item, spriteId));
+            if (sheet == null)
+                return;
 
-                            // convert magenta (255,0,255,255) -> transparent using LockBits (fast)
-                            var rect = new Rectangle(0, 0, transparentBitmap.Width, transparentBitmap.Height);
-                            var bmpData = transparentBitmap.LockBits(rect, ImageLockMode.ReadWrite, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-                            int bytes = Math.Abs(bmpData.Stride) * bmpData.Height;
-                            byte[] pixels = new byte[bytes];
-                            Marshal.Copy(bmpData.Scan0, pixels, 0, bytes);
-
-                            for (int i = 0; i < bytes; i += 4) {
-                                byte b = pixels[i];
-                                byte gC = pixels[i + 1];
-                                byte r = pixels[i + 2];
-                                byte a = pixels[i + 3];
-
-                                if (r == 255 && gC == 0 && b == 255 && a == 255) {
-                                    // set alpha to 0 -> fully transparent (keep colors if needed)
-                                    pixels[i + 3] = 0;
-                                }
-                            }
-
-                            Marshal.Copy(pixels, 0, bmpData.Scan0, bytes);
-                            transparentBitmap.UnlockBits(bmpData);
-
-                            CustomSheetsList.Add(new ShowList() { Id = (uint)catalog.FirstSpriteid, Image = Utils.BitmapToBitmapImage(transparentBitmap), Name = catalog.File });
-                        }
-
-                    }
-                }
-            }
-            SheetsList.ItemsSource = SprEditor.CustomSheetsList;
-            SheetsList.SelectedIndex = 0;
-            if (SheetsList.SelectedIndex > -1)
-            {
-                ShowList showList = (ShowList)SheetsList.SelectedItem;
-                if (showList == null)
-                    return;
-                EditSheetFor(showList);
-            }
+            SheetsList.SelectedItem = sheet;
+            SheetsList.ScrollIntoView(sheet);
+            EditSheetFor(sheet);
         }
     }
 }

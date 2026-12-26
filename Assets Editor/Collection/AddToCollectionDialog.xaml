@@ -1,0 +1,56 @@
+<Window x:Class="Assets_Editor.Collection.AddToCollectionDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        mc:Ignorable="d"
+        Title="Add to Collection" Height="450" Width="580"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        ResizeMode="CanResize" MinHeight="320" MinWidth="420"
+        Style="{StaticResource MaterialDesignWindow}">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" x:Name="HeaderText"
+                   Style="{StaticResource MaterialDesignSubtitle1TextBlock}"
+                   Text="Tag the objects you're adding to the collection."
+                   TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
+            <TextBox x:Name="NewTagInput" Width="280" VerticalAlignment="Center"
+                     materialDesign:HintAssist.Hint="Add a new tag"
+                     Style="{StaticResource MaterialDesignFilledTextBox}"
+                     KeyDown="NewTagInput_KeyDown"/>
+            <Button x:Name="AddTagButton" Margin="8,0,0,0" Height="32"
+                    Style="{StaticResource MaterialDesignFlatButton}"
+                    Click="AddTagButton_Click" Content="Add"/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      Margin="0,0,0,8">
+            <WrapPanel x:Name="TagChipsPanel" Orientation="Horizontal"/>
+        </ScrollViewer>
+
+        <TextBlock Grid.Row="3" x:Name="HintText" Opacity="0.7"
+                   Style="{StaticResource MaterialDesignCaptionTextBlock}"
+                   TextWrapping="Wrap" Margin="0,0,0,8"
+                   Text="Tags are optional. Toggle chips to include them for this batch. Chips list every tag already used in the collection."/>
+
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="CancelButton" Content="Cancel" Width="90" Margin="0,0,8,0"
+                    Style="{StaticResource MaterialDesignFlatButton}"
+                    Click="CancelButton_Click" IsCancel="True"/>
+            <Button x:Name="OkButton" Content="Add" Width="90"
+                    Style="{StaticResource MaterialDesignRaisedButton}"
+                    Click="OkButton_Click" IsDefault="True"/>
+        </StackPanel>
+    </Grid>
+</Window>

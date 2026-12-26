@@ -1,0 +1,60 @@
+<Window x:Class="Assets_Editor.TemplateEditor"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Template editor" Width="870" Height="740" MinWidth="650" MinHeight="460"
+        Style="{StaticResource MaterialDesignWindow}" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <ComboBox x:Name="TemplateList" Margin="0,0,12,0" SelectionChanged="TemplateList_SelectionChanged"/>
+            <DockPanel Grid.Column="1">
+                <Label Content="Name" VerticalAlignment="Center"/>
+                <TextBox x:Name="TemplateName" VerticalAlignment="Center"/>
+            </DockPanel>
+        </Grid>
+        <WrapPanel Grid.Row="1" Margin="0,12">
+            <Button x:Name="GenerateButton" Content="Generate from selected object" Click="Generate_Click"/>
+            <Label Content="Absent flags" Margin="8,0" VerticalAlignment="Center"/>
+            <ComboBox x:Name="AbsentFlags" SelectedIndex="0" Width="150" VerticalAlignment="Center">
+                <ComboBoxItem Content="No change"/>
+                <ComboBoxItem Content="Unchecked"/>
+            </ComboBox>
+        </WrapPanel>
+        <GroupBox Grid.Row="2" Header="AppearanceFlags">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <TextBlock Text="Checked enables a flag. Unchecked removes it. A square leaves it unchanged."
+                               Margin="4,0,4,8" TextWrapping="Wrap"/>
+                    <WrapPanel x:Name="FlagPanel" ItemWidth="250"/>
+                    <DataGrid x:Name="NpcTable" Height="150" Margin="0,8" AutoGenerateColumns="False"
+                              CanUserAddRows="True" CanUserDeleteRows="True" CanUserSortColumns="False">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Name" Binding="{Binding Name}"/>
+                            <DataGridTextColumn Header="Location" Binding="{Binding Location}"/>
+                            <DataGridTextColumn Header="Buy Price" Binding="{Binding BuyPrice}"/>
+                            <DataGridTextColumn Header="Sale Price" Binding="{Binding SalePrice}"/>
+                            <DataGridTextColumn Header="Currency ID" Binding="{Binding CurrencyObjectTypeId}"/>
+                            <DataGridTextColumn Header="Currency Name" Binding="{Binding CurrencyQuestFlagDisplayName}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </ScrollViewer>
+        </GroupBox>
+        <DockPanel Grid.Row="3" Margin="0,12,0,0">
+            <Button x:Name="DeleteButton" DockPanel.Dock="Left" Content="Delete" Click="Delete_Click"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Save" Click="Save_Click" Width="100"/>
+                <Button Content="Cancel" IsCancel="True" Margin="8,0,0,0" Width="100"/>
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

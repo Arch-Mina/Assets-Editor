@@ -1,0 +1,273 @@
+<Window x:Class="Assets_Editor.SpriteStudioWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Assets_Editor"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        mc:Ignorable="d"
+        Title="Sprite Studio"
+        Width="1200"
+        Height="800"
+        MinWidth="850"
+        MinHeight="700"
+        Style="{StaticResource MaterialDesignWindow}">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="WrapListViewResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        <DataTemplate x:Key="SpritePaletteItemTemplate" DataType="{x:Type local:SpritePaletteItem}">
+            <Grid Margin="4" Background="Transparent" Loaded="PaletteItem_Loaded"
+                  AllowDrop="True" DragEnter="ProjectSpriteItem_DragEnter"
+                  DragOver="ProjectSpriteItem_DragOver" Drop="ProjectSpriteItem_Drop"
+                  ToolTip="{Binding Name}">
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition Height="18"/>
+                </Grid.RowDefinitions>
+                <Image Style="{StaticResource TilePreview}" Source="{Binding Image}"/>
+                <TextBlock Grid.Row="1" Text="{Binding DisplayId}" HorizontalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" FontSize="11"/>
+            </Grid>
+        </DataTemplate>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <DockPanel>
+        <StatusBar DockPanel.Dock="Bottom">
+            <TextBlock Text="{Binding StatusMessage}"/>
+        </StatusBar>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1*" MinWidth="355"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="1*" MinWidth="500"/>
+            </Grid.ColumnDefinitions>
+
+            <GroupBox Grid.Column="0" Header="Sprite Palette" Margin="8">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button x:Name="LoadExternalFilesButton" Margin="0,0,6,0" Click="LoadExternalFilesButton_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <materialDesign:PackIcon Kind="FileImagePlusOutline" Width="18" Height="18" Margin="0,0,4,0"/>
+                                    <TextBlock Text="Files"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="LoadExternalFolderButton" Margin="0,0,6,0" Click="LoadExternalFolderButton_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <materialDesign:PackIcon Kind="FolderImage" Width="18" Height="18" Margin="0,0,4,0"/>
+                                    <TextBlock Text="Folder"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="LoadExternalSheetButton" Click="LoadExternalSheetButton_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <materialDesign:PackIcon Kind="Grid" Width="18" Height="18" Margin="0,0,4,0"/>
+                                    <TextBlock Text="Sheet"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
+                            <TextBlock Text="Sheet tile:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBox Width="42"
+                                     Margin="0,0,4,0"
+                                     Text="{Binding ExternalSheetTileWidth, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="x" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                            <TextBox Width="42"
+                                     Text="{Binding ExternalSheetTileHeight, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <TabControl>
+                        <TabItem Header="Project Sprites">
+                            <DockPanel>
+                                <UniformGrid DockPanel.Dock="Top" Columns="3" Margin="4">
+                                    <Button Margin="0,0,3,0" Click="ExportSelectedProjectSpritesButton_Click" Padding="0">
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <materialDesign:PackIcon Kind="FileExport" Width="18" Height="18" Margin="0,0,4,0"/>
+                                            <TextBlock Text="Export"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Margin="3,0,3,0" Click="ReplaceSelectedProjectSpritesButton_Click" Padding="0">
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <materialDesign:PackIcon Kind="FileReplaceOutline" Width="18" Height="18" Margin="0,0,4,0"/>
+                                            <TextBlock Text="Replace"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Margin="3,0,0,0" Click="ClearSelectedProjectSpritesButton_Click" Padding="0">
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <materialDesign:PackIcon Kind="DeleteSweep" Width="18" Height="18" Margin="0,0,4,0"/>
+                                            <TextBlock Text="Clear"/>
+                                        </StackPanel>
+                                    </Button>
+                                </UniformGrid>
+                                <DockPanel DockPanel.Dock="Top">
+                                    <Control DockPanel.Dock="Right" Margin="4,0"
+                                             Template="{StaticResource TileZoomTemplate}"
+                                             DataContext="{Binding ElementName=ProjectSpritesList}"/>
+                                    <TextBox
+                                             Margin="4"
+                                             materialDesign:HintAssist.Hint="Search sprite id"
+                                             Text="{Binding ProjectSpriteFilter, UpdateSourceTrigger=PropertyChanged}"/>
+                                </DockPanel>
+                                <local:AssetListView x:Name="ProjectSpritesList" Style="{StaticResource {x:Type ListView}}"
+                                          ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True"
+                                          ItemsSource="{Binding ProjectSpritesView}"
+                                          ItemTemplate="{StaticResource SpritePaletteItemTemplate}"
+                                          SelectionMode="Extended"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                          SelectionChanged="ProjectSpritesList_SelectionChanged"
+                                          PreviewMouseLeftButtonDown="PaletteList_PreviewMouseLeftButtonDown"
+                                          PreviewMouseMove="PaletteList_PreviewMouseMove"
+                                          PreviewMouseLeftButtonUp="PaletteList_PreviewMouseLeftButtonUp"
+                                          ItemsPanel="{StaticResource TilePanel}"
+                                          ItemContainerStyle="{StaticResource TileItem}"/>
+                            </DockPanel>
+                        </TabItem>
+
+                        <TabItem Header="External Library">
+                            <DockPanel>
+                                <UniformGrid DockPanel.Dock="Top" Columns="3" Margin="4">
+                                    <Button Margin="0,0,3,0" Click="ImportSelectedExternalButton_Click" Padding="0">
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <materialDesign:PackIcon Kind="PackageDown" Width="18" Height="18" Margin="0,0,4,0"/>
+                                            <TextBlock Text="Import"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Margin="3,0,3,0" Click="RemoveSelectedExternalButton_Click" Padding="0">
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <materialDesign:PackIcon Kind="CloseBoxOutline" Width="18" Height="18" Margin="0,0,4,0"/>
+                                            <TextBlock Text="Remove"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Margin="3,0,0,0" Click="ClearExternalLibraryButton_Click" Padding="0">
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <materialDesign:PackIcon Kind="DeleteSweep" Width="18" Height="18" Margin="0,0,4,0"/>
+                                            <TextBlock Text="Clear"/>
+                                        </StackPanel>
+                                    </Button>
+                                </UniformGrid>
+                                <DockPanel DockPanel.Dock="Top">
+                                    <Control DockPanel.Dock="Right" Margin="4,0"
+                                             Template="{StaticResource TileZoomTemplate}"
+                                             DataContext="{Binding ElementName=ExternalSpritesList}"/>
+                                    <TextBox
+                                             Margin="4"
+                                             materialDesign:HintAssist.Hint="Search external sprites"
+                                             Text="{Binding ExternalSpriteFilter, UpdateSourceTrigger=PropertyChanged}"/>
+                                </DockPanel>
+                                <local:AssetListView x:Name="ExternalSpritesList" Style="{StaticResource {x:Type ListView}}"
+                                          ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True"
+                                          ItemsSource="{Binding ExternalSpritesView}"
+                                          ItemTemplate="{StaticResource SpritePaletteItemTemplate}"
+                                          SelectionMode="Extended"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                          PreviewMouseLeftButtonDown="PaletteList_PreviewMouseLeftButtonDown"
+                                          PreviewMouseMove="PaletteList_PreviewMouseMove"
+                                          PreviewMouseLeftButtonUp="PaletteList_PreviewMouseLeftButtonUp"
+                                          ItemsPanel="{StaticResource TilePanel}"
+                                          ItemContainerStyle="{StaticResource TileItem}"/>
+                            </DockPanel>
+                        </TabItem>
+                    </TabControl>
+                </DockPanel>
+            </GroupBox>
+
+            <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch"/>
+
+            <Grid Grid.Column="2" Margin="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition x:Name="ObjectBuilderSplitterRow" Height="0"/>
+                    <RowDefinition x:Name="ObjectBuilderRow" Height="0"/>
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                    <TextBlock Text="Workspace"
+                               Style="{StaticResource MaterialDesignBody2TextBlock}"
+                               VerticalAlignment="Center"/>
+                    <Button DockPanel.Dock="Right"
+                            HorizontalAlignment="Right"
+                            Click="NewCanvasButton_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="PlusBoxOutline" Width="18" Height="18" Margin="0,0,4,0"/>
+                            <TextBlock Text="Canvas"/>
+                        </StackPanel>
+                    </Button>
+                    <Button DockPanel.Dock="Right"
+                            HorizontalAlignment="Right"
+                            Margin="0,0,8,0"
+                            Click="ObjectBuilderButton_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="ViewGridPlusOutline" Width="18" Height="18" Margin="0,0,4,0"/>
+                            <TextBlock Text="Object Builder"/>
+                        </StackPanel>
+                    </Button>
+                    <Button DockPanel.Dock="Right"
+                            HorizontalAlignment="Right"
+                            Margin="0,0,8,0"
+                            Click="ImportSelectedCanvasButton_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="PackageDown" Width="18" Height="18" Margin="0,0,4,0"/>
+                            <TextBlock Text="Import Selected"/>
+                        </StackPanel>
+                    </Button>
+                    <Button DockPanel.Dock="Right"
+                            HorizontalAlignment="Right"
+                            Margin="0,0,8,0"
+                            Click="NewSheetButton_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="Grid" Width="18" Height="18" Margin="0,0,4,0"/>
+                            <TextBlock Text="Sheet"/>
+                        </StackPanel>
+                    </Button>
+                </DockPanel>
+
+                <TabControl x:Name="WorkspaceTabs"
+                            Grid.Row="1"
+                            AllowDrop="True"
+                            PreviewDragOver="WorkspaceTabs_PreviewDragOver"
+                            DragEnter="Workspace_DragEnter"
+                            DragOver="Workspace_DragOver"
+                            Drop="Workspace_Drop">
+                    <TabItem x:Name="WelcomeTab" Header="Welcome">
+                        <Border BorderBrush="{DynamicResource MaterialDesignDivider}"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                Background="{DynamicResource MaterialDesignCardBackground}">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <materialDesign:PackIcon Kind="DockWindow" Width="64" Height="64" HorizontalAlignment="Center" Opacity="0.6"/>
+                                <TextBlock Text="Drag sprites here to create a canvas tab, or click Canvas."
+                                           Margin="0,12,0,0"
+                                           Opacity="0.7"/>
+                            </StackPanel>
+                        </Border>
+                    </TabItem>
+                </TabControl>
+
+                <GridSplitter x:Name="ObjectBuilderSplitter"
+                              Grid.Row="2"
+                              Height="5"
+                              HorizontalAlignment="Stretch"
+                              VerticalAlignment="Center"
+                              Background="Gray"
+                              ShowsPreview="True"
+                              Visibility="Collapsed"/>
+
+                <Border x:Name="ObjectBuilderPanel"
+                        Grid.Row="3"
+                        Margin="0,8,0,0"
+                        Visibility="Collapsed"
+                        BorderBrush="{DynamicResource MaterialDesignDivider}"
+                        BorderThickness="1"
+                        CornerRadius="4"
+                        Background="{DynamicResource MaterialDesignCardBackground}">
+                    <local:SpriteObjectBuilderControl x:Name="ObjectBuilder"/>
+                </Border>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>

@@ -1,4 +1,4 @@
-﻿<Window x:Class="Assets_Editor.DatEditor"
+<Window x:Class="Assets_Editor.DatEditor"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -7,24 +7,99 @@
         xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit" 
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
-        Title="DatEditor" Height="880" Width="1220" materialDesign:ShadowAssist.CacheMode="{x:Null}" Loaded="Window_Loaded"
+        Title="DatEditor" Height="880" Width="1220" MinWidth="780" MinHeight="480" materialDesign:ShadowAssist.CacheMode="{x:Null}" Loaded="Window_Loaded"
         Style="{StaticResource MaterialDesignWindow}">
     <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="WrapListViewResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
         <local:ArithmeticConverter x:Key="ArithmeticConverter" />
         <local:NullableColorToBrushConverter x:Key="NullableColorToBrushConverter" />
         <local:BooleanInverter x:Key="BooleanInverter"/>
         <local:BooleanOrInverterConverter x:Key="BooleanOrInverterConverter"/>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource MaterialDesignIconButton}">
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Padding" Value="4"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryHueMidForegroundBrush}"/>
+        </Style>
+        <Style x:Key="ToolPane" TargetType="HeaderedContentControl">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="HeaderedContentControl">
+                        <Border BorderBrush="{DynamicResource PrimaryHueMidBrush}" BorderThickness="1">
+                            <DockPanel>
+                                <Grid DockPanel.Dock="Top" Background="{DynamicResource PrimaryHueMidBrush}" SizeChanged="PaneHeader_SizeChanged">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="30"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Button HorizontalAlignment="Right" Style="{StaticResource ToolButton}" Content="{materialDesign:PackIcon Close}"
+                                            ToolTip="Close" Click="ClosePane_Click"/>
+                                    <DockPanel x:Name="HeaderTools" HorizontalAlignment="Right" Margin="0,0,28,0" SizeChanged="PaneHeader_SizeChanged">
+                                    <Button x:Name="AutoDock" DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Click="ToggleAutoDock">
+                                        <materialDesign:PackIcon Width="18" Height="18"/>
+                                    </Button>
+                                    <Control x:Name="TileZoom" Foreground="{DynamicResource PrimaryHueMidForegroundBrush}" DockPanel.Dock="Right" Visibility="Collapsed"
+                                                    Template="{StaticResource TileZoomTemplate}"/>
+                                    <Button x:Name="ViewSwitch" DockPanel.Dock="Right" Style="{StaticResource ToolButton}"
+                                            ToolTip="Switch list / tile view" Click="ToggleAssetView">
+                                        <materialDesign:PackIcon x:Name="ViewIcon" Kind="ViewGrid" Width="18" Height="18"/>
+                                    </Button>
+                                    <Button x:Name="SpriteLock" DockPanel.Dock="Right" Style="{StaticResource ToolButton}"
+                                            ToolTip="Unlock sprite swapping" Visibility="Collapsed" Click="ToggleSpriteLock">
+                                        <materialDesign:PackIcon x:Name="LockIcon" Kind="Lock" Width="18" Height="18"/>
+                                    </Button>
+                                    <Button x:Name="SpriteHelp" DockPanel.Dock="Right" Style="{StaticResource ToolButton}"
+                                            ToolTip="Help" Visibility="Collapsed"
+                                            PreviewMouseLeftButtonDown="SpriteListHelp_PreviewMouseLeftButtonDown">
+                                        <materialDesign:PackIcon Kind="HelpCircle" Width="18" Height="18"/>
+                                    </Button>
+                                    </DockPanel>
+                                    <Border x:Name="PaneTitle" Margin="0,0,28,0" Background="Transparent" Cursor="SizeAll" MouseLeftButtonDown="PaneHeader_MouseDown"
+                                            MouseLeftButtonUp="PaneHeader_MouseUp" MouseMove="PaneHeader_MouseMove">
+                                        <TextBlock Text="{TemplateBinding Header}" Margin="8,0" VerticalAlignment="Center" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource PrimaryHueMidForegroundBrush}"/>
+                                    </Border>
+                                </Grid>
+                                <ContentPresenter/>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Name" Value="PropertiesPane">
+                                <Setter TargetName="ViewSwitch" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                            <Trigger Property="Name" Value="TemplatesPane">
+                                <Setter TargetName="ViewSwitch" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                            <Trigger Property="Name" Value="ChatPane">
+                                <Setter TargetName="ViewSwitch" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                            <Trigger Property="Name" Value="SpritesPane">
+                                <Setter TargetName="SpriteLock" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="Tag" Value="SpriteHelp">
+                                <Setter TargetName="SpriteHelp" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        </ResourceDictionary>
     </Window.Resources>
-    <Grid x:Name="MainContent" HorizontalAlignment="Center" VerticalAlignment="Stretch">
+    <Grid x:Name="MainContent" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
         <Grid.IsHitTestVisible>
             <MultiBinding Converter="{StaticResource BooleanOrInverterConverter}">
                 <!-- If either dialog is open, background must NOT be clickable -->
                 <Binding ElementName="ComppileDialogHost" Path="IsOpen"/>
                 <Binding ElementName="CompileToImagesDialogHost" Path="IsOpen"/>
+                <Binding ElementName="LegacyCompileDialog" Path="IsOpen"/>
             </MultiBinding>
         </Grid.IsHitTestVisible>
-        <materialDesign:DialogHost Grid.Row="1" x:Name="ComppileDialogHost" OverlayBackground="Gray">
+        <materialDesign:DialogHost x:Name="ComppileDialogHost" OverlayBackground="Gray">
             <materialDesign:DialogHost.DialogContent>
                 <GroupBox x:Name="CompileBox" Header="Export To Legacy" Width="620">
                     <Grid >
@@ -91,8 +166,28 @@
                 </GroupBox>
             </materialDesign:DialogHost.DialogContent>
         </materialDesign:DialogHost>
-
-        <materialDesign:DialogHost Grid.Row="1" x:Name="CompileToImagesDialogHost" OverlayBackground="Gray" >
+        <materialDesign:DialogHost x:Name="LegacyCompileDialog" OverlayBackground="Gray" >
+            <materialDesign:DialogHost.DialogContent>
+                <GroupBox x:Name="LegacyCompileBox" Header="Compile Client" Width="300">
+                    <Grid >
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="40"/>
+                            <RowDefinition Height="60"/>
+                            <RowDefinition Height="60"/>
+                            <RowDefinition Height="20"/>
+                        </Grid.RowDefinitions>
+                        <CheckBox Grid.Row="0" x:Name="C_Transparent" Content="Transparent" Margin="0,5,0,0"/>
+                        <TextBox Grid.Row="1" x:Name="A_CompileName" Text="Tibia"  Width="240" Style="{StaticResource MaterialDesignOutlinedTextBox}" materialDesign:HintAssist.Hint="Compile As" FontWeight="Medium" VerticalAlignment="Center"/>
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button Click="CompileClient" Content="Compile" Width="100" Margin="0,0,20,0"/>
+                            <Button Command="{x:Static materialDesign:DialogHost.CloseDialogCommand}" Content="Cancel" Width="100"/>
+                        </StackPanel>
+                        <ProgressBar Grid.Row="3" x:Name="LoadProgress" Minimum="0" Maximum="100" Value="0" Width="220" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,10" Height="8" />
+                    </Grid>
+                </GroupBox>
+            </materialDesign:DialogHost.DialogContent>
+        </materialDesign:DialogHost>
+        <materialDesign:DialogHost x:Name="CompileToImagesDialogHost" OverlayBackground="Gray" >
             <materialDesign:DialogHost.DialogContent>
                 <GroupBox x:Name="CompileToImagesBox" Header="Export As Images" Width="500">
                     <Grid>
@@ -162,31 +257,178 @@
                 </GroupBox>
             </materialDesign:DialogHost.DialogContent>
         </materialDesign:DialogHost>
-
-        <Grid HorizontalAlignment="Center" VerticalAlignment="Stretch">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <Border Grid.Row="0" Grid.Column="0" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Stretch" HorizontalAlignment="Left" Margin="10,5,0,10" Width="240">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Height="32">
+                <Menu DockPanel.Dock="Left" VerticalAlignment="Center" IsMainMenu="True" materialDesign:MenuAssist.TopLevelMenuItemHeight="30">
+                    <MenuItem Header="_File">
+                        <MenuItem Header="New Window" Click="NewWindow_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="OpenInNew" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Close" Click="CloseEditor_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="Close" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <Separator/>
+                        <MenuItem x:Name="ExitMenu" Header="Exit" InputGestureText="Ctrl+E" Click="Exit_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="ExitToApp" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Compile" Click="Compile_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="ContentSaveCogOutline" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="ImportAssetsMenu" Header="Import AEC/OBD" Click="ImportItems_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="Download" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="ExportLegacyMenu" Header="Export to legacy" Click="CompileLegacy_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="FileDocumentArrowRight" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="ExportImagesMenu" Header="Export as images" Click="CompileToImages_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="FileDocumentArrowRight" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="OtbMenu" Header="OTB Editor" Click="OTBEditor_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="CookieEdit" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Search Item" Click="SearchItem_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="LayersSearchOutline" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </MenuItem>
+                    <MenuItem Header="_Edit">
+                        <MenuItem x:Name="UndoMenu" Header="Undo" InputGestureText="Ctrl+Z" Click="Undo_Click"/>
+                        <MenuItem x:Name="RedoMenu" Header="Redo" InputGestureText="Ctrl+Y" Click="Redo_Click"/>
+                        <Separator/>
+                        <MenuItem Header="History..." Click="History_Click"/>
+                    </MenuItem>
+                    <MenuItem Header="_Tools">
+                        <MenuItem x:Name="ImportManagerMenu" Header="Import Manager" Click="Import_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="ImageSync" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="AssetsCollectionMenu" Header="Assets Collection" Click="AssetsCollection_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="PackageVariantClosed" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Logger" Click="ShowLogger">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="MathLog" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <Separator/>
+                        <MenuItem Header="Advanced">
+                            <MenuItem x:Name="SpecialMeaningMenu" Header="Special Meaning Appearances" Click="SpecialMeaning_Click">
+                                <MenuItem.Icon>
+                                    <materialDesign:PackIcon Kind="StarOutline"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem x:Name="SpriteStudioMenu" Header="Sprite Studio" Click="SpriteStudio_Click">
+                                <MenuItem.Icon>
+                                    <materialDesign:PackIcon Kind="Palette"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </MenuItem>
+						<Separator/>
+						<MenuItem Header="Optimize Assets..." Click="OptimizeAssets_Click"/>
+                        <MenuItem Header="Lua Script Editor" Click="OpenLuaWindow_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="Code"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </MenuItem>
+                    <MenuItem Header="_Window">
+                        <MenuItem x:Name="BestiaryMenu" Header="Bestiary Editor" Click="Bestiary_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="BookOpenPageVariant"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="SoundMenu" Header="Sound Editor" Click="Sound_Click" Visibility="Collapsed">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="VolumeHigh"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+						<MenuItem x:Name="ProficiencyMenu" Header="Proficiency Editor" Click="ProficiencyMenu_Click">
+							<MenuItem.Icon>
+								<materialDesign:PackIcon Kind="Sword" />
+							</MenuItem.Icon>
+						</MenuItem>
+						<Separator x:Name="EditorMenuSeparator"/>
+                        <MenuItem x:Name="ObjectsListMenu" Header="Objects List" IsCheckable="True"/>
+                        <MenuItem x:Name="ObjectPropertiesMenu" Header="Object Properties" IsCheckable="True"/>
+                        <MenuItem x:Name="SpriteListMenu" Header="Sprite List" IsCheckable="True"/>
+                        <MenuItem x:Name="TemplatesMenu" Header="Templates" IsCheckable="True"/>
+                        <MenuItem x:Name="ChatMenu" Header="Asset Chat" IsCheckable="True"/>
+                    </MenuItem>
+                    <MenuItem Header="_About">
+                        <MenuItem Header="About" Click="About_Click">
+                            <MenuItem.Icon>
+                                <materialDesign:PackIcon Kind="InformationVariant" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </MenuItem>
+                </Menu>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,10,0">
+                    <Label Content="Light" VerticalAlignment="Center"/>
+                    <ToggleButton x:Name="DarkModeToggle" Margin="5,0,5,0" Checked="DarkModeToggle_Checked" Unchecked="DarkModeToggle_Checked"/>
+                    <Label Content="Dark" VerticalAlignment="Center"/>
+                </StackPanel>
+            </DockPanel>
+            <local:MessageStatus x:Name="StatusBar" DockPanel.Dock="Bottom" Height="24" Margin="6,0,6,6"/>
+            <Grid Margin="6" ClipToBounds="True">
+                <Grid x:Name="Workspace"/>
+                <Canvas x:Name="DockPreview" Background="Transparent" Visibility="Collapsed" AllowDrop="True"
+                        DragOver="DockPreview_DragOver" DragLeave="DockPreview_DragLeave" Drop="DockPreview_Drop">
+                    <Border x:Name="DockHighlight" IsHitTestVisible="False"
+                            Background="{DynamicResource PrimaryHueMidBrush}" Opacity="0.35"/>
+                </Canvas>
+            </Grid>
+        </DockPanel>
+        <Grid x:Name="InitialPanels" Visibility="Collapsed">
+            <HeaderedContentControl x:Name="TemplatesPane" MinWidth="270" MinHeight="220" Style="{StaticResource ToolPane}"/>
+            <HeaderedContentControl x:Name="ChatPane" MinWidth="480" MinHeight="360" Style="{StaticResource ToolPane}"/>
+            <HeaderedContentControl x:Name="ObjectsPane" MinWidth="180" MinHeight="220" Style="{StaticResource ToolPane}">
                 <Grid>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="45"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="40"/>
-                        <RowDefinition Height="75"/>
+                        <RowDefinition Height="80"/>
                     </Grid.RowDefinitions>
-                    <ComboBox Grid.Row="0" x:Name="ObjectMenu" Style="{StaticResource MaterialDesignFilledComboBox}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" SelectionChanged="ObjectMenuChanged" SelectedIndex="0" Width="240" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Padding="0,-15,0,0" Focusable="False" SnapsToDevicePixels="True" FlowDirection="LeftToRight" Height="50" Background="{DynamicResource PrimaryHueMidBrush}" BorderThickness="0,0,0,0" >
-                        <ComboBoxItem Content="Outfits"/>
-                        <ComboBoxItem Content="Items"/>
-                        <ComboBoxItem Content="Effects"/>
-                        <ComboBoxItem Content="Missiles"/>
-                    </ComboBox>
-                    <ListView Grid.Row="1" x:Name="ObjListView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" SelectionMode="Extended"  ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.ScrollChanged="ObjListView_ScrollChanged" SelectionChanged="ObjListView_SelectionChanged" SelectedIndex="0" Margin="0,5,0,0">
+                    <TabControl x:Name="ObjectMenu" SelectionChanged="ObjectMenuChanged" SelectedIndex="0">
+                        <TabControl.Template>
+                            <ControlTemplate TargetType="TabControl">
+                                <UniformGrid IsItemsHost="True" Columns="4" KeyboardNavigation.TabNavigation="Once"
+                                             SizeChanged="ObjectTabs_SizeChanged"/>
+                            </ControlTemplate>
+                        </TabControl.Template>
+                        <TabControl.Resources>
+                            <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+                                <Setter Property="MinWidth" Value="0"/>
+                                <Setter Property="Height" Value="32"/>
+                                <Setter Property="Padding" Value="5,8"/>
+                            </Style>
+                        </TabControl.Resources>
+                        <TabItem Header="Outfits"/>
+                        <TabItem Header="Items"/>
+                        <TabItem Header="Effects"/>
+                        <TabItem Header="Missiles"/>
+                    </TabControl>
+                    <local:AssetListView Style="{StaticResource {x:Type ListView}}" Grid.Row="1" x:Name="ObjListView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" SelectionMode="Extended"  ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.ScrollChanged="ObjListView_ScrollChanged" SelectionChanged="ObjListView_SelectionChanged" SelectedIndex="0" Margin="0,5,0,0" AllowDrop="True" Drop="ObjListView_Drop" DragLeave="ObjListView_DragLeave" DragOver="ObjListView_DragOver">
                         <ListView.View>
                             <GridView AllowsColumnReorder="False">
                                 <GridView.ColumnHeaderContainerStyle>
@@ -206,136 +448,85 @@
                                 <GridViewColumn Header="Sprite" Width="112">
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Image Source="{Binding Image}" Stretch="None" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                            <Image Source="{Binding Image}" Stretch="Uniform" StretchDirection="DownOnly" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
                             </GridView>
                         </ListView.View>
-                    </ListView>
+                    </local:AssetListView>
                     <xctk:IntegerUpDown Grid.Row="2" x:Name="ObjListViewSelectedIndex" ParsingNumberStyle="Integer" ValueChanged="ObjListViewSelectedIndex_ValueChanged" Minimum="0" Focusable="False" Margin="0,5,0,0" Background="{DynamicResource MaterialDesignLightSeparatorBackground}"/>
-                    <Border Grid.Row="3" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Top" HorizontalAlignment="Stretch" Margin="-1,5,-1,-1">
-                        <Grid>
+                    <Border Grid.Row="3" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" Margin="-1,5,-1,0">
+                        <Grid Margin="3,0">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="110"/>
-                                <ColumnDefinition Width="41"/>
-                                <ColumnDefinition Width="41"/>
-                                <ColumnDefinition Width="41"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Orientation="Vertical">
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <Button x:Name="ObjectClone" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ContentDuplicate}" Width="35" Height="35" ToolTip="Duplicate Object" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ObjectClone_PreviewMouseLeftButtonDown"/>
-                                    <Button x:Name="CopyFlags" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ArrangeBringForward}" Width="35" Height="35" ToolTip="Copy Flags" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="CopyObjectFlags"/>
-                                    <Button x:Name="PasteFlags" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ArrangeSendBackward}" Width="35" Height="35" ToolTip="Paste Flags" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="PasteObjectFlags"/>
+                            <Viewbox StretchDirection="DownOnly" Stretch="Uniform">
+                                <StackPanel Orientation="Vertical">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Button x:Name="ObjectClone" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ContentDuplicate}" Width="35" Height="35" ToolTip="Duplicate Object" materialDesign:RippleAssist.IsDisabled="True" Click="ObjectClone_Click"/>
+                                        <Button x:Name="CopyFlags" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ArrangeBringForward}" Width="35" Height="35" ToolTip="Copy Flags" materialDesign:RippleAssist.IsDisabled="True" Click="CopyObjectFlags"/>
+                                        <Button x:Name="PasteFlags" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ArrangeSendBackward}" Width="35" Height="35" ToolTip="Paste Flags" materialDesign:RippleAssist.IsDisabled="True" Click="PasteObjectFlags"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <materialDesign:Badged x:Name="ObjectSaveCounter" Width="35" Height="35" Loaded="ObjectSaveCounter_Loaded">
+                                            <Button x:Name="ObjectSave" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ContentSave}" Width="35" Height="35" ToolTip="Save Changes" materialDesign:RippleAssist.IsDisabled="True" Click="ObjectSave_Click"/>
+                                        </materialDesign:Badged>
+                                        <Button x:Name="NewObject" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon FilePlus}" Width="35" Height="35" ToolTip="New Object" materialDesign:RippleAssist.IsDisabled="True" Click="NewObject_Click"/>
+                                        <Button x:Name="DeleteObject" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon Delete}" Width="35" Height="35" ToolTip="Delete Object" materialDesign:RippleAssist.IsDisabled="True" Click="DeleteObject_Click"/>
+                                    </StackPanel>
                                 </StackPanel>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <Button x:Name="ObjectSave" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ContentSave}" Width="35" Height="35" ToolTip="Save Changes" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ObjectSave_PreviewMouseLeftButtonDown"/>
-                                    <Button x:Name="NewObject" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon FilePlus}" Width="35" Height="35" ToolTip="New Object" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="NewObject_PreviewMouseLeftButtonDown"/>
-                                    <Button x:Name="DeleteObject" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon Delete}" Width="35" Height="35" ToolTip="Delete Object" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="DeleteObject_PreviewMouseLeftButtonDown"/>
-                                </StackPanel>
-                            </StackPanel>
-
-                            <Button Grid.Column="2" x:Name="ExportObject" Style="{StaticResource MaterialDesignFloatingActionButton}"  Width="35" Height="35" ToolTip="Export Objects" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ExportObject_PreviewMouseLeftButtonDown">
-                                <materialDesign:PackIcon Width="30" Height="30" Kind="DatabaseArrowUpOutline" />
-                            </Button>
-                            <Button Grid.Column="3" x:Name="ImportObject" Style="{StaticResource MaterialDesignFloatingActionButton}"  Width="35" Height="35" ToolTip="Import Objects" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ImportObject_PreviewMouseLeftButtonDown">
-                                <materialDesign:PackIcon Width="30" Height="30" Kind="DatabaseArrowDownOutline" />
-                            </Button>
-                            <materialDesign:Badged x:Name="AddExportObjectCounter" Grid.Column="1" Badge="0" Width="35" Height="35" VerticalAlignment="Center">
-                                <Button x:Name="AddExportObject" Style="{StaticResource MaterialDesignFloatingActionButton}"  Width="35" Height="35" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="AddExportObject_PreviewMouseLeftButtonDown" PreviewMouseRightButtonDown="AddExportObject_PreviewMouseRightButtonDown">
-                                    <Button.ToolTip>
-                                        <ToolTip>
-                                            <TextBlock>
-                                                Add to Export List<LineBreak/>
-                                                Right click to clear list
-                                            </TextBlock>
-                                        </ToolTip>
-                                    </Button.ToolTip>
-                                    <materialDesign:PackIcon Width="30" Height="30" Kind="DatabasePlus" />
+                            </Viewbox>
+                            <Viewbox Grid.Column="1" StretchDirection="DownOnly" Stretch="Uniform">
+                                <StackPanel Orientation="Horizontal" Margin="2,6">
+                                <materialDesign:Badged x:Name="AddExportObjectCounter" Margin="0,0,3,0" Badge="0" Width="35" Height="35" VerticalAlignment="Center">
+                                    <Button x:Name="AddExportObject" Style="{StaticResource MaterialDesignFloatingActionButton}" Width="32" Height="32" materialDesign:RippleAssist.IsDisabled="True" Click="AddExportObject_Click" PreviewMouseRightButtonDown="AddExportObject_PreviewMouseRightButtonDown">
+                                        <Button.ToolTip>
+                                            <ToolTip>
+                                                <TextBlock>
+                                                    Add to Export List<LineBreak/>
+                                                    Right click to clear list
+                                                </TextBlock>
+                                            </ToolTip>
+                                        </Button.ToolTip>
+                                        <materialDesign:PackIcon Width="30" Height="30" Kind="DatabasePlus" />
+                                    </Button>
+                                </materialDesign:Badged>
+                                <Button Margin="2,0" x:Name="ExportObject" Style="{StaticResource MaterialDesignFloatingActionButton}" Width="32" Height="32" ToolTip="Export Objects" materialDesign:RippleAssist.IsDisabled="True" Click="ExportObject_Click">
+                                    <materialDesign:PackIcon Width="30" Height="30" Kind="DatabaseArrowUpOutline" />
                                 </Button>
-                            </materialDesign:Badged>
+                                <Button Margin="2,0" x:Name="ImportObject" Style="{StaticResource MaterialDesignFloatingActionButton}" Width="32" Height="32" ToolTip="Import Objects" materialDesign:RippleAssist.IsDisabled="True" Click="ImportObject_Click">
+                                    <materialDesign:PackIcon Width="30" Height="30" Kind="DatabaseArrowDownOutline" />
+                                </Button>
+                                </StackPanel>
+                            </Viewbox>
                         </Grid>
                     </Border>
                 </Grid>
-            </Border>
-            <Grid Grid.Row="0" Grid.Column="1">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="30"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="60"/>
-                </Grid.RowDefinitions>
-                <StackPanel Grid.Row="0" Orientation="Horizontal">
-                    <Menu IsMainMenu="True" materialDesign:MenuAssist.TopLevelMenuItemHeight="30">
-                        <MenuItem Header="_File">
-                            <MenuItem Header="Compile" Click="Compile_Click">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="ContentSaveCogOutline" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Import AEC/OBD" Click="ImportItems_Click">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="Download" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Export to legacy" Click="CompileLegacy_Click">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="FileDocumentArrowRight" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Export as images" Click="CompileToImages_Click">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="FileDocumentArrowRight" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <!-- 
-                        <MenuItem Header="OTB Editor" Click="OTBEditor_Click">
-                            <MenuItem.Icon>
-                                <materialDesign:PackIcon Kind="CookieEdit" />
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        -->
-                            <MenuItem Header="Search Item" Click="SearchItem_Click">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="LayersSearchOutline" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Logger" Click="ShowLogger">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="MathLog" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                        </MenuItem>
-                        <MenuItem Header="_Tools">
-                            <MenuItem Header="Lua Script Editor" Click="OpenLuaWindow_Click">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="Code"/>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                        </MenuItem>
-                        <MenuItem Header="_About">
-                            <MenuItem Header="About" Click="About_Click">
-                                <MenuItem.Icon>
-                                    <materialDesign:PackIcon Kind="InformationVariant" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                        </MenuItem>
-                    </Menu>
-                    <Label Content="Light" VerticalAlignment="Center"/>
-                    <ToggleButton x:Name="DarkModeToggle" Margin="5,0,5,0" Checked="DarkModeToggle_Checked" Unchecked="DarkModeToggle_Checked"/>
-                    <Label Content="Dark" VerticalAlignment="Center"/>
-                </StackPanel>
-                <TabControl Grid.Row="1" x:Name="ViewTabControl" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Margin="10,0,0,10">
-                    <TabItem Header="Properties">
-                        <GroupBox Header="AppearanceFlags" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" x:Name="Tab1">
+            </HeaderedContentControl>
+            <HeaderedContentControl x:Name="PropertiesPane" MinWidth="370" MinHeight="150" Style="{StaticResource ToolPane}">
+                <TabControl x:Name="ViewTabControl" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                    <TabControl.Resources>
+                        <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+                            <Setter Property="Height" Value="32"/>
+                            <Setter Property="Padding" Value="5,8"/>
+                        </Style>
+                    </TabControl.Resources>
+                    <TabItem x:Name="PropertiesTab" Header="Properties">
+                        <TabItem.Resources>
+                            <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+                                <EventSetter Event="Loaded" Handler="UpdateFlagCheckBox"/>
+                                <EventSetter Event="Indeterminate" Handler="UpdateFlagCheckBox"/>
+                                <EventSetter Event="Checked" Handler="UpdateFlagCheckBox"/>
+                                <EventSetter Event="Unchecked" Handler="UpdateFlagCheckBox"/>
+                            </Style>
+                        </TabItem.Resources>
+                        <GroupBox Header="AppearanceFlags (id: none)" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" x:Name="Tab1">
                             <ScrollViewer>
                                 <WrapPanel Orientation="Horizontal">
                                     <StackPanel Margin="5,0,5,10">
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="25">
-                                            <Label Content="Appearance Id:" Width="100" Padding="0,0,0,0" Margin="5,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagId" Margin="30,0,0,0" Width="100" Minimum="1"/>
-                                            <Button x:Name="A_FlagIdCheck" Margin="35,0,0,0" Height="20" Content="{materialDesign:PackIcon Check}" ToolTip="Validate Id" PreviewMouseLeftButtonDown="A_FlagIdCheck_PreviewMouseLeftButtonDown"/>
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20">
+                                        <StackPanel x:Name="TransparencyRow" Orientation="Horizontal" HorizontalAlignment="Left" Height="20">
                                             <CheckBox x:Name="A_FlagTransparency" Content="Transparency" Width="130" Margin="0,0,0,5" Padding="4,0,0,0"/>
                                             <Label Content="Level:" Width="100" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                             <xctk:IntegerUpDown x:Name="A_FlagTransparencyLevel" Margin="0,0,0,0" Width="80" Minimum="0" Maximum="255"/>
@@ -372,13 +563,17 @@
                                         <CheckBox x:Name="A_FlagTake" Content="Take" Margin="0,5,0,0"/>
                                         <CheckBox x:Name="A_FlagLiquidcontainer" Content="Liquid Container" Margin="0,5,0,0"/>
                                         <CheckBox x:Name="A_FlagHang" Content="Hang" Margin="0,5,0,0"/>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
+                                        <StackPanel x:Name="ModernHookRow" Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
                                             <CheckBox x:Name="A_FlagHook" Content="Hook" Width="130" Margin="0,0,0,5" Padding="4,0,0,0"/>
                                             <Label Content="Hook Type:" Width="100" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                             <ComboBox x:Name="A_FlagHookType" Width="80" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3">
                                                 <ComboBoxItem Content="Hook South"/>
                                                 <ComboBoxItem Content="Hook East"/>
                                             </ComboBox>
+                                        </StackPanel>
+                                        <StackPanel x:Name="LegacyHookRow" Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
+                                            <CheckBox x:Name="A_FlagHookSouth" Content="Hook South" Width="130" Margin="0,0,0,5" Padding="4,0,0,0"/>
+                                            <CheckBox x:Name="A_FlagHookEast" Content="Hook East" Width="130" Margin="0,0,0,5" Padding="4,0,0,0"/>
                                         </StackPanel>
                                         <CheckBox x:Name="A_FlagRotate" Content="Rotate" Margin="0,5,0,0"/>
                                         <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="22" Margin="0,5,0,0">
@@ -391,22 +586,34 @@
                                         </StackPanel>
                                         <CheckBox x:Name="A_FlagDontHide" Content="Dont Hide" Margin="0,5,0,0"/>
                                         <CheckBox x:Name="A_FlagTranslucent" Content="Translucent" Margin="0,5,0,5"/>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20">
-                                            <CheckBox x:Name="A_FlagShift" Content="Shift" Width="160" Margin="0,0,0,0" Padding="4,0,0,0"/>
-                                            <Label Content="X:" Width="15" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagShiftX" Margin="0,0,0,0" Width="50" Minimum="0" Maximum="32"/>
-                                            <Label Content="Y:" Width="15" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagShiftY" Margin="0,0,0,0" Width="60" Minimum="0" Maximum="32"/>
+                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left">
+                                            <CheckBox VerticalAlignment="Top" x:Name="A_FlagShift" Content="Shift" Width="160" Margin="0,3,0,0" Padding="4,0,0,0"/>
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal" x:Name="A_StandardShiftCoords">
+                                                    <Label Content="X:" Width="15" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <xctk:IntegerUpDown x:Name="A_FlagShiftX" Margin="0,0,0,0" Width="50" Minimum="0" Maximum="32"/>
+                                                    <Label Content="Y:" Width="15" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <xctk:IntegerUpDown x:Name="A_FlagShiftY" Margin="0,0,0,0" Width="50" Minimum="0" Maximum="32"/>
+                                                </StackPanel>
+                                                <StackPanel Margin="0,5,0,0" Orientation="Horizontal" x:Name="A_ExtendedShiftCoords">
+                                                    <Label Content="A:" Width="15" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <xctk:IntegerUpDown x:Name="A_FlagShiftA" Margin="0,0,0,0" Width="50" Minimum="0" Maximum="32"/>
+                                                    <Label Content="B:" Width="15" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <xctk:IntegerUpDown x:Name="A_FlagShiftB" Margin="0,0,0,0" Width="50" Minimum="0" Maximum="32"/>
+                                                </StackPanel>
+                                            </StackPanel>
                                         </StackPanel>
                                         <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
                                             <CheckBox x:Name="A_FlagHeight" Content="Height" Width="160" Margin="0,-1,0,0" Padding="4,0,0,0"/>
                                             <Label Content="Elevation:" Width="90" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                             <xctk:IntegerUpDown x:Name="A_FlagElevation" Margin="0,0,0,0" Width="60" Minimum="0" Maximum="32"/>
                                         </StackPanel>
-                                        <CheckBox x:Name="A_FlagReverseAddonEast" Content="Reverse addon east" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagReverseAddonWest" Content="Reverse addon west" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagReverseAddonSouth" Content="Reverse addon south" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagReverseAddonNorth" Content="Reverse addon north" Margin="0,5,0,0"/>
+                                        <StackPanel x:Name="ReverseAddons">
+                                            <CheckBox x:Name="A_FlagReverseAddonEast" Content="Reverse addon east" Margin="0,5,0,0"/>
+                                            <CheckBox x:Name="A_FlagReverseAddonWest" Content="Reverse addon west" Margin="0,5,0,0"/>
+                                            <CheckBox x:Name="A_FlagReverseAddonSouth" Content="Reverse addon south" Margin="0,5,0,0"/>
+                                            <CheckBox x:Name="A_FlagReverseAddonNorth" Content="Reverse addon north" Margin="0,5,0,0"/>
+                                        </StackPanel>
                                     </StackPanel>
                                     <StackPanel Margin="5,0,5,0" >
                                         <CheckBox x:Name="A_FlagLyingObject" Content="Lying Object"/>
@@ -507,6 +714,13 @@
                                         </StackPanel>
                                         <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20">
                                             <Label Content="Profession:" Width="60" Padding="0,0,0,0" Margin="20,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                            <ComboBox x:Name="LegacyMarketProfession" Width="80" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3" IsReadOnly="True">
+                                                <ComboBoxItem x:Name="LegacyProfessionAny" Content="Any"/>
+                                                <ComboBoxItem x:Name="LegacyProfessionKnight" Content="Knight"/>
+                                                <ComboBoxItem x:Name="LegacyProfessionPaladin" Content="Paladin"/>
+                                                <ComboBoxItem x:Name="LegacyProfessionSorcerer" Content="Sorcerer"/>
+                                                <ComboBoxItem x:Name="LegacyProfessionDruid" Content="Druid"/>
+                                            </ComboBox>
                                             <ComboBox x:Name="A_FlagMarketProfession" Width="80" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3" IsReadOnly="True" SelectionChanged="A_FlagMarketProfession_SelectionChanged">
                                                 <CheckBox x:Name="A_FlagProfessionAny" Content="Any"/>
                                                 <CheckBox x:Name="A_FlagProfessionNone" Content="None"/>
@@ -524,7 +738,7 @@
                                             <TextBox x:Name="A_FlagName" Width="240" Style="{StaticResource MaterialDesignComboBoxEditableTextBox}" FontWeight="Medium" VerticalAlignment="Center" Height="20"/>
                                         </StackPanel>
                                         <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20">
-                                            <Label Content="Desctiption:" Width="65" Padding="0,0,0,0" Margin="5,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                            <Label Content="Description:" Width="65" Padding="0,0,0,0" Margin="5,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                             <TextBox x:Name="A_FlagDescription" Width="240" Style="{StaticResource MaterialDesignComboBoxEditableTextBox}" FontWeight="Medium" VerticalAlignment="Center" Height="20"/>
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
@@ -532,104 +746,108 @@
                                             <CheckBox x:Name="A_FlagUnwrap" Content="Unwrap"/>
                                         </StackPanel>
                                         <CheckBox x:Name="A_FlagTopeffect" Content="Top Effect" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagDecoItemKit" Content="Deco Item Kit" Margin="0,5,0,0"/>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                            <CheckBox x:Name="A_FlagChangedToExpire" Content="Changed To Expire" Width="180" Margin="0,-1,0,0" Padding="4,0,0,0"/>
-                                            <Label Content="Former Id:" Width="60" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagChangedToExpireId" Margin="0,0,0,0" Width="80" Minimum="0"/>
+                                        <CheckBox x:Name="LegacyShowCharges" Content="Show Charges" Margin="0,5,0,0"/>
+                                        <StackPanel x:Name="ModernFlags">
+                                            <CheckBox x:Name="A_FlagDecoItemKit" Content="Deco Item Kit" Margin="0,5,0,0"/>
+                                            <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
+                                                <CheckBox x:Name="A_FlagChangedToExpire" Content="Changed To Expire" Width="180" Margin="0,-1,0,0" Padding="4,0,0,0"/>
+                                                <Label Content="Former Id:" Width="60" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                <xctk:IntegerUpDown x:Name="A_FlagChangedToExpireId" Margin="0,0,0,0" Width="80" Minimum="0"/>
+                                            </StackPanel>
+                                            <CheckBox x:Name="A_FlagCorpse" Content="Corpse" Margin="0,5,0,0"/>
+                                            <CheckBox x:Name="A_FlagPlayerCorpse" Content="Player Corpse" Margin="0,5,0,0"/>
+                                            <CheckBox x:Name="A_FlagShowOffSocket" Content="Podium" Margin="0,5,0,0"/>
+                                            <CheckBox x:Name="A_FlagReportable" Content="Reportable" Margin="0,5,0,0"/>
+                                            <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
+                                                <CheckBox x:Name="A_FlagUpgradeClassification" Content="Upgrade classification" Width="165" Margin="0,-1,0,0" Padding="4,0,0,0"/>
+                                                <Label Content="Classification:" Width="75" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                <xctk:IntegerUpDown x:Name="A_FlagUpgradeClassificationAmount" Margin="0,0,0,0" Width="80"/>
+                                            </StackPanel>
+                                            <CheckBox x:Name="A_FlagWearOut" Content="Wearout" Margin="0,5,0,0"/>
+                                            <CheckBox x:Name="A_FlagClockExpire" Content="Clock expire" Margin="0,5,0,0"/>
+                                            <CheckBox x:Name="A_FlagExpire" Content="Expire" Margin="0,5,0,0"/>
+                                            <CheckBox x:Name="A_FlagExpireStop" Content="Expire stop" Margin="0,5,0,0"/>
+                                            <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
+                                                <CheckBox x:Name="A_FlagCyclopedia" Content="Cyclopedia" Width="180" Margin="0,-1,0,0" Padding="4,0,0,0"/>
+                                                <Label Content="Type:" Width="60" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                <xctk:IntegerUpDown x:Name="A_FlagCyclopediaItem" Margin="0,0,0,0" Width="80"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                <CheckBox x:Name="A_FlagNPC" Content="Npc Sale Data" Margin="0,0,0,0" Width="150"/>
+                                                <CheckBox x:Name="A_FlagAmmo" Content="Ammo" Margin="0,0,0,0" Width="150"/>
+                                            </StackPanel>
+                                            <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
+                                                <CheckBox x:Name="A_FlagSkillWheelGem" Content="WheelGem" Width="90" Margin="0,0,0,0" Padding="4,0,0,0"/>
+                                                <Label Content="Quality Id:" Width="60" Padding="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                <xctk:IntegerUpDown x:Name="A_FlagGemQualityId" Margin="0,0,0,0" Width="60" Minimum="0"/>
+                                                <Label Content="Voc Id:" Width="40" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                <xctk:IntegerUpDown x:Name="A_FlagGemVocationId" Margin="0,0,0,0" Width="60" Minimum="0"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                <CheckBox x:Name="A_FlagDualWielding" Content="Dual Wielding" Margin="0,0,0,0" Width="150"/>
+                                            </StackPanel>
+                                            <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
+                                                <CheckBox x:Name="A_FlagImbueable" Content="Imbueable" Width="165" Margin="0,-1,0,0" Padding="4,0,0,0"/>
+                                                <Label Content="Slot Count:" Width="75" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                <xctk:IntegerUpDown x:Name="A_FlagImbueableSlotCount" Margin="0,0,0,0" Width="80" Minimum="0"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                                <CheckBox x:Name="A_FlagProficiency" Content="Proficiency" Width="165" Margin="0,-1,0,0" Padding="4,0,0,0"/>
+                                                <Label Content="Proficiency Id:" Width="85" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                <xctk:IntegerUpDown x:Name="A_FlagProficiencyId" Margin="0,0,0,0" Width="70" Minimum="0"/>
+                                                <Button Content="Select" Click="SelectProficiency_Click" Margin="5,0,0,0" Padding="6,0" Height="24"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                <Label Content="Minimum Level:" Width="110" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                <xctk:IntegerUpDown x:Name="A_FlagMinimumLevel" Margin="0,0,0,0" Width="100" Minimum="0"/>
+                                            </StackPanel>
+                                            <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
+                                                <Label Content="Weapon Type:" Width="110" Padding="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                <ComboBox x:Name="A_FlagWeaponType" Width="100" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3">
+                                                    <ComboBoxItem Content="No Weapon"/>
+                                                    <ComboBoxItem Content="Sword"/>
+                                                    <ComboBoxItem Content="Axe"/>
+                                                    <ComboBoxItem Content="Club"/>
+                                                    <ComboBoxItem Content="Fist"/>
+                                                    <ComboBoxItem Content="Bow"/>
+                                                    <ComboBoxItem Content="CrossBow"/>
+                                                    <ComboBoxItem Content="Wand/Rod"/>
+                                                    <ComboBoxItem Content="Throw"/>
+                                                </ComboBox>
+                                            </StackPanel>
+                                            <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="40" Margin="0,5,0,0">
+                                                <Label Content="Restrict Vocation:" Width="110" Padding="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                <ComboBox x:Name="A_FlagRestrictVocation" Width="100" BorderThickness="1,1,1,1" SelectedIndex="0" Height="40" Padding="6,1,5,3" IsReadOnly="True">
+                                                    <ComboBoxItem>
+                                                        <StackPanel Orientation="Vertical">
+                                                            <CheckBox x:Name="A_FlagRestrictVocAny" Content="Any"/>
+                                                            <CheckBox x:Name="A_FlagRestrictVocNone" Content="None"/>
+                                                            <CheckBox x:Name="A_FlagRestrictVocKnight" Content="Knight"/>
+                                                            <CheckBox x:Name="A_FlagRestrictVocPaladin" Content="Paladin"/>
+                                                            <CheckBox x:Name="A_FlagRestrictVocSorcerer" Content="Sorcerer"/>
+                                                            <CheckBox x:Name="A_FlagRestrictVocDruid" Content="Druid"/>
+                                                            <CheckBox x:Name="A_FlagRestrictVocMonk" Content="Monk"/>
+                                                            <CheckBox x:Name="A_FlagRestrictVocPromoted" Content="Promoted"/>
+                                                        </StackPanel>
+                                                    </ComboBoxItem>
+                                                </ComboBox>
+                                            </StackPanel>
+                                            <DataGrid x:Name="A_FlagNPCData" Height="153" HorizontalAlignment="Left" Margin="0,5,0,0" AutoGenerateColumns="False" CanUserReorderColumns="False" CanUserResizeColumns="true" CanUserResizeRows="False" FontSize="11">
+                                                <DataGrid.ColumnHeaderStyle>
+                                                    <Style TargetType="{x:Type DataGridColumnHeader}">
+                                                        <Setter Property="FontSize" Value="10"/>
+                                                    </Style>
+                                                </DataGrid.ColumnHeaderStyle>
+                                                <DataGrid.Columns>
+                                                    <DataGridTextColumn Header="Name" Binding="{Binding Name}"/>
+                                                    <DataGridTextColumn Header="Location" Binding="{Binding Location}"/>
+                                                    <DataGridTextColumn Header="Buy Price" Binding="{Binding BuyPrice}"/>
+                                                    <DataGridTextColumn Header="Sale Price" Binding="{Binding SalePrice}"/>
+                                                    <DataGridTextColumn Header="CurrencyId" Binding="{Binding CurrencyObjectTypeId}"/>
+                                                    <DataGridTextColumn Header="CurrencyName" Binding="{Binding CurrencyQuestFlagDisplayName}"/>
+                                                </DataGrid.Columns>
+                                            </DataGrid>
                                         </StackPanel>
-                                        <CheckBox x:Name="A_FlagCorpse" Content="Corpse" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagPlayerCorpse" Content="Player Corpse" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagShowOffSocket" Content="Podium" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagReportable" Content="Reportable" Margin="0,5,0,0"/>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                            <CheckBox x:Name="A_FlagUpgradeClassification" Content="Upgrade classification" Width="165" Margin="0,-1,0,0" Padding="4,0,0,0"/>
-                                            <Label Content="Classification:" Width="75" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagUpgradeClassificationAmount" Margin="0,0,0,0" Width="80"/>
-                                        </StackPanel>
-                                        <CheckBox x:Name="A_FlagWearOut" Content="Wearout" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagClockExpire" Content="Clock expire" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagExpire" Content="Expire" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagExpireStop" Content="Expire stop" Margin="0,5,0,0"/>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                            <CheckBox x:Name="A_FlagCyclopedia" Content="Cyclopedia" Width="180" Margin="0,-1,0,0" Padding="4,0,0,0"/>
-                                            <Label Content="Type:" Width="60" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagCyclopediaItem" Margin="0,0,0,0" Width="80"/>
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                                            <CheckBox x:Name="A_FlagNPC" Content="Npc Sale Data" Margin="0,0,0,0" Width="150"/>
-                                            <CheckBox x:Name="A_FlagAmmo" Content="Ammo" Margin="0,0,0,0" Width="150"/>
-                                        </StackPanel>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                            <CheckBox x:Name="A_FlagSkillWheelGem" Content="WheelGem" Width="90" Margin="0,0,0,0" Padding="4,0,0,0"/>
-                                            <Label Content="Quality Id:" Width="60" Padding="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagGemQualityId" Margin="0,0,0,0" Width="60" Minimum="0"/>
-                                            <Label Content="Voc Id:" Width="40" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagGemVocationId" Margin="0,0,0,0" Width="60" Minimum="0"/>
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                                            <CheckBox x:Name="A_FlagDualWielding" Content="Dual Wielding" Margin="0,0,0,0" Width="150"/>
-                                        </StackPanel>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                            <CheckBox x:Name="A_FlagImbueable" Content="Imbueable" Width="165" Margin="0,-1,0,0" Padding="4,0,0,0"/>
-                                            <Label Content="Slot Count:" Width="75" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagImbueableSlotCount" Margin="0,0,0,0" Width="80" Minimum="0"/>
-                                        </StackPanel>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                            <CheckBox x:Name="A_FlagProficiency" Content="Proficiency" Width="165" Margin="0,-1,0,0" Padding="4,0,0,0"/>
-                                            <Label Content="Proficiency Id:" Width="85" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagProficiencyId" Margin="0,0,0,0" Width="70" Minimum="0"/>
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                                            <Label Content="Minimum Level:" Width="110" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagMinimumLevel" Margin="0,0,0,0" Width="100" Minimum="0"/>
-                                        </StackPanel>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                            <Label Content="Weapon Type:" Width="110" Padding="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <ComboBox x:Name="A_FlagWeaponType" Width="100" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3">
-                                                <ComboBoxItem Content="No Weapon"/>
-                                                <ComboBoxItem Content="Sword"/>
-                                                <ComboBoxItem Content="Axe"/>
-                                                <ComboBoxItem Content="Club"/>
-                                                <ComboBoxItem Content="Fist"/>
-                                                <ComboBoxItem Content="Bow"/>
-                                                <ComboBoxItem Content="CrossBow"/>
-                                                <ComboBoxItem Content="Wand/Rod"/>
-                                                <ComboBoxItem Content="Throw"/>
-                                            </ComboBox>
-                                        </StackPanel>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="40" Margin="0,5,0,0">
-                                            <Label Content="Restrict Vocation:" Width="110" Padding="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <ComboBox x:Name="A_FlagRestrictVocation" Width="100" BorderThickness="1,1,1,1" SelectedIndex="0" Height="40" Padding="6,1,5,3" IsReadOnly="True">
-                                                <ComboBoxItem>
-                                                    <StackPanel Orientation="Vertical">
-                                                        <CheckBox x:Name="A_FlagRestrictVocAny" Content="Any"/>
-                                                        <CheckBox x:Name="A_FlagRestrictVocNone" Content="None"/>
-                                                        <CheckBox x:Name="A_FlagRestrictVocKnight" Content="Knight"/>
-                                                        <CheckBox x:Name="A_FlagRestrictVocPaladin" Content="Paladin"/>
-                                                        <CheckBox x:Name="A_FlagRestrictVocSorcerer" Content="Sorcerer"/>
-                                                        <CheckBox x:Name="A_FlagRestrictVocDruid" Content="Druid"/>
-                                                        <CheckBox x:Name="A_FlagRestrictVocMonk" Content="Monk"/>
-                                                        <CheckBox x:Name="A_FlagRestrictVocPromoted" Content="Promoted"/>
-                                                    </StackPanel>
-                                                </ComboBoxItem>
-                                            </ComboBox>
-                                        </StackPanel>
-                                        <DataGrid x:Name="A_FlagNPCData" Height="153" HorizontalAlignment="Left" Margin="0,5,0,0" AutoGenerateColumns="False" CanUserReorderColumns="False" CanUserResizeColumns="true" CanUserResizeRows="False" FontSize="11">
-                                            <DataGrid.ColumnHeaderStyle>
-                                                <Style TargetType="{x:Type DataGridColumnHeader}">
-                                                    <Setter Property="FontSize" Value="10"/>
-                                                </Style>
-                                            </DataGrid.ColumnHeaderStyle>
-                                            <DataGrid.Columns>
-                                                <DataGridTextColumn Header="Name" Binding="{Binding Name}"/>
-                                                <DataGridTextColumn Header="Location" Binding="{Binding Location}"/>
-                                                <DataGridTextColumn Header="Buy Price" Binding="{Binding BuyPrice}"/>
-                                                <DataGridTextColumn Header="Sale Price" Binding="{Binding SalePrice}"/>
-                                                <DataGridTextColumn Header="CurrencyId" Binding="{Binding CurrencyObjectTypeId}"/>
-                                                <DataGridTextColumn Header="CurrencyName" Binding="{Binding CurrencyQuestFlagDisplayName}"/>
-                                            </DataGrid.Columns>
-                                        </DataGrid>
                                     </StackPanel>
                                 </WrapPanel>
                             </ScrollViewer>
@@ -637,83 +855,440 @@
                     </TabItem>
                     <TabItem Header="Texture" UseLayoutRounding="True" RenderOptions.BitmapScalingMode="Fant">
                         <GroupBox Header="Sprites" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" >
-                            <ScrollViewer>
-                                <WrapPanel Orientation="Horizontal" MaxWidth="700">
-                                    <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Width="321" Margin="5,0,5,0">
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0">
-                                            <Label Content="Zoom:" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <Slider x:Name="ZoomSlider"
-                                                    Minimum="0.1"
-                                                    Maximum="4"
-                                                    Value="1"
-                                                    TickFrequency="0.1"
-                                                    IsSnapToTickEnabled="True"
-                                                    Width="150"
-                                                    Margin="5"
-                                                    VerticalAlignment="Center"
-                                            />
-                                            <Button Margin="10,0,0,0" Content="Reset" Click="ResetZoom_Click" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                        <Grid Margin="20,20,0,0" Width="265" Height="265" HorizontalAlignment="Left" VerticalAlignment="Top">
-                                            <Border BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center" BorderBrush="#FF4F4F4F" Background="{Binding SelectedColor, ElementName=SprBackgroundPicker, Converter={StaticResource NullableColorToBrushConverter} }">
-                                                <Grid x:Name="SpriteViewerGrid" ShowGridLines="false" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                    <Grid.LayoutTransform>
-                                                        <ScaleTransform ScaleX="{Binding Value, ElementName=ZoomSlider}" ScaleY="{Binding Value, ElementName=ZoomSlider}"/>
-                                                    </Grid.LayoutTransform>
-                                                    <Grid.RowDefinitions>
-                                                        <RowDefinition Height="32"/>
-                                                    </Grid.RowDefinitions>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="32"/>
-                                                    </Grid.ColumnDefinitions>
-                                                </Grid>
-                                            </Border>
-                                            <Button x:Name="SprUpArrow" x:Uid="0" Style="{StaticResource MaterialDesignFloatingActionButton}"  Width="30" Height="30" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ChangeDirection" materialDesign:ButtonProgressAssist.IsIndicatorVisible="False" materialDesign:ButtonProgressAssist.Value="100" Margin="108,-10,109,228">
-                                                <materialDesign:PackIcon Kind="ArrowUpDropCircle" HorizontalAlignment="Center" ToolTip="Modify"/>
+                            <Grid>
+                                <Grid.Resources>
+                                    <Style TargetType="GridSplitter">
+                                        <Setter Property="Background" Value="{DynamicResource PrimaryHueMidBrush}"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="GridSplitter">
+                                                    <Grid Background="Transparent">
+                                                        <Border Background="{TemplateBinding Background}" Opacity="0.35"/>
+                                                        <Border x:Name="Grip" Width="40" Height="4" CornerRadius="2"
+                                                                Background="{TemplateBinding Background}"/>
+                                                    </Grid>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="ResizeDirection" Value="Columns">
+                                                            <Setter TargetName="Grip" Property="Width" Value="4"/>
+                                                            <Setter TargetName="Grip" Property="Height" Value="40"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource MaterialDesignTextForeground}"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </Grid.Resources>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="2*" MinWidth="32"/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition Width="*" MinWidth="32"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="3*" MinHeight="32"/>
+                                        <RowDefinition Height="6"/>
+                                        <RowDefinition Height="2*" MinHeight="32"/>
+                                    </Grid.RowDefinitions>
+                                    <ScrollViewer x:Name="PreviewScroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                        <Grid Height="{Binding ViewportHeight, ElementName=PreviewScroller}">
+                                        <Grid.Style>
+                                            <Style TargetType="Grid">
+                                                <Setter Property="MinHeight" Value="210"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Visibility, ElementName=OutfitOptions}" Value="Visible">
+                                                        <Setter Property="MinHeight" Value="260"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Grid.Style>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <StackPanel Margin="5,5,5,0">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Content="Export spritesheet" Click="ExportTextureSheet_Click" Style="{StaticResource MaterialDesignFlatButton}" Padding="6,0"/>
+                                                <Button Content="Import spritesheet" Click="ImportTextureSheet_Click" Style="{StaticResource MaterialDesignFlatButton}" Padding="6,0"/>
+                                            </StackPanel>
+                                        <local:PreviewToolbar>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,8,0">
+                                            <Label Content="Background:" VerticalAlignment="Center"/>
+                                            <xctk:ColorPicker x:Name="SprBackgroundPicker" Width="24" Height="24" VerticalAlignment="Center"
+                                                              ShowDropDownButton="False" SelectedColor="Gray" ShowTabHeaders="False"
+                                                              AdvancedTabHeader="False" ColorMode="ColorCanvas" ToolTip="Background color"/>
+                                            <Button Style="{StaticResource MaterialDesignFlatButton}" Foreground="{DynamicResource PrimaryHueMidBrush}"
+                                                    Width="35" Height="35" Padding="0"
+                                                    Margin="5,0,0,0" Click="ResetBackground_Click" ToolTip="Reset background color"
+                                                    AutomationProperties.Name="Reset background color">
+                                                <materialDesign:PackIcon Kind="Restore" Width="20" Height="20"/>
                                             </Button>
-                                            <Button x:Name="SprRightArrow" x:Uid="1" Style="{StaticResource MaterialDesignFloatingActionButton}"  Width="30" Height="30" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ChangeDirection" materialDesign:ButtonProgressAssist.IsIndicatorVisible="False" materialDesign:ButtonProgressAssist.Value="100" Margin="227,108,-10,109">
-                                                <materialDesign:PackIcon Kind="ArrowRightDropCircle" HorizontalAlignment="Center" ToolTip="Modify"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                                            <Label Content="Zoom:" VerticalAlignment="Center"/>
+                                            <Slider x:Name="ZoomSlider" Width="150" MinWidth="70" Minimum="0.1" Maximum="4" Value="1" TickFrequency="0.1"
+                                                    IsSnapToTickEnabled="True" Margin="5" VerticalAlignment="Center"/>
+                                            <Button Style="{StaticResource MaterialDesignFlatButton}" Foreground="{DynamicResource PrimaryHueMidBrush}"
+                                                    Width="35" Height="35" Padding="0"
+                                                    Click="ResetZoom_Click" ToolTip="Reset zoom" AutomationProperties.Name="Reset zoom">
+														<materialDesign:PackIcon Kind="Restore" Width="20" Height="20"/>
                                             </Button>
-                                            <Button x:Name="SprDownArrow" x:Uid="2" Style="{StaticResource MaterialDesignFloatingActionButton}"  Width="30" Height="30" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ChangeDirection" materialDesign:ButtonProgressAssist.IsIndicatorVisible="False" materialDesign:ButtonProgressAssist.Value="100" Margin="109,227,108,-10">
-                                                <materialDesign:PackIcon Kind="ArrowDownDropCircle" HorizontalAlignment="Center" ToolTip="Modify"/>
-                                            </Button>
-                                            <Button x:Name="SprLeftArrow" x:Uid="3" Style="{StaticResource MaterialDesignFloatingActionButton}"  Width="30" Height="30" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ChangeDirection" materialDesign:ButtonProgressAssist.IsIndicatorVisible="False" materialDesign:ButtonProgressAssist.Value="100" Margin="-10,108,217,109">
-                                                <materialDesign:PackIcon Kind="ArrowLeftDropCircle" HorizontalAlignment="Center" ToolTip="Modify"/>
-                                            </Button>
-                                        </Grid>
-                                        <StackPanel Orientation="Horizontal" Margin="0 10 0 0" HorizontalAlignment="Center">
-                                            <ToggleButton x:Name="SprBlendLayers" Style="{StaticResource MaterialDesignFlatPrimaryToggleButton}" Width="35" Height="35" ToolTip="Blend Layers" Margin="0 -5 5 0" Checked="SprOutfitChanged" Unchecked="SprOutfitChanged">
-                                                <materialDesign:PackIcon Width="20" Height="20" Kind="LinkVariant" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <ToggleButton x:Name="ShowTextureGrid" Style="{StaticResource MaterialDesignFlatPrimaryToggleButton}"
+                                                          Width="35" Height="35" Click="BoundsPreviewChanged" ToolTip="Show sprite grid">
+                                                <materialDesign:PackIcon Kind="Grid" Width="20" Height="20"/>
                                             </ToggleButton>
-                                            <CheckBox x:Name="SprCombineAddons" materialDesign:CheckBoxAssist.CheckBoxSize="30" ToolTip="Combine addons from 0 through the selected addon" Margin="0 0 5 0" Checked="SprOutfitChanged" Unchecked="SprOutfitChanged">
-                                                <TextBlock TextAlignment="Center">
-                                                    <Run Text="Combine"/>
-                                                    <LineBreak/>
-                                                    <Run Text="Addons"/>
-                                                </TextBlock>
-                                            </CheckBox>
+                                            <ToggleButton x:Name="ShowBoundingBox" Style="{StaticResource MaterialDesignFlatPrimaryToggleButton}"
+                                                          Width="35" Height="35" Click="BoundsPreviewChanged" ToolTip="Show bounding box">
+                                                <materialDesign:PackIcon Kind="VectorRectangle" Width="20" Height="20"/>
+                                            </ToggleButton>
+                                            <ToggleButton x:Name="ShowBoundingSquare" Style="{StaticResource MaterialDesignFlatPrimaryToggleButton}"
+                                                          Width="35" Height="35" Click="BoundsPreviewChanged" ToolTip="Show bounding square">
+                                                <materialDesign:PackIcon Kind="VectorSquare" Width="20" Height="20"/>
+                                            </ToggleButton>
+                                                <StackPanel Orientation="Horizontal" Margin="6,0,0,0">
+                                                    <StackPanel.Resources>
+                                                        <Style TargetType="RadioButton">
+                                                            <Setter Property="GroupName" Value="TextureRepeat"/>
+                                                            <Setter Property="Width" Value="26"/>
+                                                            <Setter Property="Height" Value="35"/>
+                                                            <Setter Property="Foreground" Value="{DynamicResource PrimaryHueMidBrush}"/>
+                                                            <Setter Property="Template">
+                                                                <Setter.Value>
+                                                                    <ControlTemplate TargetType="RadioButton">
+                                                                        <Border x:Name="Surface" Background="Transparent" CornerRadius="4" Height="28">
+                                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                        </Border>
+                                                                        <ControlTemplate.Triggers>
+                                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource PrimaryHueMidBrush}"/>
+                                                                                <Setter TargetName="Surface" Property="Opacity" Value="0.8"/>
+                                                                                <Setter Property="Foreground" Value="{DynamicResource PrimaryHueMidForegroundBrush}"/>
+                                                                            </Trigger>
+                                                                            <Trigger Property="IsChecked" Value="True">
+                                                                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource PrimaryHueMidBrush}"/>
+                                                                                <Setter Property="Foreground" Value="{DynamicResource PrimaryHueMidForegroundBrush}"/>
+                                                                            </Trigger>
+                                                                        </ControlTemplate.Triggers>
+                                                                    </ControlTemplate>
+                                                                </Setter.Value>
+                                                            </Setter>
+                                                            <EventSetter Event="Click" Handler="BoundsPreviewChanged"/>
+                                                        </Style>
+                                                    </StackPanel.Resources>
+                                                    <RadioButton IsChecked="True" ToolTip="Single" AutomationProperties.Name="Single">
+                                                        <materialDesign:PackIcon Kind="VectorSquare" Width="18" Height="18"/>
+                                                    </RadioButton>
+                                                    <RadioButton x:Name="RepeatTexture" ToolTip="3 × 3" AutomationProperties.Name="3 × 3">
+                                                        <materialDesign:PackIcon Kind="Grid" Width="20" Height="20"/>
+                                                    </RadioButton>
+                                                    <RadioButton x:Name="RepeatTextureCompact" AutomationProperties.Name="3 × 3 (compact)"
+                                                                 ToolTip="3 × 3 (compact) — 32 px spacing, larger sprites overlap">
+                                                        <materialDesign:PackIcon Kind="Grid" Width="14" Height="14"/>
+                                                    </RadioButton>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </local:PreviewToolbar>
+                                        </StackPanel>
+                                    <StackPanel Grid.Row="2">
+                                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                            <StackPanel Width="314" HorizontalAlignment="Center" Margin="5,12,5,5">
+                                                <Grid HorizontalAlignment="Center">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="40"/>
+                                                        <ColumnDefinition Width="170"/>
+                                                        <ColumnDefinition Width="40"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Label x:Name="SprFramesSliderCounter" Width="34" Padding="0" Margin="0,0,6,0"
+                                                           HorizontalAlignment="Right" HorizontalContentAlignment="Right" VerticalAlignment="Center"
+                                                           Content="{Binding Value, ElementName=SprFramesSlider, Converter={StaticResource ArithmeticConverter}, ConverterParameter=1}" />
+                                                    <Slider x:Name="SprFramesSlider" Grid.Column="1" Width="170" IsSnapToTickEnabled="True"
+                                                            TickFrequency="1" ValueChanged="SprFramesSlider_ValueChanged"
+                                                            SmallChange="1" VerticalAlignment="Center"/>
+                                                    <Button x:Name="SprAnimationPlayPauseButton" Grid.Column="2" Margin="8,0,0,0"
+                                                            Style="{StaticResource MaterialDesignIconButton}" Width="32" Height="32" Padding="0"
+                                                            ToolTip="{Binding Kind, ElementName=SprAnimationIcon}"
+                                                            AutomationProperties.Name="{Binding Kind, ElementName=SprAnimationIcon}"
+                                                            IsEnabled="False" Click="SprAnimationPlayPause_Click">
+                                                        <materialDesign:PackIcon x:Name="SprAnimationIcon" Kind="Play" Width="22" Height="22"/>
+                                                    </Button>
+                                                </Grid>
+                                            <StackPanel HorizontalAlignment="Center" Margin="0,6,0,0" Visibility="{Binding Visibility, ElementName=OutfitOptions}">
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <StackPanel x:Name="GroupSelector" Orientation="Horizontal" Width="200" VerticalAlignment="Center">
+                                                    <Label Content="Group:" Width="58" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <Slider x:Name="SprGroupSlider" Width="50" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="SprGroupSlider_ValueChanged" Minimum="0" Maximum="0" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="10,0"/>
+                                                    <Label x:Name="SprGroupType" Content="Idle" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="5,0"/>
+                                                </StackPanel>
+                                                <CheckBox x:Name="SprBlendLayer" Content="Blend Layer" Click="SprBlendLayer_Click" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <StackPanel x:Name="AddonSelector" Orientation="Horizontal" Width="200" VerticalAlignment="Center">
+                                                    <Label Content="Addon" Width="58" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <Slider x:Name="SprAddonSlider" Width="50" IsSnapToTickEnabled="True" TickFrequency="1" Maximum="{Binding Value, ElementName=A_SprPaternY, Converter={StaticResource ArithmeticConverter}, ConverterParameter=-1}" ValueChanged="SprAddonSlider_ValueChanged" SmallChange="1" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="10,0" />
+                                                </StackPanel>
+                                                <CheckBox x:Name="SprMount" Content="Mount" Height="20" Click="SprMount_Click" HorizontalAlignment="Left" Margin="0" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel x:Name="OutfitOptions" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0">
+                                                <StackPanel.Resources>
+                                                    <Style TargetType="ToggleButton" BasedOn="{StaticResource MaterialDesignFlatPrimaryToggleButton}">
+                                                        <Setter Property="Width" Value="30"/>
+                                                        <Setter Property="Height" Value="30"/>
+                                                        <Setter Property="Padding" Value="0"/>
+                                                        <Setter Property="Margin" Value="0"/>
+                                                    </Style>
+                                                </StackPanel.Resources>
+                                                <ToggleButton x:Name="SprCombineAddons" Checked="SprOutfitChanged" Unchecked="SprOutfitChanged"
+                                                              ToolTip="Combine addons from 0 through the selected addon">
+                                                    <materialDesign:PackIcon Kind="Layers" Width="20" Height="20"/>
+                                                </ToggleButton>
+                                                <ToggleButton x:Name="SprBlendLayers" ToolTip="Preview colored layers"
+                                                              Checked="SprOutfitChanged" Unchecked="SprOutfitChanged">
+                                                    <materialDesign:PackIcon Width="20" Height="20" Kind="LinkVariant"/>
+                                                </ToggleButton>
                                             <xctk:ColorPicker x:Name="SprLayerHeadPicker" VerticalAlignment="Center" DisplayColorTooltip="False" ShowDropDownButton="False" ShowStandardColors="False" ShowTabHeaders="False" MaxDropDownWidth="420" SelectedColor="Gray" Width="23" SelectedColorChanged="SprLayerPicker_SelectedColorChanged"/>
                                             <xctk:ColorPicker x:Name="SprLayerBodyPicker" VerticalAlignment="Center" DisplayColorTooltip="False" ShowDropDownButton="False" ShowStandardColors="False" ShowTabHeaders="False" MaxDropDownWidth="420" SelectedColor="Gray" Width="23" SelectedColorChanged="SprLayerPicker_SelectedColorChanged"/>
                                             <xctk:ColorPicker x:Name="SprLayerLegsPicker" VerticalAlignment="Center" DisplayColorTooltip="False" ShowDropDownButton="False" ShowStandardColors="False" ShowTabHeaders="False" MaxDropDownWidth="420" SelectedColor="Gray" Width="23" SelectedColorChanged="SprLayerPicker_SelectedColorChanged"/>
                                             <xctk:ColorPicker x:Name="SprLayerFeetPicker" VerticalAlignment="Center" DisplayColorTooltip="False" ShowDropDownButton="False" ShowStandardColors="False" ShowTabHeaders="False" MaxDropDownWidth="420" SelectedColor="Gray" Width="23" SelectedColorChanged="SprLayerPicker_SelectedColorChanged"/>
-                                            <Button Content="R" ToolTip="Randomize" VerticalAlignment="Center" Width="40" Height="25" Margin="5 0 0 0" Click="Randomize_Click"/>
-                                            <Button ToolTip="Copy Xml" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ContentCopy}" Width="35" Height="30" VerticalAlignment="Center" Margin="5 0 0 0" Click="OutfitXml"/>
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                            <Label x:Name="SprFramesSliderCounter" HorizontalAlignment="Left"
-                                                   Margin="10,0,0,0" VerticalAlignment="Top"
-                                                   MinWidth="40" HorizontalContentAlignment="Left"
-                                                   Content="{Binding Value, ElementName=SprFramesSlider, Converter={StaticResource ArithmeticConverter}, ConverterParameter=1}" />
-                                            <Slider x:Name="SprFramesSlider" Width="170" IsSnapToTickEnabled="True"
-                                                    TickFrequency="1" ValueChanged="SprFramesSlider_ValueChanged"
-                                                    Margin="10,5,0,0" SmallChange="1" VerticalAlignment="Top"
-                                                    HorizontalAlignment="Left" />
-                                            <Button x:Name="SprAnimationPlayPauseButton" Content="Play" IsEnabled="False" Width="80" Height="26" Margin="10,0,0,0" Click="SprAnimationPlayPause_Click"/>
-                                        </StackPanel>
-                                        <xctk:ColorPicker x:Name="SprBackgroundPicker" VerticalAlignment="Top" AdvancedTabHeader="False" ShowTabHeaders="False" SelectedColor="Gray" Width="200" Margin="0,15,0,10" ColorMode ="ColorCanvas"/>
+                                            <Button Style="{StaticResource MaterialDesignIconButton}" ToolTip="Randomize preview colors"
+                                                    AutomationProperties.Name="Randomize preview colors" Width="35" Height="30"
+                                                    VerticalAlignment="Center" Margin="0" Click="Randomize_Click">
+                                                <materialDesign:PackIcon Kind="DiceMultiple" Width="20" Height="20"/>
+                                            </Button>
+                                            <Button ToolTip="Copy Xml" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ContentCopy}" Width="35" Height="30" VerticalAlignment="Center" Margin="0" Click="OutfitXml"/>
+                                            </StackPanel>
+                                            </StackPanel>
+                                        </ScrollViewer>
+                                        <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,5">
+                                            <StackPanel x:Name="PreviewSelectors" Orientation="Horizontal" Visibility="Collapsed">
+                                                <StackPanel.Resources>
+                                                    <Style TargetType="Label">
+                                                        <Setter Property="Width" Value="60"/>
+                                                        <Setter Property="VerticalAlignment" Value="Center"/>
+                                                        <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                                    </Style>
+                                                    <Style TargetType="xctk:IntegerUpDown">
+                                                        <Setter Property="Width" Value="80"/>
+                                                        <Setter Property="Height" Value="28"/>
+                                                        <Setter Property="VerticalAlignment" Value="Center"/>
+                                                        <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                                        <Setter Property="Minimum" Value="1"/>
+                                                    </Style>
+                                                </StackPanel.Resources>
+                                                <StackPanel x:Name="PreviewGroupSelector" Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center">
+                                                    <Label Content="Group"/>
+                                                    <xctk:IntegerUpDown x:Name="PreviewGroup" Value="1"
+                                                                        ValueChanged="PreviewGroup_ValueChanged"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center">
+                                                    <Label Content="Layer"/>
+                                                    <xctk:IntegerUpDown x:Name="PreviewLayer" Value="1" ValueChanged="PreviewIndexChanged"/>
+                                                    <ToggleButton x:Name="SprAllLayers" Style="{StaticResource MaterialDesignFlatPrimaryToggleButton}"
+                                                                  Width="35" Height="35" Margin="5,0,0,0" Checked="PreviewLayersChanged" Unchecked="PreviewLayersChanged"
+                                                                  ToolTip="Show all layers. Turn off to drop sprites into the editor.">
+                                                        <materialDesign:PackIcon Kind="Layers" Width="20" Height="20"/>
+                                                    </ToggleButton>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center">
+                                                    <Label Content="Floor"/>
+                                                    <xctk:IntegerUpDown x:Name="PreviewFloor" Value="1" ValueChanged="PreviewIndexChanged"
+                                                                        ToolTip="Preview the item variant for a map floor. The client selects variant (Z % number of variants) + 1."/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </WrapPanel>
                                     </StackPanel>
-                                    <StackPanel Width="320" Margin="5,0,5,0" HorizontalAlignment="Left" VerticalAlignment="Top">
-                                        <GroupBox x:Name="SpriteAnimationGroup" Header="Sprite Animation" VerticalAlignment="Top" HorizontalAlignment="Left" Width="320">
+                                        <Grid x:Name="PreviewArea" Grid.Row="1" Margin="5">
+                                            <ScrollViewer x:Name="TextureScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                                <Border x:Name="TextureSurface" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                        BorderBrush="#FF4F4F4F" Background="{Binding SelectedColor, ElementName=SprBackgroundPicker, Converter={StaticResource NullableColorToBrushConverter} }"
+                                                        PreviewMouseWheel="TextureSurface_MouseWheel" PreviewMouseDown="TextureSurface_MouseDown"
+                                                        PreviewMouseMove="TextureSurface_MouseMove" PreviewMouseUp="TextureSurface_MouseUp"
+                                                        LostMouseCapture="TextureSurface_LostMouseCapture">
+                                                    <Grid SnapsToDevicePixels="True" RenderOptions.EdgeMode="Aliased">
+                                                        <Grid.LayoutTransform>
+                                                            <ScaleTransform ScaleX="{Binding Value, ElementName=ZoomSlider}" ScaleY="{Binding Value, ElementName=ZoomSlider}"/>
+                                                        </Grid.LayoutTransform>
+                                                        <Image x:Name="TexturePreview" IsHitTestVisible="False" Stretch="None"
+                                                               RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                                        <Canvas x:Name="SpriteViewerGrid" Opacity="0" HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True"/>
+                                                    </Grid>
+                                                </Border>
+                                            </ScrollViewer>
+                                            <Button x:Name="SprUpArrow" x:Uid="0" Style="{StaticResource MaterialDesignFloatingActionButton}"  Width="30" Height="30" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ChangeDirection" materialDesign:ButtonProgressAssist.IsIndicatorVisible="False" materialDesign:ButtonProgressAssist.Value="100" HorizontalAlignment="Center" VerticalAlignment="Top">
+                                                <materialDesign:PackIcon Kind="ArrowUpDropCircle" HorizontalAlignment="Center" ToolTip="Modify"/>
+                                            </Button>
+                                            <Button x:Name="SprRightArrow" x:Uid="1" Style="{StaticResource MaterialDesignFloatingActionButton}"  Width="30" Height="30" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ChangeDirection" materialDesign:ButtonProgressAssist.IsIndicatorVisible="False" materialDesign:ButtonProgressAssist.Value="100" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <materialDesign:PackIcon Kind="ArrowRightDropCircle" HorizontalAlignment="Center" ToolTip="Modify"/>
+                                            </Button>
+                                            <Button x:Name="SprDownArrow" x:Uid="2" Style="{StaticResource MaterialDesignFloatingActionButton}"  Width="30" Height="30" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ChangeDirection" materialDesign:ButtonProgressAssist.IsIndicatorVisible="False" materialDesign:ButtonProgressAssist.Value="100" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+                                                <materialDesign:PackIcon Kind="ArrowDownDropCircle" HorizontalAlignment="Center" ToolTip="Modify"/>
+                                            </Button>
+                                            <Button x:Name="SprLeftArrow" x:Uid="3" Style="{StaticResource MaterialDesignFloatingActionButton}"  Width="30" Height="30" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ChangeDirection" materialDesign:ButtonProgressAssist.IsIndicatorVisible="False" materialDesign:ButtonProgressAssist.Value="100" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <materialDesign:PackIcon Kind="ArrowLeftDropCircle" HorizontalAlignment="Center" ToolTip="Modify"/>
+                                            </Button>
+                                        </Grid>
+                                        </Grid>
+                                    </ScrollViewer>
+                                    <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                                  ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" ToolTip="Resize preview and options"/>
+                                    <TabControl Grid.Row="2" Margin="5,5,5,0" Padding="0"
+                                                Template="{StaticResource PanelTabsTemplate}" ItemContainerStyle="{StaticResource PanelTabStyle}"
+                                                AlternationCount="3" UseLayoutRounding="True">
+                                        <TabItem Header="Dimensions">
+                                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                        <StackPanel x:Name="TextureDimensions" HorizontalAlignment="Left" Margin="0,5,0,0" Width="320">
+                                        <StackPanel.Resources>
+                                            <Style TargetType="materialDesign:PackIcon">
+                                                <Setter Property="Kind" Value="HelpCircle"/>
+                                                <Setter Property="Width" Value="16"/>
+                                                <Setter Property="Height" Value="16"/>
+                                                <Setter Property="Margin" Value="8,0,0,0"/>
+                                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource PrimaryHueMidBrush}"/>
+                                                <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
+                                            </Style>
+                                        </StackPanel.Resources>
+                                        <StackPanel x:Name="GroupCountRow" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
+                                            <Label Content="Groups:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
+                                            <xctk:IntegerUpDown x:Name="A_SprGroups" Margin="0,0,0,0" Width="110" Minimum="1" ValueChanged="A_Texture_ValueChanged" />
+                                            <materialDesign:PackIcon x:Name="GroupsHint" ToolTip="Group 1 plays the idle animation. Group 2 plays the walking animation."/>
+                                        </StackPanel>
+                                        <StackPanel x:Name="LegacyDimensions">
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
+                                                <Label Content="Width:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
+                                                <xctk:IntegerUpDown x:Name="A_SprWidth" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="12" ValueChanged="A_Texture_ValueChanged" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
+                                                <Label Content="Height:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
+                                                <xctk:IntegerUpDown x:Name="A_SprHeight" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="12" ValueChanged="A_Texture_ValueChanged" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,10,0,0">
+                                            <Label Content="Layers:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
+                                            <xctk:IntegerUpDown x:Name="A_SprLayers" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="255" ValueChanged="A_Texture_ValueChanged" />
+                                            <materialDesign:PackIcon x:Name="LayersHint"/>
+                                            <Button x:Name="FlattenLayers" Content="Flatten" Height="26" Margin="5,0,0,0" Padding="6,0"
+                                                    Visibility="{Binding Visibility, ElementName=PreviewSelectors}"
+                                                    Click="FlattenLayers_Click" ToolTip="Merge layers into one new sprite per frame and pattern, preserving all floor variants. Save changes first."/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,10,0,0">
+                                            <Label Content="Pattern Width:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
+                                            <xctk:IntegerUpDown x:Name="A_SprPaternX" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="100" ValueChanged="A_Texture_ValueChanged"/>
+                                            <materialDesign:PackIcon x:Name="PatternWidthHint"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,10,0,0">
+                                            <Label Content="Pattern Height:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
+                                            <xctk:IntegerUpDown x:Name="A_SprPaternY" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="100" ValueChanged="A_Texture_ValueChanged"/>
+                                            <materialDesign:PackIcon x:Name="PatternHeightHint"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,10,0,0">
+                                            <Label Content="Pattern Depth:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
+                                            <xctk:IntegerUpDown x:Name="A_SprPaternZ" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="20" ValueChanged="A_Texture_ValueChanged"/>
+                                            <materialDesign:PackIcon x:Name="PatternDepthHint"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,10,0,0">
+                                            <Label Content="Animation:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
+                                            <xctk:IntegerUpDown x:Name="A_SprAnimation" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="64" ValueChanged="A_Texture_ValueChanged"/>
+                                        </StackPanel>
+                                        <StackPanel x:Name="ModernDimensions">
+                                            <CheckBox x:Name="A_SprOpaque" Content="Is Opaque" HorizontalAlignment="Left" Margin="10,5,0,0"
+                                                      Click="SprOpaque_Click"
+                                                      ToolTip="Enable this when every sprite fills its entire tile with no transparent pixels (magenta)."/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                            </ScrollViewer>
+                                        </TabItem>
+                                        <TabItem Header="Bounds">
+                                            <ScrollViewer x:Name="BoundsScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                            <GroupBox x:Name="BoundingBoxes" Header="Bounding Box" HorizontalAlignment="Stretch" MinWidth="320"
+                                                      Width="{Binding ViewportWidth, ElementName=BoundsScroller}">
+                                                <StackPanel Background="{DynamicResource MaterialDesignPaper}">
+                                                <Grid Margin="0,0,0,8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Label Content="Bounding Square" Padding="0" VerticalAlignment="Center" Foreground="{DynamicResource MaterialDesignBody}"/>
+                                                    <xctk:IntegerUpDown Grid.Column="1" x:Name="A_SprBounding" Margin="6,0" Minimum="0" Maximum="384" ValueChanged="A_Texture_ValueChanged"/>
+                                                    <Button Grid.Column="2" Content="Auto-detect" Padding="6,0" Click="AutoDetectBounds_Click"/>
+                                                </Grid>
+                                                <DataGrid x:Name="BoxPerDirection" Height="200" MinColumnWidth="64" AutoGenerateColumns="False" CanUserReorderColumns="False" CanUserResizeColumns="False" CanUserResizeRows="False" RowEditEnding="BoxPerDirection_RowEditEnding" CanUserSortColumns="False" CanUserDeleteRows="False">
+                                                    <DataGrid.ContextMenu>
+                                                        <ContextMenu>
+                                                            <MenuItem Header="Delete Row" Click="BoxPerDirection_Delete"/>
+                                                        </ContextMenu>
+                                                    </DataGrid.ContextMenu>
+                                                    <DataGrid.ColumnHeaderStyle>
+                                                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+                                                            <Setter Property="FontSize" Value="12"/>
+                                                            <Setter Property="Foreground" Value="{DynamicResource MaterialDesignBody}"/>
+                                                            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+                                                            <Setter Property="Padding" Value="16,0"/>
+                                                            <Setter Property="Background" Value="{DynamicResource MaterialDesignLightSeparatorBackground}"/>
+                                                        </Style>
+                                                    </DataGrid.ColumnHeaderStyle>
+                                                    <DataGrid.Columns>
+                                                        <DataGridTextColumn Header="X" Binding="{Binding X}" Width="*"/>
+                                                        <DataGridTextColumn Header="Y" Binding="{Binding Y}" Width="*"/>
+                                                        <DataGridTextColumn Header="Width" Binding="{Binding Width}" Width="*"/>
+                                                        <DataGridTextColumn Header="Height" Binding="{Binding Height}" Width="*"/>
+                                                    </DataGrid.Columns>
+                                                </DataGrid>
+                                                </StackPanel>
+                                            </GroupBox>
+                                            </ScrollViewer>
+                                        </TabItem>
+                                        <TabItem x:Name="WingsOffsetTab" Header="Wings Offset">
+                                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                                <StackPanel x:Name="A_FlagWingsCoords" Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                                    <CheckBox VerticalAlignment="Top" x:Name="A_FlagWingsOffset" Content="Wings Offset" Width="110" VerticalContentAlignment="Center"/>
+
+                                                    <StackPanel>
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Label Content="North" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsNorthX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                            <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsNorthY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                        </StackPanel>
+                                                        <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
+                                                            <Label Content="East" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsEastX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                            <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsEastY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                        </StackPanel>
+                                                        <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
+                                                            <Label Content="South" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsSouthX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                            <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsSouthY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                        </StackPanel>
+                                                        <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
+                                                            <Label Content="West" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsWestX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                            <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsWestY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </ScrollViewer>
+                                        </TabItem>
+                                    </TabControl>
+                                </Grid>
+                                <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                              ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" ToolTip="Resize columns"/>
+                                <ScrollViewer Grid.Column="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                    <StackPanel x:Name="TextureOptions" MinWidth="320" Margin="5,0,5,0">
+                                        <GroupBox x:Name="SpriteAnimationGroup" Header="Sprite Animation" HorizontalAlignment="Stretch">
                                             <StackPanel Orientation="Vertical" x:Name="AnimationTab" HorizontalAlignment="Center" VerticalAlignment="Stretch">
                                                 <StackPanel Orientation="Horizontal">
                                                     <Label Content="Default start Phase:" Width="120"/>
@@ -721,7 +1296,7 @@
                                                 </StackPanel>
                                                 <CheckBox x:Name="SprRandomPhase" Content="Random Start Phase" Click="SprRandomPhase_Click"/>
                                                 <CheckBox x:Name="SprSynchronized" Content="Synchronized" Click="SprSynchronized_Click"/>
-                                                <StackPanel Orientation="Horizontal">
+                                                <StackPanel x:Name="LoopTypeRow" Orientation="Horizontal">
                                                     <Label Content="Loop Type:" Width="120" />
                                                     <ComboBox x:Name="SprLoopType" BorderThickness="1,1,1,1" SelectedIndex="-1" HorizontalAlignment="Left" Width="110" SelectionChanged="SprLoopType_SelectionChanged" >
                                                         <ComboBoxItem Content="Ping Pong"/>
@@ -735,94 +1310,72 @@
                                                 </StackPanel>
                                             </StackPanel>
                                         </GroupBox>
-                                        <GroupBox x:Name="SpriteFrameAnimationGroup" Header="Frame Animation" VerticalAlignment="Top" HorizontalAlignment="Left" Width="320" Margin="0,10,0,0">
-                                            <StackPanel Orientation="Vertical" x:Name="SpriteFrameAnimationTab" HorizontalAlignment="Center" VerticalAlignment="Stretch">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Label Content="Min Duration:" Width="120"/>
-                                                    <xctk:IntegerUpDown x:Name="SprPhaseMin" Width="110" Minimum="0" Maximum="1000" ValueChanged="SprPhaseMin_ValueChanged"/>
-                                                </StackPanel>
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Label Content="Max Duration:" Width="120"/>
-                                                    <xctk:IntegerUpDown x:Name="SprPhaseMax" Width="110" Minimum="0" Maximum="1000" ValueChanged="SprPhaseMax_ValueChanged"/>
-                                                </StackPanel>
-                                                <Grid Margin="0,5,0,0">
+                                        <GroupBox x:Name="SpriteFrameAnimationGroup" Header="Frames" Margin="0,10,0,0">
+                                            <StackPanel>
+                                                <Grid Margin="0,0,0,4">
                                                     <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="36"/>
+                                                        <ColumnDefinition Width="58"/>
+                                                        <ColumnDefinition/>
+                                                        <ColumnDefinition/>
                                                     </Grid.ColumnDefinitions>
-                                                    <Button x:Name="SprApplyForAll" Content="Apply to all frames" Grid.Column="1"  Click="SprApplyForAll_Click"/>
+                                                    <TextBlock Text="#" HorizontalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="1" Text="Preview" HorizontalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="2" Text="Min (ms)" HorizontalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="3" Text="Max (ms)" HorizontalAlignment="Center"/>
                                                 </Grid>
+                                                <ItemsControl x:Name="FrameList">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Grid Height="54" MouseLeftButtonDown="FrameRow_MouseLeftButtonDown">
+                                                                <Grid.Style>
+                                                                    <Style TargetType="Grid">
+                                                                        <Setter Property="Background" Value="Transparent"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                                <Setter Property="Background" Value="{DynamicResource PrimaryHueLightBrush}"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Grid.Style>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="36"/>
+                                                                    <ColumnDefinition Width="58"/>
+                                                                    <ColumnDefinition/>
+                                                                    <ColumnDefinition/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <Grid.Resources>
+                                                                    <Style TargetType="xctk:IntegerUpDown">
+                                                                        <Setter Property="Minimum" Value="0"/>
+                                                                        <Setter Property="Maximum" Value="2147483647"/>
+                                                                        <Setter Property="Height" Value="28"/>
+                                                                        <Setter Property="Margin" Value="3,0"/>
+                                                                        <Setter Property="IsEnabled" Value="{Binding CanEdit}"/>
+                                                                    </Style>
+                                                                </Grid.Resources>
+                                                                <TextBlock Text="{Binding Number}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                <Image Grid.Column="1" Source="{Binding Thumbnail.Image}" Width="48" Height="48"
+                                                                       RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                                                <xctk:IntegerUpDown Grid.Column="2" Value="{Binding Minimum, Mode=OneWay}"
+                                                                                    ValueChanged="FrameMinimumChanged"/>
+                                                                <xctk:IntegerUpDown Grid.Column="3" Value="{Binding Maximum, Mode=OneWay}"
+                                                                                    ValueChanged="FrameMaximumChanged"/>
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                                                    <Button x:Name="SprApplyForAll" Content="Apply to all frames" Padding="8,0"
+                                                            Click="SprApplyForAll_Click"/>
+                                                    <materialDesign:PackIcon Kind="HelpCircle" Width="16" Height="16" Margin="8,0,0,0"
+                                                                             VerticalAlignment="Center" Foreground="{DynamicResource PrimaryHueMidBrush}"
+                                                                             ToolTip="Copies Min and Max from the highlighted frame to all frames in this group. Double-click a frame to select it."/>
+                                                </StackPanel>
                                             </StackPanel>
                                         </GroupBox>
-                                        <StackPanel>
-                                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                                                <Label Content="Group:" HorizontalAlignment="Left" VerticalAlignment="Top"/>
-                                                <Slider x:Name="SprGroupSlider" Width="50" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="SprGroupSlider_ValueChanged" Minimum="0" Maximum="{Binding Value, ElementName=A_SprGroups, Converter={StaticResource ArithmeticConverter}, ConverterParameter=-1}" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="20,5,0,0"/>
-                                                <Label x:Name="SprGroupType" Content="Idle" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="20,0,0,0"/>
-                                            </StackPanel>
-                                            <CheckBox x:Name="SprBlendLayer" Content="Blend Layer" Height="20" Width="100" Click="SprBlendLayer_Click" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,5,0,0" />
-                                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                                                <Label Content="Addon" HorizontalAlignment="Left" VerticalAlignment="Top"/>
-                                                <Slider x:Name="SprAddonSlider" Width="50" IsSnapToTickEnabled="True" TickFrequency="1" Maximum="{Binding Value, ElementName=A_SprPaternY, Converter={StaticResource ArithmeticConverter}, ConverterParameter=-1}" ValueChanged="SprAddonSlider_ValueChanged" SmallChange="1" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="20,5,0,0" />
-                                            </StackPanel>
-                                            <CheckBox x:Name="SprMount" Content="Mount" Height="20" Width="100" Click="SprMount_Click" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,5,0,0" />
-                                        </StackPanel>
                                     </StackPanel>
-                                    <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="5,5,5,0" Width="320">
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                            <Label Content="Groups:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
-                                            <xctk:IntegerUpDown x:Name="A_SprGroups" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="2" ValueChanged="A_Texture_ValueChanged" />
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,10,0,0">
-                                            <Label Content="Layers:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
-                                            <xctk:IntegerUpDown x:Name="A_SprLayers" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="2" ValueChanged="A_Texture_ValueChanged" />
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,10,0,0">
-                                            <Label Content="Patern Width:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
-                                            <xctk:IntegerUpDown x:Name="A_SprPaternX" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="100" ValueChanged="A_Texture_ValueChanged"/>
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,10,0,0">
-                                            <Label Content="Patern Height:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
-                                            <xctk:IntegerUpDown x:Name="A_SprPaternY" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="100" ValueChanged="A_Texture_ValueChanged"/>
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,10,0,0">
-                                            <Label Content="Patern Depth:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
-                                            <xctk:IntegerUpDown x:Name="A_SprPaternZ" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="20" ValueChanged="A_Texture_ValueChanged"/>
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,10,0,0">
-                                            <Label Content="Animation:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
-                                            <xctk:IntegerUpDown x:Name="A_SprAnimation" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="64" ValueChanged="A_Texture_ValueChanged"/>
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,10,0,0">
-                                            <Label Content="Bounding Square:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
-                                            <xctk:IntegerUpDown x:Name="A_SprBounding" Margin="0,0,0,0" Width="110" Minimum="0" Maximum="384" ValueChanged="A_Texture_ValueChanged"/>
-                                        </StackPanel>
-                                        <CheckBox x:Name="A_SprOpaque" Content="Is Opaque" HorizontalAlignment="Left" Margin="5,5,0,0" Click="SprOpaque_Click"/>
-                                    </StackPanel>
-                                    <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Width="320" Margin="5,25,5,0">
-                                        <Label Content="Bounding box per direction"/>
-                                        <DataGrid x:Name="BoxPerDirection" Height="200" HorizontalAlignment="Left" AutoGenerateColumns="False" CanUserReorderColumns="False" CanUserResizeColumns="False" CanUserResizeRows="False" RowEditEnding="BoxPerDirection_RowEditEnding" CanUserSortColumns="False" CanUserDeleteRows="False">
-                                            <DataGrid.ContextMenu>
-                                                <ContextMenu>
-                                                    <MenuItem Header="Delete Row" Click="BoxPerDirection_Delete"/>
-                                                </ContextMenu>
-                                            </DataGrid.ContextMenu>
-                                            <DataGrid.ColumnHeaderStyle>
-                                                <Style TargetType="DataGridColumnHeader">
-                                                    <Setter Property="FontSize" Value="10"/>
-                                                    <Setter Property="Background" Value="{DynamicResource MaterialDesignLightSeparatorBackground}"/>
-                                                </Style>
-                                            </DataGrid.ColumnHeaderStyle>
-                                            <DataGrid.Columns>
-                                                <DataGridTextColumn Header="X" Binding="{Binding Path = X}" Width="80"/>
-                                                <DataGridTextColumn Header="Y" Binding="{Binding Path = Y}" Width="80"/>
-                                                <DataGridTextColumn Header="Width" Binding="{Binding Path = Width}" Width="80"/>
-                                                <DataGridTextColumn Header="Height" Binding="{Binding Path = Height}" Width="80"/>
-                                            </DataGrid.Columns>
-                                        </DataGrid>
-                                    </StackPanel>
-                                </WrapPanel>
                             </ScrollViewer>
+                            </Grid>
                         </GroupBox>
                     </TabItem>
                     <TabItem Header="Other" UseLayoutRounding="True" RenderOptions.BitmapScalingMode="Fant">
@@ -830,49 +1383,28 @@
                             <TextBox x:Name="A_FullInfo" TextWrapping="Wrap" Text="TextBlock" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" IsReadOnly="True"/>
                         </GroupBox>
                     </TabItem>
+                    <TabItem x:Name="SoundTab" Header="Sound Design" Visibility="Collapsed">
+                        <DockPanel Margin="10" IsVisibleChanged="SoundTab_Selected">
+                            <TextBlock DockPanel.Dock="Top" x:Name="SoundInfo" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                            <Button DockPanel.Dock="Bottom" x:Name="EditSounds" Content="Edit sound groups" Click="Sound_Click" Margin="0,10,0,0"/>
+                            <ListBox x:Name="SoundGroups" DisplayMemberPath="Label" SelectedValuePath="Id" MouseDoubleClick="Sound_Click"/>
+                        </DockPanel>
+                    </TabItem>
                 </TabControl>
-                <Border Grid.Row="2" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" Margin="10,0,0,10">
-                    <materialDesign:Snackbar  x:Name="StatusBar" MessageQueue="{materialDesign:MessageQueue}" IsActive="False" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ScrollViewer.VerticalScrollBarVisibility="Disabled" Padding="0,-20,0,0" />
-                </Border>
-            </Grid>
-            <GroupBox Grid.Row="0" Grid.Column="2" Header="Sprite List" Width="225" HorizontalAlignment="Right" Margin="10,5,10,10" VerticalAlignment="Stretch">
-                <GroupBox.HeaderTemplate>
-                    <DataTemplate>
-                        <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="ImageArea" Height="32" Width="32" VerticalAlignment="Center" />
-                            <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Text="{Binding}" />
-                            <Button x:Name="SpriteListHelp" Style="{StaticResource MaterialDesignFlatAccentButton}"
-                                    ToolTip="Help" materialDesign:RippleAssist.IsDisabled="True"
-                                    Margin="20,0,0,0"
-                                    PreviewMouseLeftButtonDown="SpriteListHelp_PreviewMouseLeftButtonDown"
-                                    Content="{materialDesign:PackIcon HelpCircle}"
-                                    HorizontalAlignment="Right" VerticalAlignment="Center">
-                            </Button>
-                        </StackPanel>
-                    </DataTemplate>
-                </GroupBox.HeaderTemplate>
-                <Grid>
+            </HeaderedContentControl>
+            <HeaderedContentControl x:Name="SpritesPane" MinWidth="180" MinHeight="220" Style="{StaticResource ToolPane}">
+                <Grid Margin="4,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="30"/>
                         <RowDefinition Height="40"/>
                     </Grid.RowDefinitions>
-                    <ListView Grid.Row="0" Grid.Column="0" Margin="0,5,0,0" x:Name="SprListView"
-                              HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                    <local:AssetListView Style="{StaticResource {x:Type ListView}}" Grid.Row="0" Grid.Column="0" Margin="0,5,0,0" x:Name="SprListView"
+                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                               VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True"
                               SelectionMode="Extended" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                              ScrollViewer.ScrollChanged="SprListView_ScrollChanged" MouseMove="SprListView_DragSpr"
-                              SelectedIndex="0" Width="207">
-                        <ListView.Resources>
-                            <ContextMenu x:Key="RowContextMenu">
-                                <MenuItem Header="Edit Sprite" Click="EditSprite_Click"/>
-                            </ContextMenu>
-                        </ListView.Resources>
-                        <ListView.ItemContainerStyle>
-                            <Style TargetType="ListViewItem" BasedOn="{StaticResource MaterialDesignGridViewItem}">
-                                <Setter Property="ContextMenu" Value="{StaticResource RowContextMenu}"/>
-                            </Style>
-                        </ListView.ItemContainerStyle>
+                              ScrollViewer.ScrollChanged="SprListView_ScrollChanged" SelectionChanged="SprListView_SelectionChanged"
+                              SelectedIndex="0">
                         <ListView.View>
                             <GridView AllowsColumnReorder="False">
                                 <GridView.ColumnHeaderContainerStyle>
@@ -882,29 +1414,45 @@
                                     </Style>
                                 </GridView.ColumnHeaderContainerStyle>
                                 <GridViewColumn Header="Id" DisplayMemberBinding="{Binding Id}" Width="60"/>
-                                <GridViewColumn Header="Sprite" Width="90">
+                                <GridViewColumn Header="Sprite" Width="112">
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Image Source="{Binding Image}" Stretch="None" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                            <Image Source="{Binding Image}" Stretch="Uniform" StretchDirection="DownOnly" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
                             </GridView>
                         </ListView.View>
-                    </ListView>
-                    <xctk:IntegerUpDown Grid.Row="1" Grid.Column="0" x:Name="SprListViewSelectedIndex" ParsingNumberStyle="Integer" Value="{Binding ElementName=SprListView, Path=SelectedIndex, Mode=TwoWay}" ValueChanged="SprListViewSelectedIndex_ValueChanged" Minimum="0" Focusable="False" Background="{DynamicResource MaterialDesignLightSeparatorBackground}"/>
+                    </local:AssetListView>
+                    <xctk:IntegerUpDown Grid.Row="1" Grid.Column="0" x:Name="SprListViewSelectedIndex" ParsingNumberStyle="Integer" Value="0" ValueChanged="SprListViewSelectedIndex_ValueChanged" Minimum="0" Focusable="False" Background="{DynamicResource MaterialDesignLightSeparatorBackground}"/>
                     <Border Grid.Row="2" Grid.Column="0" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Top" HorizontalAlignment="Stretch" Margin="0,5,0,5">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                            <Button x:Name="SpriteExport" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Export Sprite" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="SpriteExport_PreviewMouseLeftButtonDown" HorizontalAlignment="Left" VerticalAlignment="Center">
+                            <StackPanel.Resources>
+                                <Style TargetType="Button" BasedOn="{StaticResource MaterialDesignIconButton}">
+                                    <Setter Property="Width" Value="32"/>
+                                    <Setter Property="Height" Value="30"/>
+                                    <Setter Property="Padding" Value="2"/>
+                                </Style>
+                            </StackPanel.Resources>
+                            <Button x:Name="SpriteExport" ToolTip="Export Sprite" materialDesign:RippleAssist.IsDisabled="True" Click="SpriteExport_Click" HorizontalAlignment="Left" VerticalAlignment="Center">
                                 <materialDesign:PackIcon Kind="FileExport" Width="25" Height="25"/>
                             </Button>
-                            <Button x:Name="OpenSpriteManager" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Open Sprite Manager" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="OpenSpriteManager_PreviewMouseLeftButtonDown" HorizontalAlignment="Left" VerticalAlignment="Center">
+                            <Button x:Name="OpenSpriteManager" ToolTip="Open Sprite Manager" materialDesign:RippleAssist.IsDisabled="True" Click="OpenSpriteManager_Click" HorizontalAlignment="Left" VerticalAlignment="Center">
                                 <materialDesign:PackIcon Kind="CameraImage" Width="25" Height="25"/>
+                            </Button>
+                            <Button x:Name="ImportSprite" ToolTip="Import Sprite" materialDesign:RippleAssist.IsDisabled="True" Click="ImportSprite_Click" VerticalAlignment="Center">
+                                <materialDesign:PackIcon Kind="FileImport" Width="25" Height="25"/>
+                            </Button>
+                            <Button x:Name="DeleteSprite" ToolTip="Delete Sprite" materialDesign:RippleAssist.IsDisabled="True" Click="DeleteSprite_Click" VerticalAlignment="Center">
+                                <materialDesign:PackIcon Kind="Delete" Width="25" Height="25"/>
+                            </Button>
+                            <Button x:Name="ReplaceSprite" ToolTip="Replace Sprite" materialDesign:RippleAssist.IsDisabled="True" Click="ReplaceSprite_Click" VerticalAlignment="Center">
+                                <materialDesign:PackIcon Kind="FileReplaceOutline" Width="25" Height="25"/>
                             </Button>
                         </StackPanel>
                     </Border>
                 </Grid>
-            </GroupBox>
+            </HeaderedContentControl>
         </Grid>
     </Grid>
 </Window>

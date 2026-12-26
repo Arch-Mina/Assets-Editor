@@ -1,4 +1,4 @@
-﻿using MaterialDesignThemes.Wpf;
+using MaterialDesignThemes.Wpf;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Concurrent;
@@ -88,6 +88,9 @@ public partial class MainWindow : Window
 
         // load settings.json
         LoadEditorSettings();
+        RecentFilesList.ItemsSource = SettingsList.RecentFiles;
+        ProjectTabs.SelectedItem = SettingsList.StartOnNewTab ? NewTab : OpenTab;
+        ProjectTabs.SelectionChanged += ProjectTabs_SelectionChanged;
 
         // populate dat structure selector
         LoadDatChoices();
@@ -117,15 +120,44 @@ public partial class MainWindow : Window
     }
 
     private void LoadDatChoices() {
+        Structure.ItemsSource = datStructure.GetAllVersions().ToList();
+        Structure.SelectedIndex = 0;
         foreach (VersionInfo version in datStructure.GetAllVersions()) {
             DatStructureDropdown.Items.Add(version);
         }
     }
 
+    private void ProjectTabs_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (e.OriginalSource != ProjectTabs)
+            return;
+
+        SettingsList.StartOnNewTab = NewTab.IsSelected;
+        SaveEditorSettings();
+    }
+
     public class Settings
     {
+        private int historyLimit = 300;
+        public int HistoryLimit
+        {
+            get => historyLimit;
+            set => historyLimit = Math.Clamp(value, 1, EditHistory.Maximum);
+        }
+        public Dictionary<string, DatEditor.PaneLayout>? EditorLayout { get; set; }
+        public Rect? EditorBounds { get; set; }
+        public bool EditorMaximized { get; set; }
+        public double SoundListWidth { get; set; } = 286;
+        public double SoundItemsWidth { get; set; } = 260;
+        public bool TemplatesVisible { get; set; }
+        public bool MoveOnConversion { get; set; }
+        public List<FlagTemplate> AssetTemplates { get; set; } = [];
+        public List<FlagTemplate> LegacyTemplates { get; set; } = [];
+        public bool StartOnNewTab { get; set; }
+        public ObservableCollection<string> RecentFiles { get; set; } = [];
         public bool DarkMode { get; set; }
         public int LastPresetChoice { get; set; }
+        public string CollectionPath { get; set; } = "Collection";
         public ObservableCollection<PresetSettings> Presets { get; set; } = [];
     }
     protected override void OnClosed(EventArgs e)
@@ -149,11 +181,13 @@ public partial class MainWindow : Window
         [Newtonsoft.Json.JsonIgnore]
         internal byte[] PendingSheetData { get; set; }
 
-        public Bitmap LoadSpriteSheet()
+        public Bitmap LoadSpriteSheet() => LoadSpriteSheet(_assetsPath);
+
+        public Bitmap LoadSpriteSheet(string assetsPath)
         {
             return PendingSheetData is { } data
                 ? LZMA.DecompressSpriteSheet(new MemoryStream(data, writable: false))
-                : LZMA.DecompressFileLZMA(Path.Combine(_assetsPath, File));
+                : LZMA.DecompressFileLZMA(Path.Combine(assetsPath, File));
         }
         [DefaultValue(int.MinValue)]
         public int SpriteType { get; set; }
@@ -175,7 +209,7 @@ public partial class MainWindow : Window
     public static bool LegacyClient = false;
     public static uint DatSignature { get; set; }
     public static uint SprSignature { get; set; }
-    private static bool Loaded = false;
+    private static bool HasLoadedConfiguration = false;
 
     private static readonly PresetSettings defaultPreset = new() {
         Name = "Default",
@@ -371,10 +405,7 @@ public partial class MainWindow : Window
     private void RenamePreset_Click(object sender, RoutedEventArgs e) {
         // no preset to rename
         if (CurrentPresetDropdown.SelectedItem is not PresetSettings preset) {
-            StatusBar.MessageQueue?.Enqueue(
-                "No preset selected!",
-                null, null, null, false, true, TimeSpan.FromSeconds(1)
-            );
+            System.Windows.MessageBox.Show(this, "No preset selected!", Title);
             return;
         }
 
@@ -390,20 +421,14 @@ public partial class MainWindow : Window
     private void DeletePreset_Click(object sender, RoutedEventArgs e) {
         // no preset to delete
         if (CurrentPresetDropdown.SelectedItem == null) {
-            StatusBar.MessageQueue?.Enqueue(
-                "No preset available!",
-                null, null, null, false, true, TimeSpan.FromSeconds(1)
-            );
+            System.Windows.MessageBox.Show(this, "No preset available!", Title);
             return;
         }
 
         // some other object got there by accident
         // prevent crash
         if (CurrentPresetDropdown.SelectedItem is not PresetSettings preset) {
-            StatusBar.MessageQueue?.Enqueue(
-                "Failed to remove preset!",
-                null, null, null, false, true, TimeSpan.FromSeconds(1)
-            );
+            System.Windows.MessageBox.Show(this, "Failed to remove preset!", Title);
 
             return;
         }
@@ -421,10 +446,7 @@ public partial class MainWindow : Window
 
         // multiple presets available, delete current one
         if (SettingsList.Presets == null) {
-            StatusBar.MessageQueue?.Enqueue(
-                "Failed to remove preset!",
-                null, null, null, false, true, TimeSpan.FromSeconds(1)
-            );
+            System.Windows.MessageBox.Show(this, "Failed to remove preset!", Title);
             return;
         }
 
@@ -449,10 +471,7 @@ public partial class MainWindow : Window
     {
         string newName = PresetNameTextBox.Text.Trim();
         if (string.IsNullOrEmpty(newName)) {
-            StatusBar.MessageQueue?.Enqueue(
-                "Preset name cannot be empty!",
-                null, null, null, false, true, TimeSpan.FromSeconds(1)
-            );
+            System.Windows.MessageBox.Show(this, "Preset name cannot be empty!", Title);
             return;
         }
 
@@ -487,14 +506,15 @@ public partial class MainWindow : Window
     private void CopyAssetsPath(object sender, RoutedEventArgs e)
     {
         Dispatcher.Invoke(() => {
-            ClipboardManager.CopyText(AssetsPath.Text, "Path", StatusBar, 1);
+            ClipboardManager.CopyText(AssetsPath.Text, "Path",
+                message => SetLoadingStatus(AssetsLoadingStatus.ASSETS_LOADING_INFO, message));
         });
     }
 
     /// <summary>
     /// Saves current preset immediately to json
     /// </summary>
-    private static void SaveEditorSettings() {
+    internal static void SaveEditorSettings() {
         try {
             var json = JsonConvert.SerializeObject(SettingsList, Formatting.Indented);
             File.WriteAllText(settingsFilePath, json);
@@ -562,7 +582,7 @@ public partial class MainWindow : Window
         Dispatcher.Invoke(() => {
             bool enabled = !locked;
             PresetsConfGrid.IsEnabled = enabled;
-            AssetsConfGrid.IsEnabled = enabled;
+            ProjectTabs.IsEnabled = enabled;
             LoadAssets.IsEnabled = enabled;
         });
     }
@@ -578,7 +598,7 @@ public partial class MainWindow : Window
 
         if (LegacyClient == false) {
             LoadSprSheet();
-            Loaded = true;
+            HasLoadedConfiguration = true;
         } else {
             SetLoadingStatus(AssetsLoadingStatus.ASSETS_LOADING_WIP, "Loading dat file ...");
 
@@ -643,7 +663,7 @@ public partial class MainWindow : Window
                 ServerOTB.Read(otbPath);
             }
             
-            Loaded = true;
+            HasLoadedConfiguration = true;
         }
     }
     private void Worker_ProgressChanged(object sender, ProgressChangedEventArgs e)
@@ -659,25 +679,90 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!Loaded) {
+        if (!HasLoadedConfiguration) {
             LoadAssets.IsEnabled = true;
             return;
         }
 
-        if (LegacyClient == false)
-        {
-            DatEditor datEditor = new(appearances);
-            datEditor.Show();
-        }
-        else
-        {
-            LegacyDatEditor legacyDatEditor = new(appearances, (VersionInfo)DatStructureDropdown.SelectedItem);
-            legacyDatEditor.Show();
-        }
+        var version = LegacyClient ? datStructure.GetVersionInfo(GetCurrentLoadedVersion()) : null;
+        var datEditor = new DatEditor(appearances, version);
+        datEditor.Show();
+        RememberRecentFile();
         Hide();
     }
+
+    private void RememberRecentFile()
+    {
+        var recent = SettingsList.RecentFiles;
+        var previous = recent.FirstOrDefault(path => SameFolder(path, _assetsPath));
+        if (previous != null)
+            recent.Remove(previous);
+
+        recent.Insert(0, _assetsPath);
+        while (recent.Count > 10)
+            recent.RemoveAt(recent.Count - 1);
+        SaveEditorSettings();
+    }
+
+    private static bool SameFolder(string? left, string right) =>
+        string.Equals(left?.TrimEnd('\\', '/'), right.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
+
+    private void RemoveRecent_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: string path } && SettingsList.RecentFiles.Remove(path))
+            SaveEditorSettings();
+    }
+
+    private void OpenRecent_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: string path } || worker.IsBusy)
+            return;
+
+        if (!Directory.Exists(path)) {
+            ErrorManager.ShowError($"Folder not found:\n{path}");
+            return;
+        }
+
+        ProjectTabs.SelectedItem = OpenTab;
+        LoadAssets.IsEnabled = false;
+        var preset = SettingsList.Presets.FirstOrDefault(item => SameFolder(item.ClientPath, path));
+        if (preset == null) {
+            string name = Path.GetFileName(path.TrimEnd('\\', '/'));
+            preset = new PresetSettings { Name = name, ClientPath = path };
+            for (int suffix = 2; SettingsList.Presets.Any(item => string.Equals(item.Name, preset.Name, StringComparison.OrdinalIgnoreCase)); suffix++)
+                preset.Name = $"{name} ({suffix})";
+            SettingsList.Presets.Add(preset);
+        }
+
+        if (CurrentPresetDropdown.SelectedItem == preset)
+            SetCurrentPreset();
+        else
+            CurrentPresetDropdown.SelectedItem = preset;
+
+        if (LoadAssets.IsEnabled)
+            LoadAssets_Click(sender, e);
+    }
+
+    internal void ReturnToStart()
+    {
+        HasLoadedConfiguration = false;
+        appearances = null;
+        catalog = [];
+        AllSprList = [];
+        SprLists = [];
+        sprites = [];
+        MainSprStorage = null;
+        ServerOTB = new();
+        LoadProgress.Value = 0;
+        Show();
+        Activate();
+        InternalSelectAssets();
+    }
+
     private void LoadAssets_Click(object sender, RoutedEventArgs e)
     {
+        HasLoadedConfiguration = false;
+        AllSprList = [];
         worker.RunWorkerAsync();
     }
 
@@ -742,12 +827,13 @@ public partial class MainWindow : Window
         });
 
         // this prevents infinite loop when loading empty assets project
-        int maxVal = catalog.Max(r =>r.LastSpriteid);
-        if (maxVal <= 0) {
+        int maxVal = catalog.Where(entry => entry.Type == "sprite").Select(entry => entry.LastSpriteid)
+            .DefaultIfEmpty(-1).Max();
+        if (maxVal < 0) {
             return;
         }
 
-        uint maxSpriteId = (uint)(maxVal + 1);
+        uint maxSpriteId = (uint)maxVal + 1;
         for (uint i = 0; i < maxSpriteId; i++)
         {
             AllSprList.Add(new ShowList() { Id = i });
@@ -756,9 +842,9 @@ public partial class MainWindow : Window
 
     public static MemoryStream getSpriteStream(int spriteId)
     {
-        if (SprLists[spriteId] != null)
+        if (SprLists.TryGetValue(spriteId, out MemoryStream cached) && cached != null)
         {
-            return SprLists[spriteId];
+            return cached;
         }
         Catalog CatalogInfo = null;
         foreach (var SprCatalog in catalog)
@@ -774,7 +860,7 @@ public partial class MainWindow : Window
         {
             lock (CatalogInfo)
             {
-                if (SprLists[spriteId] == null)
+                if (!SprLists.TryGetValue(spriteId, out MemoryStream loaded) || loaded == null)
                 {
                     using Bitmap SheetM = CatalogInfo.LoadSpriteSheet();
                     GenerateTileSetImageList(SheetM, CatalogInfo);
@@ -782,12 +868,12 @@ public partial class MainWindow : Window
             }
         }
 
-        if (SprLists[spriteId] == null)
+        if (!SprLists.TryGetValue(spriteId, out MemoryStream stream) || stream == null)
         {
-            Debug.WriteLine("Spr is null {0}, {1}", spriteId, CatalogInfo.FirstSpriteid);
-            return SprLists[0];
+            Debug.WriteLine("Spr is null {0}, {1}", spriteId, CatalogInfo?.FirstSpriteid);
+            return SprLists.TryGetValue(0, out MemoryStream blank) ? blank : null;
         }
-        return SprLists[spriteId];
+        return stream;
     }
 
     /// <summary>
@@ -1084,6 +1170,8 @@ public partial class MainWindow : Window
     private void SetCurrentPreset()
     {
         int presetId = CurrentPresetDropdown.SelectedIndex;
+        if (presetId < 0)
+            return;
 
         // another fallback for invalid server lists
         if (SettingsList.Presets.Count == 0) {

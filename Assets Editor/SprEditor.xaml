@@ -1,11 +1,11 @@
-﻿<Window x:Class="Assets_Editor.SprEditor"
+<Window x:Class="Assets_Editor.SprEditor"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Assets_Editor" xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls" xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit" xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
-        Title="SprEditor" Height="640" Width="700"
+        Title="SprEditor" Height="640" MinHeight="610" Width="700"
         Style="{StaticResource MaterialDesignWindow}">
     <Window.CommandBindings>
         <CommandBinding Command="Paste" Executed="OnPaste"/>
@@ -38,12 +38,19 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Row="0" Grid.Column="0">
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
                 <GroupBox Header="Current Sheet Viewer" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,0,10,0">
                     <WrapPanel x:Name="SheetWrap" ScrollViewer.VerticalScrollBarVisibility="Disabled" Background="#FFEAEAEA" Width="400" Height="400"/>
                 </GroupBox>
-                <Border BorderThickness="1" BorderBrush="#FF673AB7" Height="30" Margin="10,10,10,0" >
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Border Grid.Row="1" BorderThickness="1" BorderBrush="#FF673AB7" Margin="10,10,10,0">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Button x:Name="UndoButton" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Undo (Ctrl+Z)" Click="Undo_Click" Content="{materialDesign:PackIcon Undo}"/>
+                        <Button x:Name="RedoButton" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Redo (Ctrl+Y)" Click="Redo_Click" Content="{materialDesign:PackIcon Redo}"/>
                         <Button x:Name="ImportSheet" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Save to assets" materialDesign:RippleAssist.IsDisabled="True" PreviewMouseLeftButtonDown="ImportSheet_PreviewMouseLeftButtonDown" HorizontalAlignment="Left" VerticalAlignment="Center">
                             <materialDesign:PackIcon Kind="PackageDown" Width="25" Height="25"/>
                         </Button>
@@ -52,9 +59,9 @@
                         </Button>
                     </StackPanel>
                 </Border>
-                <materialDesign:Snackbar x:Name="SprStatusBar" MessageQueue="{materialDesign:MessageQueue}" IsActive="False" HorizontalAlignment="Stretch" Margin="10,10,10,0" VerticalAlignment="Top" Height="30" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ScrollViewer.VerticalScrollBarVisibility="Disabled" Padding="0,-20,0,0" />
-            </StackPanel>
-            <GroupBox Header="Sprite Sheets List" Grid.Row="2" Grid.Column="1"  HorizontalAlignment="Right" Margin="0,0,10,10">
+                <local:MessageStatus Grid.Row="2" x:Name="SprStatusBar" Margin="10,10,10,10" Height="24"/>
+            </Grid>
+            <GroupBox Header="Sprite Sheets List" Grid.Column="1" HorizontalAlignment="Right" Margin="0,0,10,10">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="60"/>
@@ -65,10 +72,21 @@
                         <StackPanel Orientation="Vertical">
                             <Label Content="Search Sprite Sheet" HorizontalAlignment="Center" VerticalAlignment="Top"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Height="25">
-                                <xctk:IntegerUpDown x:Name="A_SearchSprId" Width="120" Minimum="1" Background="{DynamicResource MaterialDesignLightSeparatorBackground}"/>
-                                <Button x:Name="SearchSpr" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Create New Sheet" materialDesign:RippleAssist.IsDisabled="True" HorizontalAlignment="Left" VerticalAlignment="Center" Click="SearchSpr_Click">
-                                    <materialDesign:PackIcon Kind="ImageSearch" Width="25" Height="25"/>
-                                </Button>
+                                <xctk:IntegerUpDown x:Name="A_SearchSprId" Width="120" Minimum="0" ValueChanged="FilterChanged" Background="{DynamicResource MaterialDesignLightSeparatorBackground}"/>
+                                <ToggleButton x:Name="SearchSpr" Width="36" Height="25" Padding="0" Checked="FilterChanged" Unchecked="FilterChanged">
+                                    <ToggleButton.Style>
+                                        <Style TargetType="ToggleButton" BasedOn="{StaticResource MaterialDesignFlatPrimaryToggleButton}">
+                                            <Setter Property="ToolTip" Value="Filter by sprite ID (off)"/>
+                                            <Setter Property="Content" Value="{materialDesign:PackIcon ImageSearch}"/>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter Property="ToolTip" Value="Filter by sprite ID (on). Click to show all sheets."/>
+                                                    <Setter Property="Content" Value="{materialDesign:PackIcon Filter}"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ToggleButton.Style>
+                                </ToggleButton>
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -85,8 +103,8 @@
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel>
-                                                <TextBlock Text="{Binding Id}" HorizontalAlignment="Center"/>
-                                                <Image Source="{Binding Image}" Stretch="Fill" RenderOptions.BitmapScalingMode="Linear" />
+                                                <TextBlock Text="{Binding FirstSpriteid}" HorizontalAlignment="Center"/>
+                                                <Image Width="180" Height="180" Loaded="PreviewLoaded" DataContextChanged="PreviewContextChanged" RenderOptions.BitmapScalingMode="Linear"/>
                                             </StackPanel>
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
