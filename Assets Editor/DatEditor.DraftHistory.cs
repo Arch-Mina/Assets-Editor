@@ -18,7 +18,6 @@ public partial class DatEditor
     private (Control Control, DependencyProperty Property)[] propertyFields = [];
     private Draft? currentDraft;
     private bool restoringDraft;
-    private bool updatingPhaseControls;
     private DispatcherOperation? pendingGridEdit;
 
     private void TrackPropertyChanges()

@@ -100,8 +100,10 @@ namespace Assets_Editor
                 return;
 
             isUpdatingFrame = true;
+            int previous = (int)SprFramesSlider.Value;
             SprFramesSlider.Value = 0;
             isUpdatingFrame = false;
+            HighlightFrame(previous, 0);
             InternalUpdateThingPreview();
         }
 
@@ -115,21 +117,6 @@ namespace Assets_Editor
             var animation = info.Animation;
             UpdateAnimationPreviewAvailability(animation);
             int frame = (int)SprFramesSlider.Value;
-            updatingPhaseControls = true;
-            try
-            {
-                if (animation != null && frame < animation.SpritePhase.Count)
-                {
-                    SprPhaseMin.Value = (int)animation.SpritePhase[frame].DurationMin;
-                    SprPhaseMax.Value = (int)animation.SpritePhase[frame].DurationMax;
-                }
-                else
-                    SprPhaseMin.Value = SprPhaseMax.Value = 0;
-            }
-            finally
-            {
-                updatingPhaseControls = false;
-            }
 
             var grid = SpriteViewerGrid;
             grid.Children.Clear();
@@ -303,6 +290,7 @@ namespace Assets_Editor
                 }
             }
             RecordDraft();
+            RefreshFrameList();
             InternalUpdateThingPreview();
             e.Handled = true;
         }

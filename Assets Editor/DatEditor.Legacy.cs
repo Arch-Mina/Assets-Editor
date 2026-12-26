@@ -70,7 +70,7 @@ namespace Assets_Editor
             ShowFlag(A_FlagTopeffect, "TopEffect");
             ShowFlag(LegacyShowCharges, "ShowCharges");
 
-            ShowFlag(A_FlagWingsCoords, "WingsOffset");
+            ShowFlag(WingsOffsetTab, "WingsOffset");
             ShowFlag((FrameworkElement)A_FlagShift.Parent, "Displaced");
             var shiftVersion = loadedVersion.GetFlagInfo("Displaced")?.Version;
             A_StandardShiftCoords.Visibility = shiftVersion is 2 or 3 ? Visibility.Visible : Visibility.Collapsed;
@@ -80,7 +80,6 @@ namespace Assets_Editor
             if (MainWindow.GetCurrentPreset()?.FrameDurations == false)
             {
                 SpriteAnimationGroup.Visibility = Visibility.Collapsed;
-                SpriteFrameAnimationGroup.Visibility = Visibility.Collapsed;
             }
         }
 

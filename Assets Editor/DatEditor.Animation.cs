@@ -17,6 +17,7 @@ namespace Assets_Editor
                 return;
 
             InternalUpdateThingPreview();
+            HighlightFrame((int)e.OldValue, (int)e.NewValue);
             if (animationPreviewTimer.IsEnabled && !isAdvancingAnimationPreview)
                 RestartAnimationPreviewTimer();
         }
@@ -132,26 +133,99 @@ namespace Assets_Editor
             RestartAnimationPreviewTimer();
         }
 
-        private void SprPhaseMin_ValueChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
+        private readonly ObjectThumbnails frameThumbnails = new();
+
+        private sealed record FrameRow(int Number, ShowList Thumbnail, SpritePhase? Phase, bool CanEdit)
+            : System.ComponentModel.INotifyPropertyChanged
         {
-            if (updatingPhaseControls)
-                return;
-            var animation = GetCurrentAnimation();
-            int frame = (int)SprFramesSlider.Value;
-            if (animation != null && frame >= 0 && frame < animation.SpritePhase.Count)
-                animation.SpritePhase[frame].DurationMin = (uint)(SprPhaseMin.Value ?? 100);
-            RecordDraft();
+            public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+            public bool IsCurrent { get; private set; }
+
+            public void SetCurrent(bool current)
+            {
+                IsCurrent = current;
+                PropertyChanged?.Invoke(this, new(nameof(IsCurrent)));
+            }
+
+            public int? Minimum => Phase == null ? null : (int)Math.Min(Phase.DurationMin, int.MaxValue);
+            public int? Maximum => Phase == null ? null : (int)Math.Min(Phase.DurationMax, int.MaxValue);
         }
 
-        private void SprPhaseMax_ValueChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
+        private void RefreshFrameList()
         {
-            if (updatingPhaseControls)
+            frameThumbnails.Clear();
+            if (CurrentObjectAppearance == null || CurrentGroupIndex >= CurrentObjectAppearance.FrameGroup.Count)
+            {
+                FrameList.ItemsSource = null;
+                return;
+            }
+
+            var group = CurrentObjectAppearance.FrameGroup[CurrentGroupIndex];
+            var phases = group.SpriteInfo.Animation?.SpritePhase;
+            bool editable = !IsLegacy || MainWindow.GetCurrentPreset()?.FrameDurations == true;
+            string label = IsOutfitsMenuOpened() ? $" – {SprGroupType.Content}" : "";
+            SpriteFrameAnimationGroup.Header = $"Frames (Group {CurrentGroupIndex + 1}{label})";
+            SprApplyForAll.IsEnabled = editable && phases?.Count > 1;
+            var read = CreateThumbnailReader(CurrentObjectAppearance, group);
+            var rows = new FrameRow[ThumbnailFrameCount(group.SpriteInfo)];
+            for (int i = 0; i < rows.Length; i++)
+            {
+                int frame = i;
+                var phase = phases != null && frame < phases.Count ? phases[frame] : null;
+                var thumbnail = new ShowList { Id = CurrentObjectAppearance.Id };
+                rows[frame] = new FrameRow(frame + 1, thumbnail, phase, editable && phase != null);
+                frameThumbnails.Load(thumbnail, 1, _ => read(frame));
+            }
+            FrameList.ItemsSource = rows;
+            HighlightFrame(-1, (int)SprFramesSlider.Value);
+        }
+
+        private void HighlightFrame(int previous, int current)
+        {
+            if (FrameList?.ItemsSource is not FrameRow[] rows)
+                return;
+            if (previous >= 0 && previous < rows.Length)
+                rows[previous].SetCurrent(false);
+            if (current >= 0 && current < rows.Length)
+                rows[current].SetCurrent(true);
+        }
+
+        private void FrameRow_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (e.ClickCount != 2 || !isObjectLoaded ||
+                sender is not FrameworkElement { DataContext: FrameRow row })
+                return;
+
+            StopAnimationPreview();
+            SprFramesSlider.Value = row.Number - 1;
+            e.Handled = true;
+        }
+
+        private void FrameMinimumChanged(object sender, RoutedPropertyChangedEventArgs<object> e) =>
+            ChangeFrameDuration(sender, e.NewValue, minimum: true);
+
+        private void FrameMaximumChanged(object sender, RoutedPropertyChangedEventArgs<object> e) =>
+            ChangeFrameDuration(sender, e.NewValue, minimum: false);
+
+        private void ChangeFrameDuration(object sender, object value, bool minimum)
+        {
+            if (sender is not FrameworkElement { DataContext: FrameRow { CanEdit: true } row } ||
+                value is not int duration || duration < 0 || !isObjectLoaded)
                 return;
             var animation = GetCurrentAnimation();
-            int frame = (int)SprFramesSlider.Value;
-            if (animation != null && frame >= 0 && frame < animation.SpritePhase.Count)
-                animation.SpritePhase[frame].DurationMax = (uint)(SprPhaseMax.Value ?? 100);
+            int index = row.Number - 1;
+            if (animation == null || index >= animation.SpritePhase.Count ||
+                !ReferenceEquals(row.Phase, animation.SpritePhase[index]) ||
+                duration == (minimum ? row.Minimum : row.Maximum))
+                return;
+
+            if (minimum)
+                row.Phase!.DurationMin = (uint)duration;
+            else
+                row.Phase!.DurationMax = (uint)duration;
             RecordDraft();
+            if (animationPreviewTimer.IsEnabled && index == (int)SprFramesSlider.Value)
+                RestartAnimationPreviewTimer();
         }
 
         private void SprDefaultPhase_ValueChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
@@ -206,9 +280,12 @@ namespace Assets_Editor
             if (animation == null)
                 return;
 
-            var minDuration = (uint)(SprPhaseMin.Value ?? 100);
-            var maxDuration = (uint)(SprPhaseMax.Value ?? 100);
             var animationSpritePhases = animation.SpritePhase;
+            int frame = (int)SprFramesSlider.Value;
+            if (frame < 0 || frame >= animationSpritePhases.Count)
+                return;
+            var minDuration = animationSpritePhases[frame].DurationMin;
+            var maxDuration = animationSpritePhases[frame].DurationMax;
 
             foreach (var spritePhase in animationSpritePhases)
             {
@@ -217,6 +294,7 @@ namespace Assets_Editor
             }
 
             RecordDraft();
+            FrameList.Items.Refresh();
             StatusBar.ShowMessage($"Successfully applied to {animationSpritePhases.Count} frames.");
         }
     }

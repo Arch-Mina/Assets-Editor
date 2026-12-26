@@ -28,6 +28,7 @@ namespace Assets_Editor
         protected override void OnClosed(EventArgs e)
         {
             thumbnails.Clear();
+            frameThumbnails.Clear();
             spriteThumbnails.Clear();
             StopAnimationPreview();
             base.OnClosed(e);
@@ -142,11 +143,6 @@ namespace Assets_Editor
             TransparencyRow.Visibility = ModernHookRow.Visibility = modern;
             ReverseAddons.Visibility = ModernFlags.Visibility = modern;
             LegacyHookRow.Visibility = LegacyShowCharges.Visibility = legacy;
-            if (IsModern)
-            {
-                ((Panel)A_FlagWingsCoords.Parent).Children.Remove(A_FlagWingsCoords);
-                ModernDimensions.Children.Add(A_FlagWingsCoords);
-            }
             A_FlagMarketProfession.Visibility = modern;
             LegacyMarketProfession.Visibility = legacy;
             A_ExtendedShiftCoords.Visibility = Visibility.Collapsed;

@@ -714,40 +714,6 @@
                                         </StackPanel>
                                         <CheckBox x:Name="A_FlagTopeffect" Content="Top Effect" Margin="0,5,0,0"/>
                                         <CheckBox x:Name="LegacyShowCharges" Content="Show Charges" Margin="0,5,0,0"/>
-                                        <StackPanel x:Name="A_FlagWingsCoords" Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
-                                            <CheckBox VerticalAlignment="Top" x:Name="A_FlagWingsOffset" Content="Wings Offset" Width="110" VerticalContentAlignment="Center"/>
-
-                                            <StackPanel>
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Label Content="North" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                    <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                    <xctk:IntegerUpDown x:Name="A_FlagWingsNorthX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
-                                                    <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                    <xctk:IntegerUpDown x:Name="A_FlagWingsNorthY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
-                                                </StackPanel>
-                                                <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
-                                                    <Label Content="East" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                    <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                    <xctk:IntegerUpDown x:Name="A_FlagWingsEastX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
-                                                    <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                    <xctk:IntegerUpDown x:Name="A_FlagWingsEastY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
-                                                </StackPanel>
-                                                <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
-                                                    <Label Content="South" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                    <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                    <xctk:IntegerUpDown x:Name="A_FlagWingsSouthX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
-                                                    <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                    <xctk:IntegerUpDown x:Name="A_FlagWingsSouthY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
-                                                </StackPanel>
-                                                <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
-                                                    <Label Content="West" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                    <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                    <xctk:IntegerUpDown x:Name="A_FlagWingsWestX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
-                                                    <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                    <xctk:IntegerUpDown x:Name="A_FlagWingsWestY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
-                                                </StackPanel>
-                                            </StackPanel>
-                                        </StackPanel>
                                         <StackPanel x:Name="ModernFlags">
                                             <CheckBox x:Name="A_FlagDecoItemKit" Content="Deco Item Kit" Margin="0,5,0,0"/>
                                             <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
@@ -1130,11 +1096,11 @@
                                     </ScrollViewer>
                                     <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                                   ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" ToolTip="Resize preview and options"/>
-                                    <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-
-
-                                        <StackPanel MinWidth="340" Margin="5,0">
-
+                                    <TabControl Grid.Row="2" Margin="5,5,5,0" Padding="0"
+                                                Template="{StaticResource PanelTabsTemplate}" ItemContainerStyle="{StaticResource PanelTabStyle}"
+                                                AlternationCount="3" UseLayoutRounding="True">
+                                        <TabItem Header="Dimensions">
+                                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
                                         <StackPanel x:Name="TextureDimensions" HorizontalAlignment="Left" Margin="0,5,0,0" Width="320">
                                         <StackPanel.Resources>
                                             <Style TargetType="materialDesign:PackIcon">
@@ -1190,11 +1156,89 @@
                                             <xctk:IntegerUpDown x:Name="A_SprAnimation" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="64" ValueChanged="A_Texture_ValueChanged"/>
                                         </StackPanel>
                                         <StackPanel x:Name="ModernDimensions">
-                                            <CheckBox x:Name="A_SprOpaque" Content="Is Opaque" HorizontalAlignment="Left" Margin="0,5,0,0" Click="SprOpaque_Click"/>
+                                            <CheckBox x:Name="A_SprOpaque" Content="Is Opaque" HorizontalAlignment="Left" Margin="10,5,0,0"
+                                                      Click="SprOpaque_Click"
+                                                      ToolTip="Enable this when every sprite fills its entire tile with no transparent pixels (magenta)."/>
                                         </StackPanel>
                                     </StackPanel>
-                                    </StackPanel>
-                                    </ScrollViewer>
+                                            </ScrollViewer>
+                                        </TabItem>
+                                        <TabItem Header="Bounds">
+                                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                            <GroupBox x:Name="BoundingBoxes" Header="Bounding Box" HorizontalAlignment="Stretch" MinWidth="320">
+                                                <StackPanel>
+                                                <Grid Margin="0,0,0,8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Label Content="Bounding Square" Padding="0" VerticalAlignment="Center"/>
+                                                    <xctk:IntegerUpDown Grid.Column="1" x:Name="A_SprBounding" Margin="6,0" Minimum="0" Maximum="384" ValueChanged="A_Texture_ValueChanged"/>
+                                                    <Button Grid.Column="2" Content="Auto-detect" Padding="6,0" Click="AutoDetectBounds_Click"/>
+                                                </Grid>
+                                                <DataGrid x:Name="BoxPerDirection" Height="200" AutoGenerateColumns="False" CanUserReorderColumns="False" CanUserResizeColumns="False" CanUserResizeRows="False" RowEditEnding="BoxPerDirection_RowEditEnding" CanUserSortColumns="False" CanUserDeleteRows="False">
+                                                    <DataGrid.ContextMenu>
+                                                        <ContextMenu>
+                                                            <MenuItem Header="Delete Row" Click="BoxPerDirection_Delete"/>
+                                                        </ContextMenu>
+                                                    </DataGrid.ContextMenu>
+                                                    <DataGrid.ColumnHeaderStyle>
+                                                        <Style TargetType="DataGridColumnHeader">
+                                                            <Setter Property="FontSize" Value="10"/>
+                                                            <Setter Property="Background" Value="{DynamicResource MaterialDesignLightSeparatorBackground}"/>
+                                                        </Style>
+                                                    </DataGrid.ColumnHeaderStyle>
+                                                    <DataGrid.Columns>
+                                                        <DataGridTextColumn Header="X" Binding="{Binding X}" Width="*"/>
+                                                        <DataGridTextColumn Header="Y" Binding="{Binding Y}" Width="*"/>
+                                                        <DataGridTextColumn Header="Width" Binding="{Binding Width}" Width="*"/>
+                                                        <DataGridTextColumn Header="Height" Binding="{Binding Height}" Width="*"/>
+                                                    </DataGrid.Columns>
+                                                </DataGrid>
+                                                </StackPanel>
+                                            </GroupBox>
+                                            </ScrollViewer>
+                                        </TabItem>
+                                        <TabItem x:Name="WingsOffsetTab" Header="Wings Offset">
+                                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                                <StackPanel x:Name="A_FlagWingsCoords" Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                                    <CheckBox VerticalAlignment="Top" x:Name="A_FlagWingsOffset" Content="Wings Offset" Width="110" VerticalContentAlignment="Center"/>
+
+                                                    <StackPanel>
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Label Content="North" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsNorthX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                            <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsNorthY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                        </StackPanel>
+                                                        <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
+                                                            <Label Content="East" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsEastX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                            <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsEastY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                        </StackPanel>
+                                                        <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
+                                                            <Label Content="South" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsSouthX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                            <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsSouthY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                        </StackPanel>
+                                                        <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
+                                                            <Label Content="West" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsWestX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                            <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsWestY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </ScrollViewer>
+                                        </TabItem>
+                                    </TabControl>
                                 </Grid>
                                 <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                               ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" ToolTip="Resize columns"/>
@@ -1222,58 +1266,69 @@
                                                 </StackPanel>
                                             </StackPanel>
                                         </GroupBox>
-                                        <GroupBox x:Name="SpriteFrameAnimationGroup" Header="Frame Animation" HorizontalAlignment="Stretch" Margin="0,10,0,0">
-                                            <StackPanel Orientation="Vertical" x:Name="SpriteFrameAnimationTab" HorizontalAlignment="Center" VerticalAlignment="Stretch">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Label Content="Min Duration:" Width="120"/>
-                                                    <xctk:IntegerUpDown x:Name="SprPhaseMin" Width="110" Minimum="0" Maximum="1000" ValueChanged="SprPhaseMin_ValueChanged"/>
-                                                </StackPanel>
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Label Content="Max Duration:" Width="120"/>
-                                                    <xctk:IntegerUpDown x:Name="SprPhaseMax" Width="110" Minimum="0" Maximum="1000" ValueChanged="SprPhaseMax_ValueChanged"/>
-                                                </StackPanel>
-                                                <Grid Margin="0,5,0,0">
+                                        <GroupBox x:Name="SpriteFrameAnimationGroup" Header="Frames" Margin="0,10,0,0">
+                                            <StackPanel>
+                                                <Grid Margin="0,0,0,4">
                                                     <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="36"/>
+                                                        <ColumnDefinition Width="58"/>
+                                                        <ColumnDefinition/>
+                                                        <ColumnDefinition/>
                                                     </Grid.ColumnDefinitions>
-                                                    <Button x:Name="SprApplyForAll" Content="Apply to all frames" Grid.Column="1"  Click="SprApplyForAll_Click"/>
+                                                    <TextBlock Text="#" HorizontalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="1" Text="Preview" HorizontalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="2" Text="Min (ms)" HorizontalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="3" Text="Max (ms)" HorizontalAlignment="Center"/>
                                                 </Grid>
+                                                <ItemsControl x:Name="FrameList">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Grid Height="54" MouseLeftButtonDown="FrameRow_MouseLeftButtonDown">
+                                                                <Grid.Style>
+                                                                    <Style TargetType="Grid">
+                                                                        <Setter Property="Background" Value="Transparent"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                                <Setter Property="Background" Value="{DynamicResource PrimaryHueLightBrush}"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Grid.Style>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="36"/>
+                                                                    <ColumnDefinition Width="58"/>
+                                                                    <ColumnDefinition/>
+                                                                    <ColumnDefinition/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <Grid.Resources>
+                                                                    <Style TargetType="xctk:IntegerUpDown">
+                                                                        <Setter Property="Minimum" Value="0"/>
+                                                                        <Setter Property="Maximum" Value="2147483647"/>
+                                                                        <Setter Property="Height" Value="28"/>
+                                                                        <Setter Property="Margin" Value="3,0"/>
+                                                                        <Setter Property="IsEnabled" Value="{Binding CanEdit}"/>
+                                                                    </Style>
+                                                                </Grid.Resources>
+                                                                <TextBlock Text="{Binding Number}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                <Image Grid.Column="1" Source="{Binding Thumbnail.Image}" Width="48" Height="48"
+                                                                       RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                                                <xctk:IntegerUpDown Grid.Column="2" Value="{Binding Minimum, Mode=OneWay}"
+                                                                                    ValueChanged="FrameMinimumChanged"/>
+                                                                <xctk:IntegerUpDown Grid.Column="3" Value="{Binding Maximum, Mode=OneWay}"
+                                                                                    ValueChanged="FrameMaximumChanged"/>
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                                                    <Button x:Name="SprApplyForAll" Content="Apply to all frames" Padding="8,0"
+                                                            Click="SprApplyForAll_Click"/>
+                                                    <materialDesign:PackIcon Kind="HelpCircle" Width="16" Height="16" Margin="8,0,0,0"
+                                                                             VerticalAlignment="Center" Foreground="{DynamicResource PrimaryHueMidBrush}"
+                                                                             ToolTip="Copies Min and Max from the highlighted frame to all frames in this group. Double-click a frame to select it."/>
+                                                </StackPanel>
                                             </StackPanel>
                                         </GroupBox>
-                                    <GroupBox x:Name="BoundingBoxes" Header="Bounding Box" HorizontalAlignment="Stretch" Margin="0,10,0,0">
-                                        <StackPanel>
-                                        <Grid Margin="0,0,0,8">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <Label Content="Bounding Square" Padding="0" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown Grid.Column="1" x:Name="A_SprBounding" Margin="6,0" Minimum="0" Maximum="384" ValueChanged="A_Texture_ValueChanged"/>
-                                            <Button Grid.Column="2" Content="Auto-detect" Padding="6,0" Click="AutoDetectBounds_Click"/>
-                                        </Grid>
-                                        <DataGrid x:Name="BoxPerDirection" Height="200" AutoGenerateColumns="False" CanUserReorderColumns="False" CanUserResizeColumns="False" CanUserResizeRows="False" RowEditEnding="BoxPerDirection_RowEditEnding" CanUserSortColumns="False" CanUserDeleteRows="False">
-                                            <DataGrid.ContextMenu>
-                                                <ContextMenu>
-                                                    <MenuItem Header="Delete Row" Click="BoxPerDirection_Delete"/>
-                                                </ContextMenu>
-                                            </DataGrid.ContextMenu>
-                                            <DataGrid.ColumnHeaderStyle>
-                                                <Style TargetType="DataGridColumnHeader">
-                                                    <Setter Property="FontSize" Value="10"/>
-                                                    <Setter Property="Background" Value="{DynamicResource MaterialDesignLightSeparatorBackground}"/>
-                                                </Style>
-                                            </DataGrid.ColumnHeaderStyle>
-                                            <DataGrid.Columns>
-                                                <DataGridTextColumn Header="X" Binding="{Binding X}" Width="*"/>
-                                                <DataGridTextColumn Header="Y" Binding="{Binding Y}" Width="*"/>
-                                                <DataGridTextColumn Header="Width" Binding="{Binding Width}" Width="*"/>
-                                                <DataGridTextColumn Header="Height" Binding="{Binding Height}" Width="*"/>
-                                            </DataGrid.Columns>
-                                        </DataGrid>
-                                        </StackPanel>
-                                    </GroupBox>
                                     </StackPanel>
                             </ScrollViewer>
                             </Grid>

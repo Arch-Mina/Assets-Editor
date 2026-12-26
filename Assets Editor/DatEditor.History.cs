@@ -278,6 +278,7 @@ public partial class DatEditor
     {
         spriteThumbnails.Clear();
         thumbnails.Clear();
+        RefreshFrameList();
         InternalUpdateThingPreview();
         RefreshAssetThumbnails();
     }

@@ -10,6 +10,62 @@
                 <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesignTheme.Defaults.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesignTheme.PopupBox.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <SolidColorBrush x:Key="StartPanelBorder" Color="#80828B9C"/>
+            <Style x:Key="PanelTabStyle" TargetType="TabItem">
+                <Setter Property="Foreground" Value="{DynamicResource MaterialDesignTextForeground}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="TabItem">
+                            <Border x:Name="HeaderBorder" Width="108" Height="40"
+                                    Background="Transparent" BorderBrush="{StaticResource StartPanelBorder}"
+                                    BorderThickness="0,0,0,1">
+                                <ContentPresenter x:Name="Label" ContentSource="Header" Opacity="0.72"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="HeaderBorder" Property="Background" Value="#14828B9C"/>
+                                    <Setter TargetName="Label" Property="Opacity" Value="1"/>
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="HeaderBorder" Property="BorderThickness" Value="1,0,1,0"/>
+                                    <Setter TargetName="HeaderBorder" Property="Background" Value="Transparent"/>
+                                    <Setter TargetName="Label" Property="Opacity" Value="1"/>
+                                </Trigger>
+                                <Trigger Property="ItemsControl.AlternationIndex" Value="0">
+                                    <Setter TargetName="HeaderBorder" Property="CornerRadius" Value="7,0,0,0"/>
+                                </Trigger>
+                                <MultiTrigger>
+                                    <MultiTrigger.Conditions>
+                                        <Condition Property="ItemsControl.AlternationIndex" Value="0"/>
+                                        <Condition Property="IsSelected" Value="True"/>
+                                    </MultiTrigger.Conditions>
+                                    <Setter TargetName="HeaderBorder" Property="BorderThickness" Value="0,0,1,0"/>
+                                </MultiTrigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <ControlTemplate x:Key="PanelTabsTemplate" TargetType="TabControl">
+                <Border BorderBrush="{StaticResource StartPanelBorder}" BorderThickness="1" CornerRadius="8">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Top">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                <StackPanel Orientation="Horizontal" IsItemsHost="True"
+                                            KeyboardNavigation.TabNavigation="Once"/>
+                            </ScrollViewer>
+                            <Border Grid.Column="1" BorderBrush="{StaticResource StartPanelBorder}" BorderThickness="0,0,0,1"/>
+                        </Grid>
+                        <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"
+                                          Margin="{TemplateBinding Padding}"/>
+                    </DockPanel>
+                </Border>
+            </ControlTemplate>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

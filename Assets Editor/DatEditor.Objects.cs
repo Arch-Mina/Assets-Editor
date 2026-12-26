@@ -167,6 +167,7 @@ namespace Assets_Editor
             {
                 StopAnimationPreview();
                 CurrentObjectAppearance = null;
+                RefreshFrameList();
                 TemplateSourceChanged?.Invoke(this, EventArgs.Empty);
                 Tab1.Header = "AppearanceFlags (id: none)";
                 loadedAppearance = null;
@@ -450,46 +451,49 @@ namespace Assets_Editor
             if (appearance == null || appearance.FrameGroup.Count == 0)
                 return;
 
+            if (!IsLegacy)
+                showList.Exported = ExportGroup.Any(a => a.Id == showList.Id);
+            var group = appearance.FrameGroup[0];
+            if (group.SpriteInfo == null)
+                return;
+            thumbnails.Load(showList, ThumbnailFrameCount(group.SpriteInfo), CreateThumbnailReader(appearance, group));
+        }
+
+        private int ThumbnailFrameCount(SpriteInfo info) => IsLegacy
+            ? (int)info.PatternFrames : Math.Max(1, info.Animation?.SpritePhase.Count ?? 0);
+
+        // Capture the selected group and category before the thumbnail workers run.
+        private Func<int, System.Windows.Media.Imaging.BitmapSource?> CreateThumbnailReader(Appearance appearance, FrameGroup group)
+        {
             if (IsLegacy)
             {
-                LoadLegacyThumbnail(showList, appearance);
-                return;
+                var snapshot = new Appearance { AppearanceType = appearance.AppearanceType };
+                snapshot.FrameGroup.Add(group.Clone());
+                var storage = MainWindow.MainSprStorage;
+                return frame =>
+                {
+                    using var stream = LegacyAppearance.GetObjectImage(snapshot, storage, frame);
+                    return Utils.CreateObjectThumbnail(stream);
+                };
             }
-            showList.Exported = ExportGroup.Any(a => a.Id == showList.Id);
 
-            var group = appearance.FrameGroup[0];
             var info = group.SpriteInfo;
-            if (info == null)
-                return;
-            int frameCount = Math.Max(1, info.Animation?.SpritePhase.Count ?? 0);
             int x = ObjectMenu.SelectedIndex is 0 or 2 ? Math.Clamp((int)info.PatternWidth - 1, 0, 2) : 0;
             int y = ObjectMenu.SelectedIndex == 2 ? Math.Clamp((int)info.PatternHeight - 1, 0, 1) : 0;
             int layers = IsOutfitsMenuOpened() ? 1 : Math.Max(1, (int)info.Layers);
+            int frameCount = ThumbnailFrameCount(info);
             var ids = new uint[frameCount][];
             for (int frame = 0; frame < frameCount; frame++)
             {
                 int index = GetSpriteIndex(group, 0, x, y, 0, frame);
                 if (index < 0 || index > info.SpriteId.Count - layers)
-                    return;
+                    continue;
                 ids[frame] = new uint[layers];
                 for (int layer = 0; layer < layers; layer++)
                     ids[frame][layer] = info.SpriteId[index + layer];
             }
             bool scaleInView = ScaleInView(ObjListView);
-            thumbnails.Load(showList, frameCount, frame => ReadObjectThumbnail(ids[frame], scaleInView));
-        }
-
-        private void LoadLegacyThumbnail(ShowList showList, Appearance appearance)
-        {
-            var snapshot = new Appearance { AppearanceType = appearance.AppearanceType };
-            snapshot.FrameGroup.Add(appearance.FrameGroup[0].Clone());
-            var storage = MainWindow.MainSprStorage;
-            int frameCount = (int)snapshot.FrameGroup[0].SpriteInfo.PatternFrames;
-            thumbnails.Load(showList, frameCount, frame =>
-            {
-                using var stream = LegacyAppearance.GetObjectImage(snapshot, storage, frame);
-                return Utils.CreateObjectThumbnail(stream);
-            });
+            return frame => ids[frame] == null ? null : ReadObjectThumbnail(ids[frame], scaleInView);
         }
 
     }

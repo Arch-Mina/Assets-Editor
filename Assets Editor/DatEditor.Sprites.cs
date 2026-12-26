@@ -195,7 +195,8 @@ namespace Assets_Editor
             SprFramesSlider.Maximum = Math.Max(0, A_SprAnimation.Value.GetValueOrDefault() - 1);
             var animation = info.Animation;
             var animated = animation?.SpritePhase.Count > 1;
-            AnimationTab.IsEnabled = SpriteFrameAnimationTab.IsEnabled = animated;
+            AnimationTab.IsEnabled = animated;
+            RefreshFrameList();
             SprDefaultPhase.Value = (int)(animation?.DefaultStartPhase ?? 0);
             SprLoopCount.Value = (int)(animation?.LoopCount ?? 0);
             SprSynchronized.IsChecked = IsLegacy

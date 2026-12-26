@@ -29,6 +29,8 @@ namespace Assets_Editor
             CollectionViewSource.GetDefaultView(SprListView.ItemsSource)?.Refresh();
             RefreshSpriteThumbnails();
             RefreshAssetThumbnails();
+            if (isObjectLoaded)
+                RefreshFrameList();
             foreach (var sheetEditor in OwnedWindows.OfType<SprEditor>())
                 sheetEditor.RefreshSheetList();
             foreach (var studio in OwnedWindows.OfType<SpriteStudioWindow>())
