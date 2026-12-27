@@ -35,7 +35,7 @@
                 <md:PackIcon Kind="Cog"/>
             </Button>
             <Button x:Name="Guest" DockPanel.Dock="Right" Style="{StaticResource ChatAction}" Visibility="Collapsed"
-                    Content="Disconnect MCP client" Click="RevokeMcp"/>
+                    Content="Disconnect MCP clients" Click="DisconnectMcp"/>
             <emoji:TextBlock x:Name="Heading" Text="Conversations" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" Margin="4,0"/>
         </DockPanel>
         <DockPanel x:Name="ChatPage" Grid.Row="1">
@@ -169,11 +169,14 @@
                             <FlowDocument PagePadding="0"><Paragraph Margin="0"/></FlowDocument>
                         </emoji:RichTextBox>
                         <TextBlock Text="External MCP access" FontWeight="SemiBold" Margin="0,12,0,4"/>
-                        <TextBlock TextWrapping="Wrap" Opacity=".78" Text="Copy a single-use invitation for one external client to inspect assets and propose edits. Connect within two minutes. Revoke access to disconnect."/>
+                        <TextBlock TextWrapping="Wrap" Opacity=".78" Text="Copy a separate configuration for each agent. Approve access when it connects. Remembered agents can reconnect to this project."/>
                         <StackPanel Orientation="Horizontal">
                             <Button Content="Copy MCP configuration" Click="CopyMcp" Style="{StaticResource ChatAction}"/>
-                            <Button Content="Revoke access" Click="RevokeMcp" Style="{StaticResource ChatAction}"/>
+                            <Button Content="Revoke all access" Click="RevokeMcp" Style="{StaticResource ChatAction}"/>
                         </StackPanel>
+                        <TextBlock x:Name="McpStatus" TextWrapping="Wrap" Margin="0,4"/>
+                        <TextBlock Text="Remembered agents" FontWeight="SemiBold" Margin="0,8,0,4"/>
+                        <StackPanel x:Name="McpAgents"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

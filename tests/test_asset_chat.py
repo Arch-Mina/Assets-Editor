@@ -4,6 +4,7 @@ import asyncio
 import json
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -34,8 +35,8 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
     async def receive(self):
         return json.loads(await asyncio.wait_for(self.reader.readline(), 2))
 
-    async def initialize(self):
-        self.send("initialize", protocolVersion="2025-03-26")
+    async def initialize(self, **params):
+        self.send("initialize", protocolVersion="2025-03-26", **params)
         self.assertEqual((await self.receive())["result"]["protocolVersion"], "2025-03-26")
         self.send("tools/list")
         return {t["name"] for t in (await self.receive())["result"]["tools"]}
@@ -69,11 +70,18 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(await asyncio.wait_for(self.reader.readline(), 2))
         revoked = self.server.invite_reader()
         self.server.revoke()
+        self.assertEqual((await self.events.get())[0], "mcp_agents")
         await self.connect(revoked)
         self.assertFalse(await asyncio.wait_for(self.reader.readline(), 2))
         invite = self.server.invite_reader()
         await self.connect(invite)
+        async def approve():
+            event, request = await self.events.get()
+            self.assertEqual(event, "mcp_request")
+            self.server.decide(request["id"], {"allow": True, "write": True})
+        approval = asyncio.create_task(approve())
         tools = await self.initialize()
+        await approval
         self.assertIn("editor_context", tools)
         self.assertIn("paint_sprites", tools)
         self.assertIn("edit_object", tools)
@@ -86,6 +94,70 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(await asyncio.wait_for(self.reader.readline(), 2))
         self.server.revoke()
         self.assertFalse(await asyncio.wait_for(guest_reader.readline(), 2))
+
+    async def test_remembered_read_only(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.server.configure(folder, "demo", self.listener.sockets[0].getsockname()[1])
+            await self.events.get()
+            invite = self.server.invite_reader()
+            await self.connect(invite)
+            info = {"name": "Agent", "version": "1"}
+            self.send("initialize", clientInfo=info)
+            event, request = await asyncio.wait_for(self.events.get(), 2)
+            self.assertEqual((event, request["name"]), ("mcp_request", "Agent 1"))
+            self.server.decide(request["id"], {"allow": True, "remember": True})
+            self.assertIn("demo", (await self.receive())["result"]["serverInfo"]["name"])
+            self.send("tools/list")
+            tools = {t["name"] for t in (await self.receive())["result"]["tools"]}
+            self.assertNotIn("paint_sprites", tools)
+            self.send("tools/call", name="paint_sprites")
+            self.assertIn("error", await self.receive())
+            self.server.close()
+            self.assertFalse(await self.reader.readline())
+            self.server.agents.clear()
+            self.server.configure(folder, "demo", self.listener.sockets[0].getsockname()[1])
+            await self.connect(invite)
+            self.assertEqual(tools, await self.initialize(clientInfo=info))
+            await self.connect(invite)
+            self.send("initialize", clientInfo={"name": "Imposter"})
+            self.assertIn("error", await self.receive())
+            self.server.revoke(next(iter(self.server.agents)))
+            await self.connect(invite)
+            self.assertFalse(await self.reader.readline())
+            self.server.close()
+
+    async def test_superseded_requests_and_cooldown(self):
+        invite = self.server.invite_reader()
+        await self.connect(invite)
+        self.send("initialize", clientInfo={"name": "first"})
+        _, first = await asyncio.wait_for(self.events.get(), 2)
+        previous = self.reader
+        await self.connect(invite)
+        self.send("initialize", clientInfo={"name": "second"})
+        self.assertIn("error", json.loads(await asyncio.wait_for(previous.readline(), 2)))
+        self.assertEqual(await self.events.get(), ("mcp_cancel", {"id": first["id"]}))
+        for attempt in range(5):
+            if attempt:
+                await self.connect(invite)
+                self.send("initialize")
+            event, request = await asyncio.wait_for(self.events.get(), 2)
+            self.assertEqual(event, "mcp_request")
+            self.server.decide(request["id"], {})
+            self.assertIn("error", await self.receive())
+            if attempt == 4:
+                self.assertEqual((await self.events.get())[0], "mcp_cooldown")
+            self.assertEqual((await self.events.get())[0], "mcp_cancel")
+        self.assertGreater(self.server.cooldown_until, asyncio.get_running_loop().time() + 9)
+        await self.connect(invite)
+        self.send("initialize")
+        self.assertIn("error", await self.receive())
+        self.assertTrue(self.events.empty())
+        self.server.cooldown_until = 0
+        await self.connect(invite)
+        self.send("initialize")
+        _, request = await asyncio.wait_for(self.events.get(), 2)
+        self.server.decide(request["id"], {"allow": True})
+        self.assertIn("result", await self.receive())
 
     async def test_codex_turn(self):
         chat = asset_chat.Chat(self.server, 5000, ".")

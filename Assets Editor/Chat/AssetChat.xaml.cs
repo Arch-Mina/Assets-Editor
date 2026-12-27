@@ -79,6 +79,7 @@ public partial class AssetChat : UserControl
         {
             timer.Stop();
             if (request != null) request.Steps.Add("Interrupted");
+            accessWindow?.Close();
             bridge.Dispose();
             foreach (var file in files) RemoveFile(file);
             Save();
@@ -124,6 +125,7 @@ public partial class AssetChat : UserControl
     }
 
     private void RevokeMcp(object sender, RoutedEventArgs e) => bridge.Send(new { command = "revoke" });
+    private void DisconnectMcp(object sender, RoutedEventArgs e) => bridge.Send(new { command = "disconnect" });
 
     private void Refresh(object sender, RoutedEventArgs e)
     {
@@ -167,6 +169,7 @@ public partial class AssetChat : UserControl
         if (grokBuild) grokBuildSdk.Text = progress;
         try
         {
+            accessWindow?.Close();
             ready = false;
             signedIn.Clear();
             UpdateProviders();
@@ -258,22 +261,43 @@ public partial class AssetChat : UserControl
         string provider = (string)data["provider"] ?? Service;
         switch (kind)
         {
+            case "mcp_request":
+                McpStatus.Text = "";
+                RequestMcpAccess(data);
+                break;
+            case "mcp_cancel":
+                if (accessTicket == (long)data["id"]) accessWindow?.Close();
+                break;
+            case "mcp_agents":
+                ShowMcpAgents((JArray)data["agents"]);
+                break;
+            case "mcp_error":
+                McpStatus.Text = text;
+                SetStatus(text);
+                break;
+            case "mcp_cooldown":
+                McpStatus.Text = "Too many rejected requests. New connections are paused for 10 seconds.";
+                break;
             case "invite":
                 data["config"]["systemPrompt"] = Prompt.Text;
-                SetStatus("MCP configuration copied. The invitation expires in two minutes.");
+                McpStatus.Text = "MCP configuration copied.";
+                SetStatus(McpStatus.Text);
                 Copy(data["config"].ToString());
                 break;
             case "guest":
                 Guest.Visibility = (bool)data["connected"] ? Visibility.Visible : Visibility.Collapsed;
-                if (!(bool)data["connected"] && externalReview) ClearReview();
+                if ((bool?)data["disconnected"] == true && externalReview && reviewSession == (long)data["session"])
+                    ClearReview();
                 SetStatus((bool)data["connected"] ? "External MCP client connected." : "External MCP access ended.");
                 break;
             case "ready":
                 ready = true;
+                ConfigureMcp();
                 Refresh(this, null);
                 break;
             case "offline":
                 ready = false;
+                accessWindow?.Close();
                 ClearReview();
                 Guest.Visibility = Visibility.Collapsed;
                 signedIn.Clear();

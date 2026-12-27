@@ -941,21 +941,39 @@ async def run():
                     message = json.loads(line)
                     if message["command"] == "reply":
                         server.reply(message)
+                    elif message["command"] == "mcp_project":
+                        try:
+                            server.configure(message["directory"], message["project"], port)
+                        except OSError:
+                            emit("mcp_error", text="Could not create the MCP endpoint for this project.")
+                    elif message["command"] == "mcp_decision":
+                        server.decide(message["id"], message)
                     elif message["command"] == "invite":
+                        if not server.endpoint or not server.endpoint.exists():
+                            emit("mcp_error", text="The MCP endpoint is unavailable.")
+                            continue
                         script = str(Path(__file__).with_name("asset_mcp.py").resolve())
-                        emit("invite", config={"mcpServers": {"assets_editor": {
+                        emit("invite", config={"mcpServers": {server.name: {
                             "command": sys.executable, "args": ["-I", "-B", script],
-                            "env": {"ASSETS_MCP_PORT": str(port), "ASSETS_MCP_TOKEN": server.invite_reader()}
+                            "env": {"ASSETS_MCP_DIRECTORY": str(server.directory),
+                                    "ASSETS_MCP_INSTANCE": server.instance,
+                                    "ASSETS_MCP_TOKEN": server.invite_reader()}
                         }}})
+                    elif message["command"] == "disconnect":
+                        server.disconnect()
                     elif message["command"] == "revoke":
-                        server.revoke()
-                        emit("guest", connected=False)
+                        try:
+                            server.revoke(message.get("agent"))
+                        except OSError:
+                            emit("mcp_error", text="Could not remove the saved MCP permission.")
+                    elif message["command"] == "mcp_agents":
+                        server.show_agents()
                     elif message["command"] == "shutdown":
                         break
                     else:
                         asyncio.create_task(chat.handle(message))
             finally:
-                server.revoke()
+                server.close()
                 await chat.close()
 
 

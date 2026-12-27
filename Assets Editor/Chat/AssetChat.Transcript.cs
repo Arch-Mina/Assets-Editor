@@ -42,6 +42,7 @@ public partial class AssetChat
         Settings.Visibility = ChatPage.Visibility = Composer.Visibility = Visibility.Collapsed;
         Preferences.Visibility = Back.Visibility = Visibility.Visible;
         Heading.Text = "Preferences";
+        if (ready) bridge.Send(new { command = "mcp_agents" });
     }
 
     private void BackClick(object sender, RoutedEventArgs e)
