@@ -35,7 +35,8 @@ public partial class DatEditor
 
         var slots = new uint[shape.Count];
         if (!IsLegacy && keep.Count < slots.Length)
-            Array.Fill(slots, FindTransparentTile(group.SpriteInfo));
+            Array.Fill(slots, group.SpriteInfo.SpriteId.Contains(EmptyDraftSlot)
+                ? EmptyDraftSlot : FindTransparentTile(group.SpriteInfo));
 
         var resized = new FrameGroup { SpriteInfo = next };
         int Index(FrameGroup source, int tileY, int layer, int x, int y, int z, int frame) =>
@@ -61,14 +62,38 @@ public partial class DatEditor
 
     private readonly Dictionary<int, uint> transparentTiles = [];
 
+    private bool FillEmptyTextureSlots()
+    {
+        var groups = CurrentObjectAppearance.FrameGroup.Select(group => group.SpriteInfo)
+            .Where(info => info.SpriteId.Contains(EmptyDraftSlot)).ToArray();
+        if (groups.Length == 0) return false;
+
+        // Resolve every blank before modifying the draft, including groups with no assigned sprites.
+        var blanks = groups.Select(FindTransparentTile).ToArray();
+        for (int group = 0; group < groups.Length; group++)
+        {
+            var slots = groups[group].SpriteId;
+            for (int index = 0; index < slots.Count; index++)
+                if (slots[index] == EmptyDraftSlot) slots[index] = blanks[group];
+        }
+        return true;
+    }
+
     private uint FindTransparentTile(SpriteInfo info)
     {
-        var sheet = GetSheetData(info.SpriteId[0]) ?? throw new InvalidDataException("Missing sprite sheet.");
-        int type = sheet.SpriteType;
+        int type = 0;
+        foreach (uint id in info.SpriteId)
+        {
+            if (id == EmptyDraftSlot) continue;
+            var sheet = GetSheetData(id) ?? throw new InvalidDataException("Missing sprite sheet.");
+            type = sheet.SpriteType;
+            break;
+        }
         var size = SpriteSizes[type];
         bool IsTransparent(uint id)
         {
-            if (GetSheetData(id)?.SpriteType != type || !MainWindow.SprLists.TryGetValue((int)id, out var stream))
+            if (id == EmptyDraftSlot || GetSheetData(id)?.SpriteType != type ||
+                !MainWindow.SprLists.TryGetValue((int)id, out var stream))
                 return false;
             var image = stream == null ? ReadSheetSprite(id) : Utils.ToPreviewSource(stream);
             return image != null && image.PixelWidth == size.Width && image.PixelHeight == size.Height &&

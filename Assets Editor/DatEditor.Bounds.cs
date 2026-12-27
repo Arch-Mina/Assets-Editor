@@ -173,7 +173,7 @@ public partial class DatEditor
             if (direction < 0)
                 continue;
             uint id = info.SpriteId[index];
-            if (IsLegacy && id == 0)
+            if (id == EmptyDraftSlot || (IsLegacy && id == 0))
                 continue;
             if (!cache.TryGetValue(id, out var sprite))
             {

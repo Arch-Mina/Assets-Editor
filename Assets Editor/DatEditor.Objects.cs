@@ -227,6 +227,10 @@ namespace Assets_Editor
             _ => throw new InvalidOperationException()
         };
 
+        // Draft slots are editable even when the project has no frame group.
+        // This marker is outside the catalog range and must never be saved.
+        private const uint EmptyDraftSlot = uint.MaxValue;
+
         private Appearance CreateObject(uint id)
         {
             var type = AppearanceTypeFor(ObjectMenu.SelectedIndex);
@@ -240,7 +244,7 @@ namespace Assets_Editor
             {
                 info.Layers = info.PatternDepth = 1;
             }
-            info.SpriteId.Add(0);
+            info.SpriteId.Add(IsLegacy ? 0u : EmptyDraftSlot);
             var appearance = new Appearance { Id = id, AppearanceType = type, Flags = new() };
             appearance.FrameGroup.Add(new FrameGroup
             {
@@ -333,7 +337,9 @@ namespace Assets_Editor
             var (group, items) = ObjectGroup;
             uint firstId = ObjectMenu.SelectedIndex == 1 ? 100u : 1u;
             uint id = group.Count > 0 ? group.Max(item => item.Id) + 1 : firstId;
-            group.Add(CreateObject(id));
+            var created = CreateObject(id);
+            if (IsModern) created.FrameGroup.Clear();
+            group.Add(created);
 
             var item = new ShowList { Id = id };
             items.Add(item);

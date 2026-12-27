@@ -43,7 +43,7 @@ public partial class DatEditor
         var size = new System.Drawing.Size(32, 32);
         if (IsModern)
         {
-            var types = info.SpriteId.Distinct().Select(id => GetSheetData(id)?.SpriteType
+            var types = info.SpriteId.Distinct().Select(id => id == EmptyDraftSlot ? 0 : GetSheetData(id)?.SpriteType
                 ?? throw new InvalidDataException($"Missing sprite {id}.")).Distinct().ToArray();
             if (types.Length != 1) throw new InvalidDataException("The group contains different sprite sizes.");
             size = SpriteSizes[types[0]];
@@ -72,7 +72,7 @@ public partial class DatEditor
     private byte[] TexturePixels(uint id, TextureLayout layout)
     {
         var bytes = new byte[layout.TileWidth * layout.TileHeight * 4];
-        if (IsLegacy && id == 0) return bytes;
+        if (id == EmptyDraftSlot || (IsLegacy && id == 0)) return bytes;
         if (id > int.MaxValue || !MainWindow.SprLists.ContainsKey((int)id))
             throw new InvalidDataException($"Missing sprite {id}.");
         var image = IsModern ? ReadSceneSprite(id) : Utils.ToPreviewSource(GetPreviewSpriteStream(id));
@@ -166,7 +166,7 @@ public partial class DatEditor
                     else empty = false;
                     if (old[p + 3] == 0) Array.Clear(old, p, 4);
                 }
-                if (old.AsSpan().SequenceEqual(tile)) continue;
+                if (group.Ids[i] != EmptyDraftSlot && old.AsSpan().SequenceEqual(tile)) continue;
                 if (IsLegacy && empty) info.SpriteId[i] = 0;
                 else
                 {

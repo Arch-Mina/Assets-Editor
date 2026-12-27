@@ -170,7 +170,7 @@ namespace Assets_Editor
                             {
                                 uint id = info.SpriteId[Index(i, patternY)];
                                 if (!tiles.TryGetValue(id, out var tile))
-                                    tiles[id] = tile = Utils.ToPreviewSource(GetPreviewSpriteStream(id));
+                                    tiles[id] = tile = PreviewTile(id);
                                 images[i] = tile;
                             }
                             image = ComposeLayers(images);
@@ -181,7 +181,7 @@ namespace Assets_Editor
                         }
                         else if (!tiles.TryGetValue(spriteId, out image))
                         {
-                            image = Utils.ToPreviewSource(GetPreviewSpriteStream(spriteId));
+                            image = PreviewTile(spriteId);
                             tiles.Add(spriteId, image);
                         }
                         AddPreviewTile(image, spriteId, index);
@@ -195,12 +195,17 @@ namespace Assets_Editor
             DrawBounds();
         }
 
+        private BitmapSource PreviewTile(uint id) => id == EmptyDraftSlot
+            ? EmptyDraftImage : Utils.ToPreviewSource(GetPreviewSpriteStream(id));
+
         private BitmapSource ComposeOutfitTile(SpriteInfo info, Func<int, int, int> index, int layer, int firstAddon, int lastAddon, bool blend)
         {
             System.Drawing.Bitmap GetLayer(int addon)
             {
-                var bitmap = new System.Drawing.Bitmap(GetPreviewSpriteStream(info.SpriteId[index(layer, addon)]));
-                if (blend)
+                uint id = info.SpriteId[index(layer, addon)];
+                if (id == EmptyDraftSlot) return new System.Drawing.Bitmap(32, 32);
+                var bitmap = new System.Drawing.Bitmap(GetPreviewSpriteStream(id));
+                if (blend && info.SpriteId[index(1, addon)] != EmptyDraftSlot)
                 {
                     using var mask = new System.Drawing.Bitmap(GetPreviewSpriteStream(info.SpriteId[index(1, addon)]));
                     Utils.ColorizeOutfit(mask, bitmap, SprLayerHeadPicker.SelectedColor.Value,
@@ -222,6 +227,15 @@ namespace Assets_Editor
             return Utils.ToPreviewSource(preview);
         }
 
+        private static readonly BitmapSource EmptyDraftImage = CreateEmptyDraftImage();
+
+        private static BitmapSource CreateEmptyDraftImage()
+        {
+            var image = BitmapSource.Create(32, 32, 96, 96, PixelFormats.Bgra32, null, new byte[32 * 32 * 4], 128);
+            image.Freeze();
+            return image;
+        }
+
         private int previewColumns;
         private int previewRows;
 
@@ -232,7 +246,7 @@ namespace Assets_Editor
                 Width = IsLegacy ? 32 : image.PixelWidth,
                 Height = IsLegacy ? 32 : image.PixelHeight,
                 AllowDrop = !IsLayerPreviewActive,
-                ToolTip = spriteId.ToString(),
+                ToolTip = spriteId == EmptyDraftSlot ? "Drop a sprite here" : spriteId.ToString(),
                 Tag = index,
                 Source = image
             };

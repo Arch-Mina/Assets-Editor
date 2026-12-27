@@ -45,6 +45,7 @@ public partial class DatEditor
 
     private BitmapSource? ReadSpriteThumbnail(uint id, bool scaleInView)
     {
+        if (id == EmptyDraftSlot) return null;
         if (IsLegacy || MainWindow.SprLists[(int)id] != null)
             return Utils.CreateListThumbnail(GetPreviewSpriteStream(id), scaleInView);
 

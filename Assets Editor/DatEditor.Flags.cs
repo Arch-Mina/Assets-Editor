@@ -83,7 +83,8 @@ namespace Assets_Editor
             A_FlagWrap.IsChecked = flags.Wrap;
             A_FlagUnwrap.IsChecked = flags.Unwrap;
             A_FlagTopeffect.IsChecked = flags.Topeffect;
-            A_FullInfo.Text = CurrentObjectAppearance.ToString();
+            A_FullInfo.Text = loadedAppearance.FrameGroup.Count == 0
+                ? loadedAppearance.ToString() : CurrentObjectAppearance.ToString();
             A_FlagWingsOffset.IsChecked = flags.WingsOffset != null;
             A_FlagWingsNorthX.Value = (flags.WingsOffset != null && flags.WingsOffset.HasNorthX) ? (int)flags.WingsOffset.NorthX : 0;
             A_FlagWingsNorthY.Value = (flags.WingsOffset != null && flags.WingsOffset.HasNorthY) ? (int)flags.WingsOffset.NorthY : 0;
@@ -315,6 +316,10 @@ namespace Assets_Editor
             if (!CommitBoundsTable())
                 return false;
 
+            bool emptyDraft = IsModern && original.FrameGroup.Count == 0 &&
+                CurrentObjectAppearance.FrameGroup.Count == 1 &&
+                CurrentSpriteInfo.SpriteId.Count == 1 && CurrentSpriteInfo.SpriteId[0] == EmptyDraftSlot;
+
             using var edit = BeginProjectEdit("save object");
             var flags = CurrentObjectAppearance.Flags;
             SaveCommonFlags(CurrentObjectAppearance);
@@ -326,18 +331,25 @@ namespace Assets_Editor
             else
             {
                 SaveModernFlags(flags);
+                if (!emptyDraft && FillEmptyTextureSlots())
+                {
+                    RefreshFrameList();
+                    InternalUpdateThingPreview();
+                }
                 var oldAlpha = original.Flags?.Transparencylevel?.Level ?? 0;
-                if (oldAlpha != (flags.Transparencylevel?.Level ?? 0))
+                if (!emptyDraft && oldAlpha != (flags.Transparencylevel?.Level ?? 0))
                     SetObjectTransparency(CurrentObjectAppearance, (byte)oldAlpha);
             }
 
-            if (original.Equals(CurrentObjectAppearance))
+            var saved = CurrentObjectAppearance.Clone();
+            if (emptyDraft) saved.FrameGroup.Clear();
+            if (original.Equals(saved))
             {
                 hasPropertyChanges = false;
                 ResetDraftHistory();
                 return true;
             }
-            loadedAppearance = CurrentObjectAppearance.Clone();
+            loadedAppearance = saved;
             group[group.IndexOf(original)] = loadedAppearance;
             hasPropertyChanges = false;
             if (item.Id != CurrentObjectAppearance.Id)
@@ -347,7 +359,7 @@ namespace Assets_Editor
                 UpdateShowList(ObjectMenu.SelectedIndex, item.Id);
             }
             AnimateSelectedListItem(item);
-            A_FullInfo.Text = CurrentObjectAppearance.ToString();
+            A_FullInfo.Text = loadedAppearance.ToString();
             ResetDraftHistory();
             StatusBar.ShowMessage("Saved Current Object.");
             return true;

@@ -15,13 +15,13 @@ namespace Assets_Editor
     {
         private readonly object loadLock = new();
         private readonly ConcurrentDictionary<int, MemoryStream> spriteStreams = new();
+        private readonly MemoryStream missingSprite = CreateBlankSpriteStream();
 
         private ModernAssetSet(string assetsPath, List<MainWindow.Catalog> catalog, Appearances appearances)
         {
             AssetsPath = assetsPath;
             Catalog = catalog;
             Appearances = appearances;
-            spriteStreams[0] = CreateBlankSpriteStream();
         }
 
         public string AssetsPath { get; }
@@ -71,7 +71,7 @@ namespace Assets_Editor
 
             if (sheet == null)
             {
-                return CloneStream(spriteStreams[0]);
+                return CloneStream(missingSprite);
             }
 
             lock (loadLock)
@@ -91,7 +91,7 @@ namespace Assets_Editor
 
             if (!spriteStreams.TryGetValue(spriteId, out cached) || cached == null)
             {
-                return CloneStream(spriteStreams[0]);
+                return CloneStream(missingSprite);
             }
 
             return CloneStream(cached);
@@ -120,6 +120,7 @@ namespace Assets_Editor
             }
 
             spriteStreams.Clear();
+            missingSprite.Dispose();
         }
 
         private void GenerateTileSetImageList(Bitmap bitmap, MainWindow.Catalog sheet)
