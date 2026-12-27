@@ -14,6 +14,8 @@ import tempfile
 import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import asset_api
+import asset_grok_build
 from asset_mcp import AssetServer, NAMES, encode
 
 
@@ -174,6 +176,10 @@ class Chat:
         self.copilot_steer_id = None
         self.copilot_steer_accepted = False
         self.title_turns = {}
+        self.api_keys = {}
+        self.models.update({provider: [] for provider in asset_api.HOSTS})
+        self.models[asset_grok_build.PROVIDER] = []
+        self.api_task = None
 
     def send(self, message):
         self.process.stdin.write(encode(message))
@@ -362,36 +368,62 @@ class Chat:
             self.models["codex"] = models
             emit("models", models=models, provider="codex")
 
-    async def refresh_copilot(self):
+    async def login_copilot(self, client):
+        from copilot._generated.rpc import (
+            AuthLoginBeginRequest, AuthLoginAdvanceRequest, AuthLoginCancelRequest,
+            AuthLoginMethod, LoginProviderKind,
+        )
+        session = await client.create_session(
+            working_directory=self.cwd, enable_config_discovery=False, tools={"available_tools": []})
+        login = session.rpc.accounts.login
+        flow = None
+        try:
+            flow = await login.begin(AuthLoginBeginRequest(
+                kind=LoginProviderKind.GIT_HUB, method=AuthLoginMethod.WEB))
+            step = flow.step
+            while True:
+                if step.kind.value == "open-url":
+                    emit("loginUrl", provider="copilot", url=step.url)
+                elif step.kind.value == "completed" and step.result:
+                    if step.result.status.value == "completed":
+                        flow = None
+                        return
+                    if step.result.status.value == "needs-plaintext-consent":
+                        raise ValueError("Windows Credential Manager unavailable. Plaintext storage refused.")
+                    raise ValueError("GitHub sign-in did not complete.")
+                elif step.kind.value != "awaiting":
+                    raise ValueError("Unable to complete browser sign-in with GitHub.")
+                step = await login.advance(AuthLoginAdvanceRequest(flow_id=flow.flow_id), timeout=300)
+        finally:
+            if flow:
+                with suppress(Exception):
+                    await login.cancel(AuthLoginCancelRequest(flow_id=flow.flow_id))
+            with suppress(Exception):
+                await session.disconnect()
+                await client.delete_session(session.session_id)
+
+    async def refresh_copilot(self, key=None):
         async with self.copilot_refresh_lock:
+            previous = self.copilot_client
+            client = previous if key is None else None
             try:
                 from copilot import CopilotClient, RuntimeConnection
-            except ImportError:
-                emit("account", signedIn=False, provider="copilot", text="Install the Copilot SDK in Preferences.")
-                emit("models", models=[], provider="copilot")
-                return
-            cli = find_copilot_sdk_cli()
-            if cli is None:
-                emit("account", signedIn=False, provider="copilot",
-                     text="GitHub Copilot CLI is unavailable.")
-                emit("notice", text="Install the Copilot runtime in Preferences.",
-                     details="No copilot.exe runtime was found.", provider="copilot")
-                emit("models", models=[], provider="copilot")
-                return
-            try:
-                if self.copilot_client is None:
+                if client is None:
+                    cli = find_copilot_sdk_cli()
+                    if cli is None:
+                        raise ImportError("Copilot runtime unavailable")
                     runtime = RuntimeConnection.for_spawned_stdio(path=cli)
                     os.environ["COPILOT_CLI_PATH"] = cli
-                    self.copilot_client = CopilotClient(mode="coding-agent", runtime=runtime)
-                await self.copilot_client.start()
-                auth = await self.copilot_client.get_auth_status()
+                    github = {"token": key, "use_logged_in_user": False} if key else None
+                    client = CopilotClient(mode="coding-agent", runtime=runtime, github=github)
+                await client.start()
+                auth = await client.get_auth_status()
+                if not auth.is_authenticated and key == "":
+                    await self.login_copilot(client)
+                    auth = await client.get_auth_status()
                 if not auth.is_authenticated:
-                    emit("account", signedIn=False, provider="copilot",
-                         text=auth.status_message or "GitHub Copilot is not signed in.")
-                    emit("models", models=[], provider="copilot")
-                    return
-                asyncio.create_task(self.refresh_limits("copilot"))
-                models = await self.copilot_client.list_models()
+                    raise ValueError("GitHub Copilot could not verify your account.")
+                models = await client.list_models()
                 emitted = []
                 for model in models:
                     emitted.append({
@@ -409,16 +441,32 @@ class Chat:
                         ],
                         "additionalSpeedTiers": [],
                     })
-                emit("account", signedIn=True, provider="copilot", text="Signed in with GitHub Copilot")
-                emit("models", models=emitted, provider="copilot")
+                if client is not previous:
+                    await self.disconnect_copilot()
+                self.copilot_client = client
                 self.models["copilot"] = emitted
+                emit("account", signedIn=True, accepted=key is not None, provider="copilot",
+                     text="Connected to GitHub Copilot.")
+                emit("models", models=emitted, provider="copilot")
+                asyncio.create_task(self.refresh_limits("copilot"))
             except Exception as error:
-                emit("account", signedIn=False, provider="copilot", text="GitHub Copilot is not signed in.")
-                emit("notice",
-                     text=self.user_facing_error(error),
-                     details=f"{type(error).__name__}: {error}",
-                     provider="copilot")
-                emit("models", models=[], provider="copilot")
+                if client is not None and client is not previous:
+                    with suppress(Exception):
+                        await client.stop()
+                if isinstance(error, ImportError):
+                    text = "Install the Copilot SDK in Preferences."
+                elif key:
+                    text = "Check your Copilot access and GitHub token."
+                elif key == "":
+                    text = str(error) if isinstance(error, ValueError) else "GitHub browser sign-in failed. Try again."
+                else:
+                    text = "Sign in with Copilot or use a GitHub token."
+                if previous is not None and client is not previous:
+                    text += " Previous account still active."
+                else:
+                    await self.disconnect_copilot()
+                emit("account", signedIn=self.copilot_client is not None, provider="copilot", text=text)
+                emit("models", models=self.models["copilot"], provider="copilot")
 
     @staticmethod
     def user_facing_error(error):
@@ -530,7 +578,6 @@ class Chat:
                 await client.delete_session(session.session_id)
 
     async def start_copilot_turn(self, message):
-        from copilot import CopilotClient
         from copilot.session import PermissionDecisionApproveOnce, ServiceTierOptions
         from copilot._generated.rpc import PermissionDecisionReject
         from copilot.session_events import ServiceTier
@@ -550,7 +597,7 @@ class Chat:
         if model is None:
             raise ValueError("Refresh the available GitHub Copilot models.")
         if self.copilot_client is None:
-            self.copilot_client = CopilotClient(mode="coding-agent")
+            raise ValueError("Connect GitHub Copilot in Preferences.")
         await self.copilot_client.start()
         mcp = {
             "servers": {
@@ -700,6 +747,9 @@ class Chat:
 
     async def interrupt(self):
         self.interrupt_requested = True
+        if self.api_task:
+            self.api_task.cancel()
+            return
         if self.turn_provider == "copilot":
             if self.copilot_session and self.copilot_active:
                 await self.copilot_session.abort()
@@ -707,70 +757,24 @@ class Chat:
         if self.turn:
             await self.request("turn/interrupt", {"threadId": self.thread, "turnId": self.turn})
 
-    async def login_copilot(self):
-        if not self.copilot_client:
-            await self.refresh_copilot()
-        client = self.copilot_client
-        if not client:
-            return
-        from copilot._generated.rpc import (
-            AuthLoginBeginRequest, AuthLoginAdvanceRequest, AuthLoginCancelRequest,
-            AuthLoginMethod, LoginProviderKind,
-        )
-        # The SDK, not the editor, holds the OAuth exchange and chooses the vault.
-        # Never pass consent to the runtime's plaintext fallback.
-        session = await client.create_session(
-            working_directory=self.cwd, enable_config_discovery=False, tools={"available_tools": []})
-        login = session.rpc.accounts.login
-        flow = None
-        try:
-            flow = await login.begin(AuthLoginBeginRequest(
-                kind=LoginProviderKind.GIT_HUB, method=AuthLoginMethod.WEB))
-            step = flow.step
-            while True:
-                if step.kind.value == "open-url":
-                    emit("loginUrl", provider="copilot", url=step.url)
-                elif step.kind.value == "completed" and step.result:
-                    if step.result.status.value == "completed":
-                        flow = None
-                        break
-                    if step.result.status.value == "needs-plaintext-consent":
-                        raise RuntimeError("Windows Credential Manager unavailable. Plaintext storage refused.")
-                    raise RuntimeError("GitHub sign-in did not complete.")
-                elif step.kind.value != "awaiting":
-                    raise RuntimeError("Unable to complete browser sign-in with GitHub.")
-                step = await login.advance(AuthLoginAdvanceRequest(flow_id=flow.flow_id), timeout=300)
-        finally:
-            if flow:
-                with suppress(Exception):
-                    await login.cancel(AuthLoginCancelRequest(flow_id=flow.flow_id))
+    async def disconnect_copilot(self):
+        # The runtime's account logout also removes shared OS credentials.
+        # Only release this editor's session and private SDK process.
+        session, client = self.copilot_session, self.copilot_client
+        self.copilot_session = self.copilot_client = self.copilot_conversation = None
+        self.models["copilot"] = []
+        if session:
             with suppress(Exception):
                 await session.disconnect()
-                await client.delete_session(session.session_id)
-        if self.copilot_session:
-            await self.copilot_session.disconnect()
-            self.copilot_session = None
-        await self.refresh_copilot()
+        if client:
+            with suppress(Exception):
+                await client.stop()
 
     async def logout_copilot(self):
-        try:
-            if self.copilot_session:
-                await self.copilot_session.disconnect()
-                self.copilot_session = None
-            if not self.copilot_client:
-                await self.refresh_copilot()
-            if not self.copilot_client:
-                raise RuntimeError("Copilot SDK unavailable")
-            await self.copilot_client.start()
-            await self.copilot_client.rpc.account.logout_current()
-            await self.copilot_client.stop()
-            self.copilot_client = None
-            emit("account", signedIn=False, provider="copilot", text="Signed out of GitHub Copilot.")
+        async with self.copilot_refresh_lock:
+            await self.disconnect_copilot()
+            emit("account", signedIn=False, provider="copilot", text="Disconnected from Asset Chat.")
             emit("models", provider="copilot", models=[])
-        except Exception as error:
-            emit("notice", provider="copilot",
-                 text="Could not sign out of GitHub Copilot.",
-                 details=f"{type(error).__name__}: {error}")
 
     async def logout_codex(self):
         try:
@@ -801,11 +805,14 @@ class Chat:
                 self.turn_provider = provider
                 self.codex_turn_usage = []
                 self.interrupt_requested = False
+            if provider in asset_api.HOSTS or provider == asset_grok_build.PROVIDER:
+                await self.handle_api(provider, command, message)
+                return
             if provider == "copilot" and command in ("refresh", "login", "logout", "send"):
                 if command == "refresh":
-                    await self.refresh_copilot()
+                    await self.refresh_copilot(message.get("key"))
                 elif command == "login":
-                    await self.login_copilot()
+                    await self.refresh_copilot(message.get("key", ""))
                 elif command == "logout":
                     await self.logout_copilot()
                 elif command == "send":
@@ -833,13 +840,69 @@ class Chat:
                 emit("notice", text=self.user_facing_error(error),
                      details=f"{type(error).__name__}: {reason}", provider=provider)
 
+    async def handle_api(self, provider, command, message):
+        build = provider == asset_grok_build.PROVIDER
+        error_message = asset_grok_build.error_message if build else asset_api.error_message
+        if build and command == "sdk_status":
+            emit("sdk_status", provider=provider, text=asset_grok_build.sdk_status())
+            return
+        if command == "send":
+            self.api_task = asyncio.current_task()
+            try:
+                key = self.api_keys[provider]
+                instructions = asset_instructions(INSTRUCTIONS, message)
+                prompt = conversation_prompt(message)
+                if build:
+                    model = next(m for m in self.models[provider] if m["model"] == message["model"])
+                    usage = await asset_grok_build.turn(self, key, model, instructions, prompt, message["attachments"])
+                else:
+                    usage = await asset_api.turn(self.server, provider, key, message["model"],
+                                                 instructions, prompt, message["attachments"])
+                self.finish(turn_usage=total_token_usage(usage))
+            except asyncio.CancelledError:
+                self.finish("Stopped.")
+            except Exception as error:
+                details = asset_grok_build.diagnostics("Agent run", error) if build else ""
+                self.finish(error_message(error), details)
+            finally:
+                self.api_task = None
+            return
+
+        accepted = False
+        details = ""
+        if command == "logout":
+            self.api_keys.pop(provider, None)
+            self.models[provider] = []
+            text = "Signed out."
+        elif command == "login":
+            try:
+                if build:
+                    def progress(text):
+                        emit("login_progress", provider=provider, text=text)
+                    models, text, details = await asset_grok_build.sign_in(message["key"], progress)
+                else:
+                    models = await asyncio.to_thread(asset_api.list_models, provider, message["key"])
+                    text = "Signed in with an API key."
+                if models:
+                    self.api_keys[provider] = message["key"]
+                    self.models[provider] = models
+                    accepted = True
+                elif provider in self.api_keys:
+                    text += " Previous key still active."
+            except Exception as error:
+                text = error_message(error)
+                if provider in self.api_keys:
+                    text += " Previous key still active."
+        else:
+            return
+        emit("limits", provider=provider, rows=[])
+        emit("account", provider=provider, signedIn=provider in self.api_keys, accepted=accepted, text=text, details=details)
+        emit("models", provider=provider, models=self.models[provider])
+
     async def close(self):
-        if self.copilot_session:
-            await self.copilot_session.disconnect()
-            self.copilot_session = None
-        if self.copilot_client:
-            await self.copilot_client.stop()
-            self.copilot_client = None
+        if self.api_task:
+            self.api_task.cancel()
+        await self.disconnect_copilot()
         if self.process and self.process.returncode is None:
             self.process.stdin.close()
             try:
@@ -857,9 +920,16 @@ async def run():
     loop = asyncio.get_running_loop()
     queue = asyncio.Queue()
 
+    # Keep the editor pipe private. The Grok Build bridge inherits stdin and
+    # waits for EOF when it receives the editor's still-open command pipe.
+    editor_input = os.fdopen(os.dup(sys.stdin.fileno()), "rb")
+    with open(os.devnull, "rb") as empty:
+        os.dup2(empty.fileno(), sys.stdin.fileno())
+
     def read_editor():
-        for line in sys.stdin.buffer:
-            loop.call_soon_threadsafe(queue.put_nowait, line)
+        with editor_input:
+            for line in editor_input:
+                loop.call_soon_threadsafe(queue.put_nowait, line)
         loop.call_soon_threadsafe(queue.put_nowait, None)
 
     threading.Thread(target=read_editor, daemon=True).start()

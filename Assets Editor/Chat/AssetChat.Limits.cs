@@ -14,11 +14,7 @@ public partial class AssetChat
     {
         Limits.Children.Clear();
         if (!signedIn.Contains(Service)) return;
-        if (!quotas.TryGetValue(Service, out var rows) || rows.Count == 0)
-        {
-            Limits.Children.Add(new TextBlock { Text = "—", ToolTip = "Usage limits unavailable" });
-            return;
-        }
+        if (!quotas.TryGetValue(Service, out var rows)) return;
 
         foreach (var row in rows)
         {
@@ -41,9 +37,10 @@ public partial class AssetChat
                 }
             };
             bool unlimited = (bool?)row["unlimited"] == true;
+            if (!unlimited && row["remaining"]?.Type is not (JTokenType.Integer or JTokenType.Float)) continue;
             double remaining = Math.Clamp((double?)row["remaining"] ?? 0, 0, 100);
             string label = unlimited ? "∞" : $"{remaining:0.#}%";
-            string tip = $"{(Service == "codex" ? "Codex" : "GitHub Copilot")} · {period} limit\n" +
+            string tip = $"{(((ComboBoxItem)Provider.SelectedItem).Content)} · {period} limit\n" +
                 (unlimited ? "Unlimited" : $"{label} remaining");
             if (!unlimited && (int?)row["total"] > 0)
                 tip += $"\n{row["used"]} / {row["total"]} used";

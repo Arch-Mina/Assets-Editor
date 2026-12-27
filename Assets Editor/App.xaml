@@ -154,11 +154,12 @@
                 <Setter Property="TabForeground" Value="{DynamicResource MaterialDesignBody}"/>
             </Style>
             <Style x:Key="PanelTabStyle" TargetType="TabItem">
+                <Setter Property="Width" Value="108"/>
                 <Setter Property="Foreground" Value="{DynamicResource MaterialDesignBody}"/>
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="TabItem">
-                            <Border x:Name="HeaderBorder" Width="108" Height="40"
+                            <Border x:Name="HeaderBorder" Width="{TemplateBinding Width}" Height="40"
                                     Background="Transparent" BorderBrush="{DynamicResource MaterialDesignDivider}"
                                     BorderThickness="0,0,0,1">
                                 <ContentPresenter x:Name="Label" ContentSource="Header" Opacity="0.72"

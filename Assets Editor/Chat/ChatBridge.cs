@@ -16,6 +16,7 @@ internal sealed class ChatBridge(Dispatcher dispatcher, Action<JObject> receive)
     internal static readonly string Root = Path.Combine(Environment.GetFolderPath(
         Environment.SpecialFolder.LocalApplicationData), "Assets Editor", "Chat");
     private static readonly string EnvironmentPath = Path.Combine(Root, "copilot-env");
+    private static readonly string GrokBuildPath = Path.Combine(Root, "grok-build-sdk");
     private static readonly string LocalPython = Path.Combine(EnvironmentPath, "Scripts", "python.exe");
     private readonly SemaphoreSlim sending = new(1);
     private Process? process;
@@ -50,8 +51,22 @@ internal sealed class ChatBridge(Dispatcher dispatcher, Action<JObject> receive)
         return info;
     }
 
-    internal static async Task InstallCopilot()
+    internal static bool IsSdkInstalled(bool grokBuild) => grokBuild
+        ? File.Exists(Path.Combine(GrokBuildPath, "cursor_sdk", "__init__.py"))
+        : File.Exists(LocalPython) && File.Exists(Path.Combine(EnvironmentPath, "Lib", "site-packages", "copilot", "__init__.py"));
+
+    internal static Task UninstallSdk(bool grokBuild)
     {
+        string path = grokBuild ? GrokBuildPath : EnvironmentPath;
+        if (!IsSdkInstalled(grokBuild)) return Task.CompletedTask;
+        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            throw new IOException("The SDK folder is a link. Uninstall cancelled.");
+        return Task.Run(() => Directory.Delete(path, recursive: true));
+    }
+
+    internal static async Task InstallSdk(bool grokBuild)
+    {
+        string name = grokBuild ? "Grok Build" : "Copilot";
         async Task Run(bool system, params string[] args)
         {
             using var child = Process.Start(Python(system, args));
@@ -63,10 +78,16 @@ internal sealed class ChatBridge(Dispatcher dispatcher, Action<JObject> receive)
             catch (OperationCanceledException)
             {
                 if (!child.HasExited) child.Kill(true);
-                throw new TimeoutException("Copilot setup timed out. Check your connection and try again.");
+                throw new TimeoutException($"{name} setup timed out. Check your connection and try again.");
             }
             if (child.ExitCode != 0)
-                throw new InvalidOperationException("Copilot setup failed. Check Python, network and the setup instructions.");
+                throw new InvalidOperationException($"{name} setup failed. Check Python, network and the setup instructions.");
+        }
+        if (grokBuild)
+        {
+            await Run(true, "-m", "pip", "install", "--no-input", "--no-cache-dir", "--disable-pip-version-check",
+                "--only-binary=:all:", "--upgrade", "--target", GrokBuildPath, "cursor-sdk==1.7.0");
+            return;
         }
         await Run(true, "-m", "venv", EnvironmentPath);
         await Run(false, "-m", "pip", "install", "--no-input", "microsoft-copilot-sdk==2.0.11");
@@ -125,19 +146,25 @@ internal sealed class ChatBridge(Dispatcher dispatcher, Action<JObject> receive)
         receive(new JObject { ["event"] = "offline", ["text"] = message });
     }
 
-    public void Dispose()
+    public void Dispose() => _ = StopAsync();
+
+    internal Task StopAsync()
     {
         var child = process;
         process = null;
-        if (child == null) return;
-        _ = Task.Run(() =>
+        if (child == null) return Task.CompletedTask;
+        return Task.Run(() =>
         {
             using (child)
             {
                 try
                 {
                     child.StandardInput.Close();
-                    if (!child.WaitForExit(4000)) child.Kill(true);
+                    if (!child.WaitForExit(4000))
+                    {
+                        child.Kill(true);
+                        child.WaitForExit();
+                    }
                 }
                 catch (InvalidOperationException) { }
                 catch (IOException) { }

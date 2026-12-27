@@ -25,10 +25,16 @@ public partial class AssetChat : UserControl
     private readonly Stopwatch elapsed = new();
     private bool ready, busy, stopping, steerReady, loading, readOnly, installing;
     private string? fastTier, details;
-    private string Service => Provider.SelectedIndex == 1 ? "copilot" : "codex";
+    private string Service => (Provider.SelectedItem as ComboBoxItem)?.Tag as string ?? "";
     private Choice? Selected => Model.SelectedItem as Choice;
     private string ModelKey => $"{Service}/{Selected?.Id}";
-    private TextBlock Account(string provider) => provider == "copilot" ? CopilotStatus : CodexStatus;
+    private string Account(string provider) => provider switch
+    {
+        "" => "",
+        "codex" => CodexStatus.Text,
+        "copilot" => CopilotStatus.Text,
+        _ => apiRows[provider].Status.Text
+    };
     private bool HasInput => !string.IsNullOrWhiteSpace(Input.Text) || files.Count > 0;
     private bool CanSend => signedIn.Contains(Service) && Selected != null && ready;
 
@@ -46,7 +52,8 @@ public partial class AssetChat : UserControl
         try { history.Load(editor.IsModern); }
         catch (Exception) { readOnly = true; }
         Prompt.Text = history.Instructions;
-        Provider.SelectedIndex = history.Provider == "copilot" ? 1 : 0;
+        CreateApiAccounts();
+        UpdateControls();
         DataObject.AddPastingHandler(Input, Paste);
         DataObject.AddPastingHandler(Prompt, (_, e) =>
         {
@@ -97,6 +104,10 @@ public partial class AssetChat : UserControl
         catch (Exception) { SetStatus("Could not save chat history."); }
     }
 
+    private const string QuotaMessage = "Rate or quota limit reached.";
+
+    private void DismissQuota(object sender, RoutedEventArgs e) => QuotaNotice.Visibility = Visibility.Collapsed;
+
     private void SetStatus(string text, string? diagnostic = null)
     {
         Status.ToolTip = Status.Text = readOnly ? "History unavailable. New chats will not be saved. " + text : text;
@@ -116,12 +127,14 @@ public partial class AssetChat : UserControl
 
     private void Refresh(object sender, RoutedEventArgs e)
     {
+        UpdateSdkButtons();
         if (!ready) { bridge.Start(); return; }
-        foreach (var provider in new[] { "codex", "copilot" })
-        {
-            Account(provider).Text = "Checking account…";
-            bridge.Send(new { command = "refresh", provider });
-        }
+        SetAccount("codex", "Checking account…");
+        bridge.Send(new { command = "refresh", provider = "codex" });
+        RefreshCopilot();
+        if (ChatBridge.IsSdkInstalled(true))
+            bridge.Send(new { command = "sdk_status", provider = "grok-build" });
+        foreach (string provider in apiRows.Keys) RefreshApi(provider);
     }
 
     private void Login(object sender, RoutedEventArgs e) => AccountCommand(sender, "login");
@@ -136,38 +149,60 @@ public partial class AssetChat : UserControl
 
     private async void Setup(object sender, RoutedEventArgs e)
     {
-        if (MessageBox.Show(Window.GetWindow(this),
-            "Download Microsoft Copilot SDK 2.0.11, its Python dependencies and runtime into your local user profile?",
-            "Install Copilot SDK", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        bool grokBuild = (string)((Button)sender).Tag == "grok-build";
+        string name = grokBuild ? "Grok Build SDK" : "Copilot SDK";
+        string package = grokBuild ? "cursor-sdk 1.7.0" : "Microsoft Copilot SDK 2.0.11";
+        bool uninstall = ChatBridge.IsSdkInstalled(grokBuild);
+        string action = uninstall ? "Uninstall" : "Install";
+        string question = uninstall
+            ? $"Remove {name} and its dependencies from Asset Chat? Saved keys and chat history will be kept."
+            : $"Download {package}, its Python dependencies and runtime into your local user profile?";
+        if (MessageBox.Show(Window.GetWindow(this), question, $"{action} {name}",
+            MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
         installing = true;
         Preferences.IsEnabled = false;
         UpdateControls();
-        SetStatus("Installing Copilot SDK…");
+        string progress = uninstall ? "Uninstalling…" : "Installing…";
+        SetStatus($"{name} · {progress}");
+        if (grokBuild) grokBuildSdk.Text = progress;
         try
         {
-            await ChatBridge.InstallCopilot();
-            bridge.Dispose();
             ready = false;
             signedIn.Clear();
-            if (editor.IsLoaded) bridge.Start();
+            UpdateProviders();
+            pendingKeys.Clear();
+            models.Clear();
+            quotas.Clear();
+            ShowLimits();
+            SetModels();
+            await bridge.StopAsync();
+            if (uninstall) await ChatBridge.UninstallSdk(grokBuild);
+            else await ChatBridge.InstallSdk(grokBuild);
         }
-        catch (Exception ex) { SetStatus(ex.Message); }
+        catch (Exception ex)
+        {
+            if (grokBuild) grokBuildSdk.Text = ex.Message;
+            SetStatus(ex.Message);
+        }
         finally
         {
+            UpdateSdkButtons();
             installing = false;
             Preferences.IsEnabled = true;
             UpdateControls();
+            if (editor.IsLoaded) bridge.Start();
         }
     }
 
     private void ProviderChanged(object sender, SelectionChangedEventArgs e)
     {
         if (bridge == null) return;
-        history.Provider = Service;
+        QuotaNotice.Visibility = Visibility.Collapsed;
+        if (!updatingProviders && Service.Length > 0) history.Provider = Service;
         ShowLimits();
         SetModels();
-        SetStatus(Account(Service).Text);
-        if (ready && !models.ContainsKey(Service)) bridge.Send(new { command = "refresh", provider = Service });
+        SetStatus(Account(Service));
+        ShowQueue();
     }
 
     private void SetModels()
@@ -204,12 +239,16 @@ public partial class AssetChat : UserControl
     {
         if (bridge == null) return;
         Options.IsEnabled = Settings.IsEnabled = !busy && steering == null && pendingId == null;
+        Provider.IsEnabled = signedIn.Count > 0;
+        Input.IsEnabled = signedIn.Count > 0;
+        Input.Visibility = Input.IsEnabled ? Visibility.Visible : Visibility.Hidden;
+        SignInHint.Visibility = Input.IsEnabled ? Visibility.Collapsed : Visibility.Visible;
         ApprovalMode.IsEnabled = pendingId == null;
         Back.IsEnabled = !busy && steering == null && !installing;
         Model.IsEnabled = Model.Items.Count > 0;
         Effort.IsEnabled = Effort.Items.Count > 0;
         Fast.IsEnabled = fastTier != null;
-        Send.Content = busy ? HasInput ? "Steer" : "Stop" : "Send";
+        Send.Content = !busy ? "Send" : HasInput && (Service is "codex" or "copilot") ? "Steer" : "Stop";
         Send.IsEnabled = busy ? !stopping : pendingId == null && steering == null && HasInput && CanSend;
     }
 
@@ -238,30 +277,63 @@ public partial class AssetChat : UserControl
                 ClearReview();
                 Guest.Visibility = Visibility.Collapsed;
                 signedIn.Clear();
+                UpdateProviders();
+                pendingKeys.Clear();
                 quotas.Clear();
                 ShowLimits();
                 models.Clear();
                 steering = null;
                 if (busy) Finish(text);
                 SetModels();
-                CodexStatus.Text = CopilotStatus.Text = text;
+                CodexStatus.Text = text;
+                SetAccount("copilot", text);
+                foreach (string id in apiRows.Keys) SetAccount(id, text);
                 SetStatus(text);
                 break;
             case "limits":
                 quotas[provider] = (JArray)data["rows"];
                 if (provider == Service) ShowLimits();
                 break;
+            case "sdk_status" when provider == "grok-build":
+                grokBuildSdk.Text = text;
+                break;
+            case "login_progress" when pendingKeys.ContainsKey(provider):
+                SetAccount(provider, text);
+                break;
             case "account":
+                if (provider == "grok-build")
+                {
+                    string diagnostic = (string)data["details"];
+                    grokBuildDetails.Tag = diagnostic;
+                    grokBuildDetails.Visibility = string.IsNullOrEmpty(diagnostic) ? Visibility.Collapsed : Visibility.Visible;
+                }
                 if ((bool?)data["signedIn"] == true) signedIn.Add(provider);
                 else signedIn.Remove(provider);
                 if (!signedIn.Contains(provider)) quotas.Remove(provider);
                 if (provider == Service) ShowLimits();
-                (provider == "copilot" ? CopilotLogin : CodexLogin).Content =
-                    signedIn.Contains(provider) ? "Switch account" : "Sign in";
-                (provider == "copilot" ? CopilotLogout : CodexLogout).Visibility =
-                    signedIn.Contains(provider) ? Visibility.Visible : Visibility.Collapsed;
-                Account(provider).Text = text;
-                if (!busy && (Service == provider || Preferences.IsVisible)) SetStatus(text);
+                if (provider == "codex")
+                {
+                    CodexLogin.Content = signedIn.Contains(provider) ? "Switch account" : "Sign in";
+                    CodexLogout.Visibility = signedIn.Contains(provider) ? Visibility.Visible : Visibility.Collapsed;
+                }
+                else if (pendingKeys.Remove(provider, out var key) && (bool?)data["accepted"] == true)
+                {
+                    text = SaveKey(provider, key, text);
+                    if (provider == "copilot")
+                    {
+                        foreach (var conversation in history.Conversations.Where(c => c.Provider == provider))
+                            conversation.Session = null;
+                        Save();
+                    }
+                }
+                SetAccount(provider, text);
+                UpdateProviders();
+                if (!busy && (Service == provider || Preferences.IsVisible))
+                {
+                    if (text == QuotaMessage && !Preferences.IsVisible)
+                        QuotaNotice.Visibility = Visibility.Visible;
+                    else SetStatus(text);
+                }
                 break;
             case "models":
                 models[provider] = data["models"].OfType<JObject>().Select(m =>
@@ -283,7 +355,7 @@ public partial class AssetChat : UserControl
                 break;
             case "notice":
                 if (provider == Service || Preferences.IsVisible) SetStatus(text, (string)data["details"]);
-                Account(provider).Text = text;
+                SetAccount(provider, text);
                 break;
             case "title":
                 var chat = history.Conversations.FirstOrDefault(c => c.Id.ToString() == (string)data["conversation"]);
@@ -358,7 +430,7 @@ public partial class AssetChat : UserControl
 
     private void SendClick(object sender, RoutedEventArgs e)
     {
-        if (HasInput) Compose();
+        if (HasInput && (!busy || Service is "codex" or "copilot")) Compose();
         else if (busy)
         {
             stopping = true;
@@ -427,6 +499,7 @@ public partial class AssetChat : UserControl
             message.Info = string.Join(" · ", new[] { Selected.Label, Effort.SelectedItem as string,
                 Fast.IsChecked == true ? "Fast" : null }.Where(x => !string.IsNullOrEmpty(x)));
             current.Messages.Add(message);
+            QuotaNotice.Visibility = Visibility.Collapsed;
             request = message;
             busy = true;
             reply = null;
@@ -459,9 +532,11 @@ public partial class AssetChat : UserControl
         request = reply = null;
         if (pendingId != null && ready) RejectClick(this, null);
         else ClearReview();
-        SetStatus(error.Length > 0 ? error : Account(Service).Text, diagnostic);
+        bool quota = error.Equals(QuotaMessage, StringComparison.OrdinalIgnoreCase);
+        QuotaNotice.Visibility = quota ? Visibility.Visible : Visibility.Collapsed;
+        SetStatus(quota || error.Length == 0 ? Account(Service) : error, diagnostic);
         Save();
         ShowQueue();
-        if (next && current.Queue.FirstOrDefault() is { } queued) Submit(queued);
+        if (next && current.Provider == Service && current.Queue.FirstOrDefault() is { } queued) Submit(queued);
     }
 }

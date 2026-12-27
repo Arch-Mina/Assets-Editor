@@ -53,12 +53,12 @@ internal sealed class ChatHistory
         if (File.Exists(FileName)) JsonConvert.PopulateObject(Encoding.UTF8.GetString(Read(FileName)), this);
     }
 
-    private static byte[] Read(string path) =>
+    internal static byte[] Read(string path) =>
         ProtectedData.Unprotect(File.ReadAllBytes(path), null, DataProtectionScope.CurrentUser);
 
-    private void Write(string path, byte[] bytes)
+    internal static void Write(string path, byte[] bytes)
     {
-        Directory.CreateDirectory(folder);
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
         byte[] encrypted = ProtectedData.Protect(bytes, null, DataProtectionScope.CurrentUser);
         string temporary = path + ".tmp";
         File.WriteAllBytes(temporary, encrypted);

@@ -49,12 +49,15 @@ public partial class AssetChat
         if (Preferences.Visibility == Visibility.Visible) Save();
         else current = null;
         ShowPage();
-        SetStatus(Account(Service).Text);
+        SetStatus(Account(Service));
     }
 
     private void ShowPage()
     {
         Settings.Visibility = ChatPage.Visibility = Composer.Visibility = Visibility.Visible;
+        QuotaNotice.Visibility = Visibility.Collapsed;
+        CopilotToken.Clear();
+        foreach (var row in apiRows.Values) row.Key.Clear();
         Preferences.Visibility = Visibility.Collapsed;
         Back.Visibility = current == null ? Visibility.Collapsed : Visibility.Visible;
         Heading.Text = current?.Title ?? "Conversations";
@@ -93,7 +96,7 @@ public partial class AssetChat
             var open = ActionButton(chat.Title, () =>
             {
                 current = chat;
-                Provider.SelectedIndex = chat.Provider == "copilot" ? 1 : 0;
+                SelectProvider(chat.Provider);
                 ShowPage();
                 Input.Focus();
             });
@@ -101,7 +104,7 @@ public partial class AssetChat
             open.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             var caption = new StackPanel();
             caption.Children.Add(new Emoji.Wpf.TextBlock { Text = chat.Title, TextTrimming = TextTrimming.CharacterEllipsis });
-            caption.Children.Add(new Emoji.Wpf.TextBlock { Text = $"{chat.Messages.LastOrDefault()?.Time:g}  ·  {chat.Provider}", FontSize = 11, Opacity = .75 });
+            caption.Children.Add(new Emoji.Wpf.TextBlock { Text = $"{chat.Messages.LastOrDefault()?.Time:g}  ·  {providers.FirstOrDefault(item => (string)item.Tag == chat.Provider)?.Content}", FontSize = 11, Opacity = .75 });
             open.Content = caption;
             row.Children.Add(open);
             Transcript.Children.Add(row);
@@ -263,7 +266,7 @@ public partial class AssetChat
         bool follow = Scroll.ExtentHeight - Scroll.ViewportHeight - Scroll.VerticalOffset < 36;
         if (reply == null)
         {
-            reply = new Message { Author = Service == "copilot" ? "Copilot" : "Codex" };
+            reply = new Message { Author = Provider.SelectedItem is ComboBoxItem item ? (string)item.Content : Service };
             current.Messages.Add(reply);
             AddMessage(reply);
         }
