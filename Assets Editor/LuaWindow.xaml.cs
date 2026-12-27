@@ -1,12 +1,10 @@
 using Assets_editor;
-using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Highlighting;
 using ICSharpCode.AvalonEdit.Highlighting.Xshd;
 using LiveChartsCore;
 using LiveChartsCore.Defaults;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
-using MaterialDesignThemes.Wpf;
 using MoonSharp.Interpreter;
 using SkiaSharp;
 using System;
@@ -36,6 +34,7 @@ namespace Assets_Editor;
 /// </summary>
 public partial class LuaWindow : Window, INotifyPropertyChanged {
     private Script? _luaScript;
+    private readonly LuaThings things = new();
     private ObservableCollection<dynamic> _dataItems = [];
     private ListCollectionView? _gridView;
     private string? _results;
@@ -135,25 +134,13 @@ public partial class LuaWindow : Window, INotifyPropertyChanged {
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    private void OnBackgroundChanged(object? sender, EventArgs e) {
-        if (LuaCodeEditor.Background is SolidColorBrush brush) {
-            LoadSyntaxForTheme(IsDarkMode());
-        }
-    }
-
-    private void ListenForThemeChanges() {
-        var descriptor = DependencyPropertyDescriptor.FromProperty(
-            TextEditor.BackgroundProperty, typeof(TextEditor));
-
-        descriptor?.AddValueChanged(LuaCodeEditor, OnBackgroundChanged);
-    }
-
     public LuaWindow() {
         InitializeComponent();
         DataContext = this;
         InitializeLuaEngine();
-        InitializeTextEditor();
-        ListenForThemeChanges();
+        LoadSyntaxForTheme(EditorTheme.IsDark);
+        EditorTheme.BaseChanged += LoadSyntaxForTheme;
+        Closed += (_, _) => EditorTheme.BaseChanged -= LoadSyntaxForTheme;
         Results = "Lua Script Editor ready. Write your code and click Execute.";
 
         // Initialize script manager
@@ -236,24 +223,18 @@ return generateChartData()
             // g_things
             Table g_things = new(_luaScript);
             _luaScript.Globals["g_things"] = g_things;
-            g_things["getOutfits"] = DynValue.NewCallback(LuaThings.Lua_getOutfits);
-            g_things["getItems"] = DynValue.NewCallback(LuaThings.Lua_getItems);
-            g_things["getEffects"] = DynValue.NewCallback(LuaThings.Lua_getEffects);
-            g_things["getMissiles"] = DynValue.NewCallback(LuaThings.Lua_getMissiles);
-            g_things["getOutfitById"] = DynValue.NewCallback(LuaThings.Lua_getOutfitById);
-            g_things["getItemById"] = DynValue.NewCallback(LuaThings.Lua_getItemById);
-            g_things["getEffectById"] = DynValue.NewCallback(LuaThings.Lua_getEffectById);
-            g_things["getMissileById"] = DynValue.NewCallback(LuaThings.Lua_getMissileById);
+            g_things["getOutfits"] = DynValue.NewCallback(things.Lua_getOutfits);
+            g_things["getItems"] = DynValue.NewCallback(things.Lua_getItems);
+            g_things["getEffects"] = DynValue.NewCallback(things.Lua_getEffects);
+            g_things["getMissiles"] = DynValue.NewCallback(things.Lua_getMissiles);
+            g_things["getOutfitById"] = DynValue.NewCallback(things.Lua_getOutfitById);
+            g_things["getItemById"] = DynValue.NewCallback(things.Lua_getItemById);
+            g_things["getEffectById"] = DynValue.NewCallback(things.Lua_getEffectById);
+            g_things["getMissileById"] = DynValue.NewCallback(things.Lua_getMissileById);
 
         } catch (Exception ex) {
             ErrorManager.ShowError($"Failed to initialize Lua engine: {ex.Message}");
         }
-    }
-
-    private static bool IsDarkMode() {
-        var palette = new PaletteHelper();
-        ITheme theme = palette.GetTheme();
-        return theme.GetBaseTheme() == BaseTheme.Dark;
     }
 
     private void LoadSyntaxForTheme(bool darkMode) {
@@ -270,10 +251,6 @@ return generateChartData()
             // Optional: log error
             Console.WriteLine($"Failed to load XSHD syntax: {ex.Message}");
         }
-    }
-
-    private void InitializeTextEditor() {
-        LoadSyntaxForTheme(IsDarkMode());
     }
 
     private void FlushPrintInternal() {
@@ -320,8 +297,10 @@ return generateChartData()
                                    .Select(d => new Dictionary<string, object>(d))
                                    .ToList();
 
+        things.Begin(MainWindow.appearances);
         // Run Lua on a background thread
         Task.Run(() => {
+            bool completed = false;
             try {
                 var lua = _luaScript;
 
@@ -381,6 +360,7 @@ return generateChartData()
                     }
                 });
 
+                completed = true;
                 // Execution finished successfully, update UI
                 Dispatcher.Invoke(() =>
                 {
@@ -413,6 +393,14 @@ return generateChartData()
                     FlushPrintInternal();
                     Results += $"\nError executing Lua script: {ex.Message}\n\nStack Trace:\n{ex.StackTrace}";
                 });
+            } finally {
+                var changes = things.Finish();
+                if (completed && changes.Count > 0) {
+                    Dispatcher.Invoke(() => {
+                        if (Owner is DatEditor editor && editor.IsVisible && !editor.ApplyScriptChanges(changes))
+                            Results += "\nChanges could not be applied. Check the object IDs and concurrent edits.";
+                    });
+                }
             }
 
         });
@@ -972,6 +960,7 @@ return generateChartData()
 
     private string ShowInputDialog(string message, string title, string defaultValue = "") {
         var inputDialog = new Window() {
+            Style = (Style)FindResource("EditorWindow"),
             Title = title,
             Width = 400,
             Height = 180,

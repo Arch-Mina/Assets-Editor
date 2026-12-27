@@ -1,0 +1,22 @@
+<UserControl x:Class="Assets_Editor.TemplatesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
+                <TextBlock x:Name="EmptyMessage" Text="Create a template in the template editor." Margin="4,12" TextWrapping="Wrap"/>
+                <UniformGrid x:Name="TemplateButtons" Columns="3"/>
+            </StackPanel>
+        </ScrollViewer>
+        <DockPanel Grid.Row="1" Margin="0,10">
+            <Button DockPanel.Dock="Right" Content="Template editor" Padding="8,0" Click="EditTemplates_Click"/>
+            <Button DockPanel.Dock="Left" Content="Next" Padding="8,0" Click="Next_Click"/>
+            <CheckBox x:Name="AutoAdvance" Content="Auto" Margin="6,0,0,0" VerticalAlignment="Center"
+                      ToolTip="Automatically move to the next object after applying a template."/>
+        </DockPanel>
+    </Grid>
+</UserControl>

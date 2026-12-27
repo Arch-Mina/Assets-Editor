@@ -1,0 +1,82 @@
+<Window x:Class="Assets_Editor.ThemeManagerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+        xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit"
+        Title="Theme manager" Width="750" Height="620" MinWidth="720" MinHeight="480"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Style="{StaticResource EditorWindow}">
+    <DockPanel Margin="20">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0">
+                <Button Content="Cancel" IsCancel="True" Style="{StaticResource MaterialDesignFlatButton}"/>
+                <Button Content="Save and apply" Click="Save_Click" Margin="8,0,0,0"/>
+            </StackPanel>
+            <TextBlock x:Name="Status" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12"/>
+        </DockPanel>
+        <DockPanel Width="192">
+            <TextBlock DockPanel.Dock="Top" Text="Themes" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12"/>
+            <Button DockPanel.Dock="Bottom" Content="New from selected" Click="New_Click" Margin="0,8,0,0"
+                    Style="{StaticResource MaterialDesignOutlinedButton}"/>
+            <UniformGrid DockPanel.Dock="Bottom" Columns="2" Margin="0,8,0,0">
+                <Button Content="Import" Click="Import_Click" Style="{StaticResource MaterialDesignFlatButton}"/>
+                <Button Content="Export" Click="Export_Click" Style="{StaticResource MaterialDesignFlatButton}"/>
+            </UniformGrid>
+            <Border BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="1" CornerRadius="5">
+                <ListBox x:Name="ThemeList" SelectionChanged="ThemeList_SelectionChanged"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+            </Border>
+        </DockPanel>
+        <DockPanel Margin="24,0,0,0">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <Button x:Name="DeleteButton" DockPanel.Dock="Right" Click="Delete_Click" ToolTip="Delete theme"
+                        Style="{StaticResource MaterialDesignIconButton}" Content="{md:PackIcon DeleteOutline}"/>
+                <StackPanel DockPanel.Dock="Right" Width="90" Margin="16,0">
+                    <TextBlock Text="Base" FontSize="12" Foreground="{DynamicResource MaterialDesignBodyLight}"/>
+                    <ComboBox x:Name="BaseChoice" SelectionChanged="Base_Changed" Height="30">
+                        <ComboBoxItem Content="Light"/>
+                        <ComboBoxItem Content="Dark"/>
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Name" FontSize="12" Foreground="{DynamicResource MaterialDesignBodyLight}"/>
+                    <TextBox x:Name="ThemeName" TextChanged="Name_Changed" Height="30"/>
+                </StackPanel>
+            </DockPanel>
+            <Border DockPanel.Dock="Top" Background="{DynamicResource MaterialDesignToolBarBackground}"
+                    Padding="12,10" CornerRadius="5" Margin="0,0,0,10">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Sample" Focusable="False" IsHitTestVisible="False"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Live preview" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="Hint" FontSize="12" Margin="0,3,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="Palette">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="4,5,12,5">
+                                <xctk:ColorPicker x:Name="Picker" Width="36" Height="32" ShowDropDownButton="False" Margin="0,0,10,0"
+                                                  UsingAlphaChannel="True" SelectedColor="{Binding Value, Mode=TwoWay}"
+                                                  ToolTip="Choose a color or enter a hex value on the Advanced tab"/>
+                                <Button DockPanel.Dock="Right" ToolTip="Restore base color" Click="Reset_Click"
+                                        Width="28" Height="28" Padding="4" Style="{StaticResource MaterialDesignIconButton}"
+                                        Content="{md:PackIcon Restore}"/>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Label}" FontWeight="Medium"/>
+                                    <TextBlock Text="{Binding SelectedColor, ElementName=Picker}"
+                                               FontFamily="Consolas" FontSize="12" Margin="0,3,0,0"
+                                               Foreground="{DynamicResource MaterialDesignBodyLight}"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+    </DockPanel>
+</Window>

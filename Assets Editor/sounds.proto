@@ -1,0 +1,90 @@
+syntax = "proto2";
+package assets_editor.sound;
+option csharp_namespace = "Assets_Editor.Audio";
+
+message SoundBank {
+  repeated Clip clips = 1;
+  repeated Effect effects = 2;
+  repeated Ambience ambiences = 3;
+  repeated ItemAmbience groups = 4;
+  repeated Music tracks = 5;
+}
+
+message Clip {
+  optional uint32 id = 1;
+  optional string filename = 2;
+  optional string original_filename = 3;
+  optional bool is_stream = 4;
+}
+
+message Effect {
+  optional uint32 id = 1;
+  optional EffectType type = 2;
+  optional Variation pitch = 3;
+  optional Variation volume = 4;
+  optional SingleClip single = 5;
+  optional RandomClips random = 6;
+}
+
+message Variation {
+  optional float min = 1 [default = 1];
+  optional float max = 2 [default = 1];
+}
+message SingleClip { optional uint32 clip_id = 1; }
+message RandomClips { repeated uint32 clip_ids = 1; }
+
+message Ambience {
+  optional uint32 id = 1;
+  optional uint32 loop_id = 2;
+  repeated DelayedEffect layers = 3;
+}
+message DelayedEffect {
+  optional uint32 effect_id = 1;
+  optional uint32 delay_seconds = 2;
+}
+
+message ItemAmbience {
+  optional uint32 id = 1;
+  repeated uint32 item_ids = 2;
+  repeated Threshold thresholds = 3;
+  optional uint32 max_distance = 4;
+}
+message Threshold {
+  optional uint32 count = 1;
+  optional uint32 loop_id = 2;
+}
+
+message Music {
+  optional uint32 id = 1;
+  optional uint32 clip_id = 2;
+  optional MusicType type = 3;
+}
+
+enum MusicType {
+  MUSIC_TYPE_UNKNOWN = 0;
+  MUSIC_TYPE_MUSIC = 1;
+  MUSIC_TYPE_IMMEDIATE = 2;
+  MUSIC_TYPE_TITLE = 3;
+}
+enum EffectType {
+  EFFECT_TYPE_UNKNOWN = 0;
+  SPELL_ATTACK = 1;
+  SPELL_HEALING = 2;
+  SPELL_SUPPORT = 3;
+  WEAPON_ATTACK = 4;
+  CREATURE_NOISE = 5;
+  CREATURE_DEATH = 6;
+  CREATURE_ATTACK = 7;
+  AMBIENCE_STREAM = 8;
+  FOOD_AND_DRINK = 9;
+  ITEM_MOVEMENT = 10;
+  EVENT = 11;
+  UI = 12;
+  WHISPER_WITHOUT_OPEN_CHAT = 13;
+  CHAT_MESSAGE = 14;
+  PARTY = 15;
+  VIP_LIST = 16;
+  RAID_ANNOUNCEMENT = 17;
+  SERVER_MESSAGE = 18;
+  SPELL_GENERIC = 19;
+}

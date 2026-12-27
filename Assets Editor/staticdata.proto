@@ -1,0 +1,38 @@
+syntax = "proto2";
+package assets_editor.bestiary;
+option csharp_namespace = "Assets_Editor.StaticAssets";
+
+// Preserve the unrelated collections as opaque protobuf data. Older clients
+// put bosses in field 4 and quests in field 5, before monster classes were added.
+message StaticData {
+  repeated Creature monsters = 1;
+  repeated bytes field_2 = 2;
+  repeated bytes field_4 = 4;
+  repeated bytes field_5 = 5;
+  repeated bytes field_6 = 6;
+}
+
+message Creature {
+  optional uint32 id = 1;
+  optional string name = 2;
+  optional Outfit outfit = 3;
+  // Field 4 is difficulty for monsters and a separate flag for bosses.
+  optional uint32 field_4 = 4;
+  optional uint32 occurrence = 5;
+  optional uint32 field_6 = 6;
+  optional uint32 field_7 = 7;
+}
+
+message Outfit {
+  optional uint32 look_type = 1;
+  optional OutfitColors colors = 2;
+  optional uint32 addons = 3;
+  optional uint32 item_id = 4;
+}
+
+message OutfitColors {
+  optional uint32 head = 1;
+  optional uint32 body = 2;
+  optional uint32 legs = 3;
+  optional uint32 feet = 4;
+}

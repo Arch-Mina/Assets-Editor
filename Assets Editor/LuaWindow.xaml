@@ -9,7 +9,7 @@
         xmlns:liveCharts="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
         mc:Ignorable="d"
         Title="Lua Script Editor" Height="800" Width="1200"
-        Style="{StaticResource MaterialDesignWindow}">
+        Style="{StaticResource EditorWindow}">
     
     <Window.Resources>
         <Style x:Key="DataGridStyle" TargetType="DataGrid" BasedOn="{StaticResource MaterialDesignDataGrid}">
@@ -243,7 +243,7 @@
                        HorizontalScrollBarVisibility="Auto"
                        Background="{DynamicResource MaterialDesignPaper}"
                        Foreground="{DynamicResource MaterialDesignBody}"
-                       LineNumbersForeground="{DynamicResource MaterialDesignHint}"/>
+                       LineNumbersForeground="{DynamicResource MaterialDesignBodyLight}"/>
 
             <!-- GridSplitter between code editor and results -->
             <GridSplitter Grid.Row="2" Height="5" HorizontalAlignment="Stretch" Background="{DynamicResource MaterialDesignDivider}"/>

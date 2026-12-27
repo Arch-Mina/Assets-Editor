@@ -592,7 +592,7 @@ namespace Assets_Editor
             }
         }
 
-        private readonly object spriteLoadLock = new();
+        private readonly object[] spriteLoadLocks = Array.ConvertAll(new int[16], _ => new object());
 
         public MemoryStream getSpriteStream(uint id)
         {
@@ -600,7 +600,7 @@ namespace Assets_Editor
             if (cached != null && cached.Length > 0)
                 return cached;
 
-            lock (spriteLoadLock)
+            lock (spriteLoadLocks[id % spriteLoadLocks.Length])
                 return LoadSpriteStream(id);
         }
 
@@ -613,7 +613,34 @@ namespace Assets_Editor
 
             bool isExtended = MainWindow.GetCurrentPreset()?.Extended ?? false;
 
-            Sprite sprite = Sprites[id];
+            MemoryStream stream = ReadSpritePng(id, isExtended);
+            Sprites[id].MemoryStream = stream;
+            SprLists[(int)id] = stream;
+            return stream;
+        }
+
+        internal MemoryStream ReadForCompare(uint id)
+        {
+            lock (spriteLoadLocks[id % spriteLoadLocks.Length])
+            {
+                if (!SprLists.TryGetValue((int)id, out var cached))
+                    return null;
+                if (cached != null && cached.Length > 0)
+                    return new MemoryStream(cached.ToArray(), writable: false);
+                try
+                {
+                    return ReadSpritePng(id, MainWindow.GetCurrentPreset()?.Extended ?? false);
+                }
+                catch (IOException)
+                {
+                    return null;
+                }
+            }
+        }
+
+        private MemoryStream ReadSpritePng(uint id, bool isExtended)
+        {
+            var sprite = new Sprite { ID = id, Transparent = Sprites[id].Transparent };
             using (FileStream fileStream = new(SprPath, FileMode.Open, FileAccess.Read))
             {
                 using BinaryReader reader = new(fileStream);
@@ -632,14 +659,12 @@ namespace Assets_Editor
                 }
             }
 
+            var stream = new MemoryStream();
             using (Bitmap bmp = sprite.GetBitmap())
             {
-                bmp.Save(sprite.MemoryStream, ImageFormat.Png);
+                bmp.Save(stream, ImageFormat.Png);
             }
-            sprite.CompressedPixels = null;
-            SprLists[(int)sprite.ID] = sprite.MemoryStream;
-
-            return SprLists[(int)sprite.ID];
+            return stream;
         }
 
     }

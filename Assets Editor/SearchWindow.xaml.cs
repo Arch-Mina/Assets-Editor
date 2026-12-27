@@ -75,6 +75,8 @@ namespace Assets_Editor
 
             foreach (Appearance item in MainWindow.appearances.Object)
             {
+                if (item.FrameGroup.Count == 0 || item.Flags == null)
+                    continue;
 
                 if (A_FlagGround.IsChecked == true && (item.Flags.Bank == null))
                     continue;

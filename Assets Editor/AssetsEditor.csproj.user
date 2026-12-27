@@ -15,9 +15,6 @@
     <Compile Update="ImportManager.xaml.cs">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Update="LegacyDatEditor.xaml.cs">
-      <SubType>Code</SubType>
-    </Compile>
     <Compile Update="OTBEditor.xaml.cs">
       <SubType>Code</SubType>
     </Compile>
@@ -36,9 +33,6 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Update="ImportManager.xaml">
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Update="LegacyDatEditor.xaml">
       <SubType>Designer</SubType>
     </Page>
     <Page Update="LogView.xaml">
