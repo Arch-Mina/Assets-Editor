@@ -200,6 +200,14 @@ namespace Assets_Editor
                 pane.Menu.IsChecked = false;
             };
             pane.FloatingWindow = window;
+            window.ApplyTemplate();
+            if (window.Template.FindName("Caption", window) is DockPanel caption)
+            {
+                System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(caption, true);
+                caption.MouseLeftButtonDown += PaneHeader_MouseDown;
+                caption.MouseLeftButtonUp += PaneHeader_MouseUp;
+                caption.MouseMove += PaneHeader_MouseMove;
+            }
             PositionWindow(window, bounds);
             window.Show();
         }
@@ -354,7 +362,7 @@ namespace Assets_Editor
 
         private void PaneHeader_MouseDown(object sender, MouseButtonEventArgs e)
         {
-            var header = (Border)sender;
+            var header = (FrameworkElement)sender;
             dragOrigin = e.GetPosition(header);
             header.CaptureMouse();
             e.Handled = true;
@@ -362,12 +370,12 @@ namespace Assets_Editor
 
         private void PaneHeader_MouseUp(object sender, MouseButtonEventArgs e)
         {
-            ((Border)sender).ReleaseMouseCapture();
+            ((FrameworkElement)sender).ReleaseMouseCapture();
         }
 
         private void PaneHeader_MouseMove(object sender, MouseEventArgs e)
         {
-            var header = (Border)sender;
+            var header = (FrameworkElement)sender;
             if (!header.IsMouseCaptured || e.LeftButton != MouseButtonState.Pressed || dragging != null)
                 return;
             var delta = e.GetPosition(header) - dragOrigin;
@@ -375,15 +383,16 @@ namespace Assets_Editor
                 Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance)
                 return;
 
-            var pane = panes.Single(p => p.View == header.TemplatedParent);
+            var pane = panes.Single(p => p.View == header.TemplatedParent || p.FloatingWindow == header.TemplatedParent);
             header.ReleaseMouseCapture();
             if (pane.Layout.DisableAutoDock && pane.FloatingWindow is { } floating)
             {
                 floating.DragMove();
                 return;
             }
-            var offset = header.TranslatePoint(dragOrigin, pane.View);
-            var size = pane.View.RenderSize;
+            FrameworkElement surface = pane.FloatingWindow is { } host ? host : pane.View;
+            var offset = header.TranslatePoint(dragOrigin, surface);
+            var size = surface.RenderSize;
             bool cancelled = false;
             void CheckCancel(object sender, QueryContinueDragEventArgs args) => cancelled = args.EscapePressed;
             header.QueryContinueDrag += CheckCancel;
