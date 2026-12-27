@@ -27,7 +27,6 @@ public partial class ProficiencyView
     private Point levelStart;
     private bool movingLevel;
     private Border? highlightedLevel;
-    private static readonly Brush LevelHighlight = new SolidColorBrush(Color.FromArgb(65, 104, 221, 225));
     private sealed record RecordDrag(ProficiencyView Owner, int[] Ids);
     private bool changingSelection;
     private bool batchChange;
@@ -207,7 +206,12 @@ public partial class ProficiencyView
             lastColumn = (JArray)bonus.Parent!;
         }
         foreach (var (bonus, tile) in tiles)
-            tile.Background = selectedPerks.Contains(bonus) ? Brushes.DarkCyan : Brushes.Transparent;
+        {
+            if (selectedPerks.Contains(bonus))
+                tile.SetResourceReference(Panel.BackgroundProperty, "MaterialDesignSelection");
+            else
+                tile.Background = Brushes.Transparent;
+        }
     }
 
     private void PerkPressed(Grid tile, JObject bonus, MouseButtonEventArgs e)
@@ -400,9 +404,10 @@ public partial class ProficiencyView
 
     private static void SetLevelHighlight(Border column, bool active)
     {
-        column.Background = active ? LevelHighlight : null;
+        if (active) column.SetResourceReference(Border.BackgroundProperty, "EditorAccentTint");
+        else column.ClearValue(Border.BackgroundProperty);
         var header = (DockPanel)((DockPanel)column.Child).Children[0];
-        header.Background = active ? Brushes.Teal : Brushes.DarkSlateGray;
+        header.SetResourceReference(Panel.BackgroundProperty, active ? "MaterialDesignSelection" : "MaterialDesignToolBarBackground");
     }
 
     private void BeginSheetSelection(MouseButtonEventArgs e)

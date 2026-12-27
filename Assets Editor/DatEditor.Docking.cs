@@ -179,7 +179,7 @@ namespace Assets_Editor
             {
                 Owner = this,
                 Title = (string)view.Header,
-                Style = (Style)FindResource("MaterialDesignWindow"),
+                Style = (Style)FindResource("EditorWindow"),
                 WindowStyle = WindowStyle.None,
                 ResizeMode = ResizeMode.CanResize,
                 ShowInTaskbar = false,

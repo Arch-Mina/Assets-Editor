@@ -99,9 +99,6 @@ namespace Assets_Editor
                 UpdateLegacyOutputPathState();
             }
 
-            // set current theme
-            DarkModeToggle.IsChecked = MainWindow.IsDarkModeSet();
-
             A_FlagAutomapColorPicker.AvailableColors.Clear();
             for (int x = 0; x <= 215; x++)
             {
@@ -161,10 +158,8 @@ namespace Assets_Editor
                 ConfigureLegacyFlags();
         }
 
-        private void DarkModeToggle_Checked(object sender, RoutedEventArgs e)
-        {
-            MainWindow.SetCurrentTheme(DarkModeToggle.IsChecked ?? false);
-        }
+        private void Themes_Click(object sender, RoutedEventArgs e) =>
+            new ThemeManagerWindow { Owner = this }.ShowDialog();
 
         private void Exit_Click(object sender, RoutedEventArgs e) => Close();
         private void NumberValidationTextBox(object sender, TextCompositionEventArgs e)

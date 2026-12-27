@@ -8,7 +8,7 @@
         Title="Add to Collection" Height="450" Width="580"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         ResizeMode="CanResize" MinHeight="320" MinWidth="420"
-        Style="{StaticResource MaterialDesignWindow}">
+        Style="{StaticResource EditorWindow}">
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>

@@ -605,44 +605,25 @@ namespace Assets_Editor
             using var edit = BeginProjectEdit("import objects", allGroups: true);
             int totalFilesToImport = openFileDialog.FileNames.Length;
 
-            // Simple WinForms progress window (keeps things lightweight and animated)
-            var progressForm = new System.Windows.Forms.Form()
+            var label = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis };
+            var progressBar = new ProgressBar
             {
-                Width = 600,
-                Height = 130,
-                FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog,
-                StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen,
-                Text = "Importing...",
-                TopMost = true,
-                MinimizeBox = false,
-                MaximizeBox = false
-            };
-
-            var label = new System.Windows.Forms.Label()
-            {
-                AutoSize = false,
-                Width = 590,
                 Height = 20,
-                Left = 10,
-                Top = 10,
-                TextAlign = System.Drawing.ContentAlignment.MiddleLeft,
-                Text = $"Preparing to import {totalFilesToImport} file(s)..."
-            };
-            progressForm.Controls.Add(label);
-
-            var progressBar = new System.Windows.Forms.ProgressBar()
-            {
-                Width = 550,
-                Height = 20,
-                Left = 10,
-                Top = 40,
-                Minimum = 0,
+                Margin = new Thickness(0, 10, 0, 0),
                 Maximum = totalFilesToImport,
-                Style = totalFilesToImport > 1 ? System.Windows.Forms.ProgressBarStyle.Continuous : System.Windows.Forms.ProgressBarStyle.Marquee
+                IsIndeterminate = totalFilesToImport <= 1
             };
-            progressForm.Controls.Add(progressBar);
-
-            // Show the progress window non-modally so the UI thread can still pump messages
+            var progressForm = new Window
+            {
+                Style = (Style)FindResource("EditorWindow"),
+                Width = 600,
+                SizeToContent = SizeToContent.Height,
+                ResizeMode = ResizeMode.NoResize,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                Title = "Importing...",
+                Topmost = true,
+                Content = new StackPanel { Margin = new Thickness(12), Children = { label, progressBar } }
+            };
             progressForm.Show();
 
             bool hasErrors = false;
@@ -693,7 +674,7 @@ namespace Assets_Editor
                 }
 
                 // Update progress UI and allow it to repaint
-                if (progressBar.Style != System.Windows.Forms.ProgressBarStyle.Marquee)
+                if (!progressBar.IsIndeterminate)
                 {
                     progressBar.Value = Math.Min(progressBar.Maximum, importedCount);
                 }

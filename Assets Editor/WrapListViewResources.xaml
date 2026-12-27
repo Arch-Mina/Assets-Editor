@@ -36,7 +36,7 @@
                 <ControlTemplate TargetType="ListViewItem">
                     <Grid Background="Transparent">
                         <Border x:Name="Hover" Background="{DynamicResource MaterialDesignBody}" Opacity="0"/>
-                        <Border x:Name="Selection" Background="{DynamicResource MaterialDesignBody}" Opacity="0"/>
+                        <Border x:Name="Selection" Background="{DynamicResource MaterialDesignSelection}" Opacity="0"/>
                         <GridViewRowPresenter x:Name="Columns" Content="{TemplateBinding Content}"
                                               Columns="{TemplateBinding GridView.ColumnCollection}" VerticalAlignment="Center"/>
                         <ContentPresenter x:Name="Tile" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -53,7 +53,7 @@
                             <Setter TargetName="Hover" Property="Opacity" Value="0.05"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Selection" Property="Opacity" Value="0.085"/>
+                            <Setter TargetName="Selection" Property="Opacity" Value="0.7"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -77,7 +77,7 @@
             </Grid.RowDefinitions>
             <Image Style="{StaticResource TilePreview}" Source="{Binding Image}"/>
             <TextBlock Grid.Row="1" Text="{Binding Id}" HorizontalAlignment="Center" FontSize="11" TextTrimming="CharacterEllipsis"/>
-            <Ellipse Width="6" Height="6" VerticalAlignment="Top" HorizontalAlignment="Left" Fill="DodgerBlue"
+            <Ellipse Width="6" Height="6" VerticalAlignment="Top" HorizontalAlignment="Left" Fill="{DynamicResource EditorAccent}"
                      Visibility="{Binding Exported, Converter={StaticResource TileExportVisibility}}"/>
         </Grid>
     </DataTemplate>

@@ -23,7 +23,7 @@ internal sealed class ProficiencyDialog : Window
         this.record = record;
         Closed += (_, _) => missilePreviews.Clear();
         Owner = GetWindow(parent);
-        Style = (Style)parent.FindResource("MaterialDesignWindow");
+        Style = (Style)parent.FindResource("EditorWindow");
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Title = title;
         Width = 480;

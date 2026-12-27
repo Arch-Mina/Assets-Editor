@@ -1,0 +1,47 @@
+[
+  {
+    "name": "Glacier", "base": "Light",
+    "colors": {
+      "Primary": "#185B95", "Secondary": "#008477",
+      "Window": "#EFF6FB", "Surface": "#FCFEFF", "Toolbar": "#DDECF7",
+      "Text": "#142F48", "Muted": "#49637A", "Divider": "#B4CDDF", "Selection": "#BBDDF7",
+      "Waveform": "#1472AA", "TrackBorder": "#225D81"
+    }
+  },
+  {
+    "name": "Sandstone", "base": "Light",
+    "colors": {
+      "Primary": "#924128", "Secondary": "#467055",
+      "Window": "#FAF4E9", "Surface": "#FFFCF5", "Toolbar": "#F0E4CF",
+      "Text": "#382C25", "Muted": "#695747", "Divider": "#D4C1A5", "Selection": "#F0D0B7",
+      "Waveform": "#397464", "TrackBorder": "#305C4F"
+    }
+  },
+  {
+    "name": "Midnight", "base": "Dark",
+    "colors": {
+      "Primary": "#899EFF", "Secondary": "#62D4EE",
+      "Window": "#101523", "Surface": "#1A2236", "Toolbar": "#0B101D",
+      "Text": "#EEF2FF", "Muted": "#A6B4D3", "Divider": "#394664", "Selection": "#33456D",
+      "Waveform": "#65DAEC", "TrackBorder": "#428BAB"
+    }
+  },
+  {
+    "name": "Evergreen", "base": "Dark",
+    "colors": {
+      "Primary": "#58C7A0", "Secondary": "#E9C679",
+      "Window": "#122520", "Surface": "#20362F", "Toolbar": "#0D1C19",
+      "Text": "#E7F7EF", "Muted": "#A7C6B9", "Divider": "#405F52", "Selection": "#30594B",
+      "Waveform": "#E9C679", "TrackBorder": "#B18F50"
+    }
+  },
+  {
+    "name": "Ember", "base": "Dark",
+    "colors": {
+      "Primary": "#FF926C", "Secondary": "#E2AEDC",
+      "Window": "#241B20", "Surface": "#36272C", "Toolbar": "#1C1418",
+      "Text": "#FFF0E6", "Muted": "#D4B5AF", "Divider": "#60434A", "Selection": "#653B35",
+      "Waveform": "#FFB461", "TrackBorder": "#D16F47"
+    }
+  }
+]

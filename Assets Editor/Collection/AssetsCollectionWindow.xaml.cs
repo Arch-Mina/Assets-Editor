@@ -558,18 +558,14 @@ namespace Assets_Editor.Collection
 
         private Border BuildRemovableChip(string tag)
         {
-            // Lightweight "chip" — a bordered pill with a text label and an X
-            // button that pops the tag out of the editing list. Keeps the
-            // styling dependency-free so it renders the same in every theme.
             var border = new Border
             {
                 BorderThickness = new Thickness(1),
-                BorderBrush = TryFindResource("MaterialDesignDivider") as System.Windows.Media.Brush
-                              ?? System.Windows.Media.Brushes.Gray,
                 CornerRadius = new CornerRadius(12),
                 Margin = new Thickness(0, 0, 6, 6),
                 Padding = new Thickness(8, 2, 4, 2),
             };
+            border.SetResourceReference(Border.BorderBrushProperty, "MaterialDesignDivider");
             var stack = new StackPanel { Orientation = Orientation.Horizontal };
             stack.Children.Add(new TextBlock
             {

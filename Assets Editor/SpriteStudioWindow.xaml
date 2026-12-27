@@ -11,7 +11,7 @@
         Height="800"
         MinWidth="850"
         MinHeight="700"
-        Style="{StaticResource MaterialDesignWindow}">
+        Style="{StaticResource EditorWindow}">
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -253,7 +253,7 @@
                               Height="5"
                               HorizontalAlignment="Stretch"
                               VerticalAlignment="Center"
-                              Background="Gray"
+                              Background="{DynamicResource MaterialDesignDivider}"
                               ShowsPreview="True"
                               Visibility="Collapsed"/>
 

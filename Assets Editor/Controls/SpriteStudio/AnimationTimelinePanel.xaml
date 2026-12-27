@@ -6,7 +6,7 @@
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              mc:Ignorable="d"
              d:DesignHeight="250" d:DesignWidth="900"
-             Background="#FF1E1E1E">
+             Background="{DynamicResource MaterialDesignPaper}">
     <UserControl.Resources>
         <DrawingBrush x:Key="TimelineCheckerBrush"
                       Viewport="0,0,12,12"
@@ -41,8 +41,8 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
                         <Border x:Name="Bd"
-                                Background="#FF2C2C2C"
-                                BorderBrush="#FF555555"
+                                Background="{DynamicResource MaterialDesignToolBarBackground}"
+                                BorderBrush="{DynamicResource MaterialDesignDivider}"
                                 BorderThickness="1"
                                 CornerRadius="2"
                                 Padding="2">
@@ -50,12 +50,12 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FFFF9800"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource EditorAccent}"/>
                                 <Setter TargetName="Bd" Property="BorderThickness" Value="2"/>
-                                <Setter TargetName="Bd" Property="Background" Value="#FF3A3020"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource MaterialDesignSelection}"/>
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF888888"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource MaterialDesignBodyLight}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -64,7 +64,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Border BorderBrush="#FF666666" BorderThickness="0,1,0,0">
+    <Border BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="0,1,0,0">
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="260"/>
@@ -98,9 +98,9 @@
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                         <CheckBox x:Name="LoopCheckBox" Content="Loop" IsChecked="True"
-                                  FontSize="10" Foreground="#FFCCCCCC" Margin="0,0,6,0"
+                                  FontSize="10" Foreground="{DynamicResource MaterialDesignBody}" Margin="0,0,6,0"
                                   VerticalAlignment="Center"/>
-                        <TextBlock Text="Spd" Foreground="#FFAAAAAA" FontSize="10"
+                        <TextBlock Text="Spd" Foreground="{DynamicResource MaterialDesignBodyLight}" FontSize="10"
                                    VerticalAlignment="Center" Margin="0,0,2,0"/>
                         <Slider x:Name="SpeedSlider" Width="56" Minimum="0.5" Maximum="3"
                                 Value="1" TickFrequency="0.25" IsSnapToTickEnabled="True"
@@ -116,13 +116,13 @@
                         </ComboBox>
                     </StackPanel>
                     <TextBlock x:Name="FrameCounterText" Text="0 / 0"
-                               Foreground="#FFAAAAAA" FontSize="10"
+                               Foreground="{DynamicResource MaterialDesignBodyLight}" FontSize="10"
                                HorizontalAlignment="Center" Margin="0,2,0,0"/>
                 </StackPanel>
 
                 <Border x:Name="PreviewFrame"
                         Background="{StaticResource TimelineCheckerBrush}"
-                        BorderBrush="#FF555555" BorderThickness="1"
+                        BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="1"
                         ClipToBounds="True" MinHeight="160">
                     <ScrollViewer x:Name="PreviewScroll"
                                   HorizontalScrollBarVisibility="Auto"
@@ -147,7 +147,7 @@
             <!-- Filmstrip + actions -->
             <DockPanel Grid.Column="1" Margin="4,4,6,4">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,4">
-                    <TextBlock Text="Timeline" Foreground="White" FontSize="11" FontWeight="SemiBold"
+                    <TextBlock Text="Timeline" Foreground="{DynamicResource MaterialDesignBody}" FontSize="11" FontWeight="SemiBold"
                                VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <Button Content="Add Selected" Padding="8,2" FontSize="10" Margin="0,0,4,0"
                             ToolTip="Add currently selected canvas sprites (left→right)"
@@ -162,7 +162,7 @@
                     <Button Content="Clear" Padding="8,2" FontSize="10" Margin="0,0,8,0"
                             Click="ClearButton_Click"/>
                     <CheckBox x:Name="ReplaceCheckBox" Content="Replace on Add"
-                              FontSize="10" Foreground="#FFCCCCCC"
+                              FontSize="10" Foreground="{DynamicResource MaterialDesignBody}"
                               VerticalAlignment="Center" Margin="0,0,8,0"
                               ToolTip="When checked, Add Selected replaces the strip instead of appending"/>
                     <Button Content="◀" Width="28" Height="22" Padding="0" FontSize="11" Margin="0,0,2,0"
@@ -201,7 +201,7 @@
                             <StackPanel Width="72" ToolTip="{Binding Label}">
                                 <Border x:Name="ThumbBorder" Height="64"
                                         Background="{StaticResource TimelineCheckerBrush}"
-                                        BorderBrush="#FF444444" BorderThickness="1" ClipToBounds="True"
+                                        BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="1" ClipToBounds="True"
                                         PreviewMouseLeftButtonDown="FrameCell_PreviewMouseLeftButtonDown">
                                     <Image Source="{Binding Thumbnail}"
                                            Stretch="Uniform"
@@ -213,7 +213,7 @@
                                               ToolTip="Include in Play / Prev / Next"
                                               Click="PlaybackCheckBox_Click"/>
                                     <TextBlock Text="{Binding IndexLabel}"
-                                               Foreground="#FFCCCCCC" FontSize="9"
+                                               Foreground="{DynamicResource MaterialDesignBody}" FontSize="9"
                                                VerticalAlignment="Center" Margin="2,0,0,0"/>
                                 </StackPanel>
                             </StackPanel>

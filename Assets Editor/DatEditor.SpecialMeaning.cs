@@ -53,7 +53,7 @@ internal sealed class SpecialMeaningDialog : Window
         this.original = original;
         Owner = editor;
         Title = "Special Meaning Appearances";
-        Style = (Style)editor.FindResource("MaterialDesignWindow");
+        Style = (Style)editor.FindResource("EditorWindow");
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
         Width = 660;

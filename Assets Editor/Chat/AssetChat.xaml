@@ -49,7 +49,7 @@
                 </DockPanel>
             </Border>
             <RichTextBox x:Name="Scroll" IsReadOnly="True" IsUndoEnabled="False" IsDocumentEnabled="True"
-                         VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent" Padding="0" Style="{x:Null}">
+                         VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent" Padding="0" Style="{StaticResource EditorTextInput}">
                 <FlowDocument PagePadding="0"/>
             </RichTextBox>
             <ScrollViewer x:Name="ConversationList" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -74,7 +74,7 @@
                 <TextBlock DockPanel.Dock="Right" Text="Effort" VerticalAlignment="Center" Margin="8,0,5,0"/>
                 <ComboBox x:Name="Model" DisplayMemberPath="Label" SelectionChanged="ModelChanged"/>
             </DockPanel>
-            <emoji:RichTextBox x:Name="Input" AcceptsReturn="True" MinHeight="52" MaxHeight="132" Padding="7"
+            <emoji:RichTextBox x:Name="Input" Style="{StaticResource EditorTextInput}" AcceptsReturn="True" MinHeight="52" MaxHeight="132" Padding="7"
                      VerticalScrollBarVisibility="Auto" md:HintAssist.Hint="Ask about your assets…"
                      PreviewKeyDown="InputKey" TextChanged="InputChanged">
                 <FlowDocument PagePadding="0"><Paragraph Margin="0"/></FlowDocument>
@@ -119,7 +119,7 @@
                     Only send assets and attachments you want to share with your chosen provider. Changes require approval.
                 </TextBlock>
                 <TextBlock Text="Custom instructions" FontWeight="SemiBold" Margin="0,12,0,5"/>
-                <emoji:RichTextBox x:Name="Prompt" MinHeight="88" MaxHeight="220" VerticalScrollBarVisibility="Auto"
+                <emoji:RichTextBox x:Name="Prompt" Style="{StaticResource EditorTextInput}" MinHeight="88" MaxHeight="220" VerticalScrollBarVisibility="Auto"
                                    AcceptsReturn="True" Padding="7">
                     <FlowDocument PagePadding="0"><Paragraph Margin="0"/></FlowDocument>
                 </emoji:RichTextBox>

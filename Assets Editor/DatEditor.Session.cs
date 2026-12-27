@@ -67,7 +67,7 @@ namespace Assets_Editor
             {
                 Owner = this,
                 Title = "Unsaved changes",
-                Style = (Style)FindResource("MaterialDesignWindow"),
+                Style = (Style)FindResource("EditorWindow"),
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 SizeToContent = SizeToContent.WidthAndHeight,
                 ResizeMode = ResizeMode.NoResize,

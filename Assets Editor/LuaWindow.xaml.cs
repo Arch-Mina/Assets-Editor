@@ -1,12 +1,10 @@
 using Assets_editor;
-using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Highlighting;
 using ICSharpCode.AvalonEdit.Highlighting.Xshd;
 using LiveChartsCore;
 using LiveChartsCore.Defaults;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
-using MaterialDesignThemes.Wpf;
 using MoonSharp.Interpreter;
 using SkiaSharp;
 using System;
@@ -136,25 +134,13 @@ public partial class LuaWindow : Window, INotifyPropertyChanged {
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    private void OnBackgroundChanged(object? sender, EventArgs e) {
-        if (LuaCodeEditor.Background is SolidColorBrush brush) {
-            LoadSyntaxForTheme(IsDarkMode());
-        }
-    }
-
-    private void ListenForThemeChanges() {
-        var descriptor = DependencyPropertyDescriptor.FromProperty(
-            TextEditor.BackgroundProperty, typeof(TextEditor));
-
-        descriptor?.AddValueChanged(LuaCodeEditor, OnBackgroundChanged);
-    }
-
     public LuaWindow() {
         InitializeComponent();
         DataContext = this;
         InitializeLuaEngine();
-        InitializeTextEditor();
-        ListenForThemeChanges();
+        LoadSyntaxForTheme(EditorTheme.IsDark);
+        EditorTheme.BaseChanged += LoadSyntaxForTheme;
+        Closed += (_, _) => EditorTheme.BaseChanged -= LoadSyntaxForTheme;
         Results = "Lua Script Editor ready. Write your code and click Execute.";
 
         // Initialize script manager
@@ -251,12 +237,6 @@ return generateChartData()
         }
     }
 
-    private static bool IsDarkMode() {
-        var palette = new PaletteHelper();
-        ITheme theme = palette.GetTheme();
-        return theme.GetBaseTheme() == BaseTheme.Dark;
-    }
-
     private void LoadSyntaxForTheme(bool darkMode) {
         string xshdFile = darkMode ? DarkSyntaxFile : LightSyntaxFile;
 
@@ -271,10 +251,6 @@ return generateChartData()
             // Optional: log error
             Console.WriteLine($"Failed to load XSHD syntax: {ex.Message}");
         }
-    }
-
-    private void InitializeTextEditor() {
-        LoadSyntaxForTheme(IsDarkMode());
     }
 
     private void FlushPrintInternal() {
@@ -984,6 +960,7 @@ return generateChartData()
 
     private string ShowInputDialog(string message, string title, string defaultValue = "") {
         var inputDialog = new Window() {
+            Style = (Style)FindResource("EditorWindow"),
             Title = title,
             Width = 400,
             Height = 180,

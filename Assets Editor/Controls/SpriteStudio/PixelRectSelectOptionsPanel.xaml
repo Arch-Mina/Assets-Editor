@@ -8,6 +8,6 @@
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
         <TextBlock Text="Pixel Select" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
         <TextBlock Text="Drag on a sprite to select pixels (snapped to pixel grid). Shift: add  |  Alt: subtract  |  Ctrl+Arrow / Ctrl+Drag: move"
-                   VerticalAlignment="Center" Foreground="#FF666666" FontSize="11"/>
+                   VerticalAlignment="Center" Foreground="{DynamicResource MaterialDesignBodyLight}" FontSize="11"/>
     </StackPanel>
 </UserControl>

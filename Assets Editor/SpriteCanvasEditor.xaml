@@ -54,8 +54,8 @@
 
         <!-- Left Toolbox -->
         <Border Grid.Row="0" Grid.Column="0" Grid.RowSpan="3"
-                Background="#FFF0F0F0" 
-                BorderBrush="#FFCCCCCC" 
+                Background="{DynamicResource MaterialDesignToolBarBackground}"
+                BorderBrush="{DynamicResource MaterialDesignDivider}"
                 BorderThickness="0,0,1,0">
             <WrapPanel HorizontalAlignment="Center">
                 <TextBlock Text="Tools" FontWeight="Bold" Width="65" HorizontalAlignment="Center"/>
@@ -136,7 +136,7 @@
                 </Button>
                 
                 <!-- Separator -->
-                <Separator  Width="65" HorizontalAlignment="Center" Background="#FFCCCCCC"/>
+                <Separator  Width="65" HorizontalAlignment="Center" Background="{DynamicResource MaterialDesignDivider}"/>
                 
                 <!-- Align Tools -->
                 <TextBlock Text="Align" FontWeight="Bold" Width="65" HorizontalAlignment="Center"/>
@@ -190,7 +190,7 @@
                 </Button>
                 
                 <!-- Separator -->
-                <Separator  Width="65" HorizontalAlignment="Center" Background="#FFCCCCCC"/>
+                <Separator  Width="65" HorizontalAlignment="Center" Background="{DynamicResource MaterialDesignDivider}"/>
                 
                 <!-- Layer Management -->
                 <TextBlock Text="Layers"  FontWeight="Bold" Width="65" HorizontalAlignment="Center"/>
@@ -206,7 +206,7 @@
                 </Button>
 
                 <!-- Separator -->
-                <Separator  Width="65" HorizontalAlignment="Center" Background="#FFCCCCCC"/>
+                <Separator  Width="65" HorizontalAlignment="Center" Background="{DynamicResource MaterialDesignDivider}"/>
                 
                 <!-- Transform Tools -->
                 <TextBlock Text="Transform" FontWeight="Bold" Width="65" HorizontalAlignment="Center"/>
@@ -257,7 +257,7 @@
                 </Button>
 
                 <!-- Separator -->
-                <Separator  Width="65" HorizontalAlignment="Center" Background="#FFCCCCCC"/>
+                <Separator  Width="65" HorizontalAlignment="Center" Background="{DynamicResource MaterialDesignDivider}"/>
                 
                 <!-- Info Button -->
                 <Button x:Name="InfoTool" Width="30" Height="30" ToolTip="Show Help &amp; Shortcuts (F1)"
@@ -268,8 +268,8 @@
 
         <!-- Grid Controls + Tool Options -->
         <Border Grid.Row="0" Grid.Column="2" 
-                Background="#FFF8F8F8" 
-                BorderBrush="#FFCCCCCC" 
+                Background="{DynamicResource MaterialDesignPaper}"
+                BorderBrush="{DynamicResource MaterialDesignDivider}"
                 BorderThickness="0,0,0,1">
             <StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="10,5" VerticalAlignment="Center">
@@ -294,8 +294,8 @@
                 </StackPanel>
                 <Border x:Name="ToolOptionsHost"
                         Visibility="Collapsed"
-                        Background="#FFF0F0F0"
-                        BorderBrush="#FFCCCCCC"
+                        Background="{DynamicResource MaterialDesignToolBarBackground}"
+                        BorderBrush="{DynamicResource MaterialDesignDivider}"
                         BorderThickness="0,1,0,0"
                         Padding="10,6">
                     <ContentPresenter x:Name="ToolOptionsPresenter"/>
@@ -305,8 +305,8 @@
 
         <!-- Top Ruler -->
         <Border Grid.Row="1" Grid.Column="2" 
-                Background="#FFF5F5F5" 
-                BorderBrush="#FFCCCCCC" 
+                Background="{DynamicResource MaterialDesignToolBarBackground}"
+                BorderBrush="{DynamicResource MaterialDesignDivider}"
                 BorderThickness="0,0,0,1">
             <Canvas x:Name="TopRuler" Height="30"
                     Background="Transparent"/>
@@ -314,8 +314,8 @@
 
         <!-- Left Ruler -->
         <Border Grid.Row="2" Grid.Column="1" 
-                Background="#FFF5F5F5" 
-                BorderBrush="#FFCCCCCC" 
+                Background="{DynamicResource MaterialDesignToolBarBackground}"
+                BorderBrush="{DynamicResource MaterialDesignDivider}"
                 BorderThickness="0,0,1,0">
             <Canvas x:Name="LeftRuler" Width="30"
                     Background="Transparent"/>
@@ -323,12 +323,12 @@
 
         <!-- Corner pieces -->
         <Border Grid.Row="0" Grid.Column="1" 
-                Background="#FFF8F8F8" 
-                BorderBrush="#FFCCCCCC" 
+                Background="{DynamicResource MaterialDesignPaper}"
+                BorderBrush="{DynamicResource MaterialDesignDivider}"
                 BorderThickness="0,0,1,1"/>
         <Border Grid.Row="1" Grid.Column="1" 
-                Background="#FFF5F5F5" 
-                BorderBrush="#FFCCCCCC" 
+                Background="{DynamicResource MaterialDesignToolBarBackground}"
+                BorderBrush="{DynamicResource MaterialDesignDivider}"
                 BorderThickness="0,0,1,1"/>
 
         <!-- Main Canvas Area with checkerboard background and inner ScrollViewer -->
@@ -421,8 +421,8 @@
         
         <!-- Right Panel - Sprite List -->
         <Border Grid.Row="0" Grid.Column="3" Grid.RowSpan="3"
-                Background="#FFF8F8F8" 
-                BorderBrush="#FFCCCCCC" 
+                Background="{DynamicResource MaterialDesignPaper}"
+                BorderBrush="{DynamicResource MaterialDesignDivider}"
                 BorderThickness="1,0,0,0">
             <Grid>
                 <Grid.RowDefinitions>
@@ -433,7 +433,7 @@
                 </Grid.RowDefinitions>
                 
                 <!-- Panel Header -->
-                <Border Grid.Row="0" Background="#FFE0E0E0" BorderBrush="#FFCCCCCC" BorderThickness="0,0,0,1">
+                <Border Grid.Row="0" Background="{DynamicResource MaterialDesignToolBarBackground}" BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="0,0,0,1">
                     <TextBlock Text="Sprites In Canvas" FontWeight="Bold" HorizontalAlignment="Center" Margin="10,5"/>
                 </Border>
                 
@@ -462,8 +462,8 @@
                         </ListBox.ContextMenu>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="White" 
-                                        BorderBrush="#FFCCCCCC" 
+                                <Border Background="{DynamicResource MaterialDesignCardBackground}"
+                                        BorderBrush="{DynamicResource MaterialDesignDivider}"
                                         BorderThickness="1" 
                                         Margin="5" 
                                         Padding="5"
@@ -493,7 +493,7 @@
                                         <Border Grid.Row="0" Grid.RowSpan="3" Grid.Column="0"
                                                 Width="32" Height="32"
                                                 Background="{StaticResource CheckerboardBrush}"
-                                                BorderBrush="#FFCCCCCC" 
+                                                BorderBrush="{DynamicResource MaterialDesignDivider}"
                                                 BorderThickness="1"
                                                 Margin="0,0,10,0">
                                             <Image Source="{Binding Source}" 
@@ -512,14 +512,14 @@
                                         <TextBlock Grid.Row="1" Grid.Column="1"
                                                    Text="{Binding Dimensions}" 
                                                    FontSize="9" 
-                                                   Foreground="#FF666666"
+                                                   Foreground="{DynamicResource MaterialDesignBodyLight}"
                                                    Margin="0,2,0,0"/>
                                         
                                         <!-- Position -->
                                         <TextBlock Grid.Row="2" Grid.Column="1"
                                                    Text="{Binding Position}" 
                                                    FontSize="9" 
-                                                   Foreground="#FF666666"
+                                                   Foreground="{DynamicResource MaterialDesignBodyLight}"
                                                    Margin="0,2,0,0"/>
 
                                         <StackPanel Grid.Row="0" Grid.RowSpan="3" Grid.Column="2"
@@ -572,8 +572,8 @@
                 </ScrollViewer>
                 
                 <!-- Sprite Info Box -->
-                <Border Grid.Row="2" x:Name="SpriteInfoBox" Background="#FFE8E8E8" IsEnabled="False"
-                        BorderBrush="#FFCCCCCC" 
+                <Border Grid.Row="2" x:Name="SpriteInfoBox" Background="{DynamicResource MaterialDesignToolBarBackground}" IsEnabled="False"
+                        BorderBrush="{DynamicResource MaterialDesignDivider}"
                         BorderThickness="0,1,0,0"
                         Padding="8">
                     <Grid>
@@ -623,17 +623,17 @@
                         <!-- Selected Sprite Info -->
                         <TextBlock Grid.Row="2" x:Name="SelectedSpriteInfo" 
                                    Text="No sprite selected" FontSize="9" 
-                                   Foreground="#FF666666" Margin="0,5,0,0" 
+                                   Foreground="{DynamicResource MaterialDesignBodyLight}" Margin="0,5,0,0"
                                    TextWrapping="Wrap" HorizontalAlignment="Center"/>
                     </Grid>
                 </Border>
 
                 <!-- Color Adjustment Panel -->
-                <Border Grid.Row="3" BorderBrush="#FFCCCCCC" BorderThickness="0,1,0,0">
+                <Border Grid.Row="3" BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="0,1,0,0">
                     <Expander x:Name="ColorAdjustExpander"
                               Header="Color Adjust"
                               IsExpanded="False"
-                              Background="#FFEFEFEF">
+                              Background="{DynamicResource MaterialDesignToolBarBackground}">
                         <Grid x:Name="ColorAdjustPanel" IsEnabled="False" Margin="6,4,6,6">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
@@ -703,11 +703,11 @@
                                        Text="0" FontSize="10" VerticalAlignment="Center"
                                        TextAlignment="Right"/>
 
-                            <Separator Grid.Row="4" Grid.ColumnSpan="3" Margin="0,4,0,4" Background="#FFCCCCCC"/>
+                            <Separator Grid.Row="4" Grid.ColumnSpan="3" Margin="0,4,0,4" Background="{DynamicResource MaterialDesignDivider}"/>
 
                             <!-- Red tint -->
                             <TextBlock Grid.Row="5" Grid.Column="0" Text="R:" FontSize="10" VerticalAlignment="Center"
-                                       Foreground="#CC0000"/>
+                                       Foreground="{DynamicResource EditorRedChannel}"/>
                             <Slider   Grid.Row="5" Grid.Column="1" x:Name="RedTintSlider"
                                       Minimum="-100" Maximum="100" Value="0"
                                       SmallChange="1" LargeChange="10"
@@ -720,7 +720,7 @@
 
                             <!-- Green tint -->
                             <TextBlock Grid.Row="6" Grid.Column="0" Text="G:" FontSize="10" VerticalAlignment="Center"
-                                       Foreground="#006600"/>
+                                       Foreground="{DynamicResource EditorGreenChannel}"/>
                             <Slider   Grid.Row="6" Grid.Column="1" x:Name="GreenTintSlider"
                                       Minimum="-100" Maximum="100" Value="0"
                                       SmallChange="1" LargeChange="10"
@@ -733,7 +733,7 @@
 
                             <!-- Blue tint -->
                             <TextBlock Grid.Row="7" Grid.Column="0" Text="B:" FontSize="10" VerticalAlignment="Center"
-                                       Foreground="#0044AA"/>
+                                       Foreground="{DynamicResource EditorBlueChannel}"/>
                             <Slider   Grid.Row="7" Grid.Column="1" x:Name="BlueTintSlider"
                                       Minimum="-100" Maximum="100" Value="0"
                                       SmallChange="1" LargeChange="10"
@@ -786,15 +786,15 @@
 
         <!-- Status bar for coordinates, zoom level, etc. -->
         <Border Grid.Row="4" Grid.ColumnSpan="4" 
-                Background="#FFF5F5F5" 
-                BorderBrush="#FFCCCCCC" 
+                Background="{DynamicResource MaterialDesignToolBarBackground}"
+                BorderBrush="{DynamicResource MaterialDesignDivider}"
                 BorderThickness="0,1,0,0"
                 Height="25">
             <StackPanel Orientation="Horizontal" Margin="10,0">
                 <TextBlock x:Name="CoordinatesText" Text="X: 0, Y: 0" Margin="0,0,20,0" VerticalAlignment="Center"/>
                 <TextBlock x:Name="ZoomText" Text="Zoom: 100%" Margin="0,0,20,0" VerticalAlignment="Center"/>
                 <TextBlock x:Name="GridText" Text="Grid: 32x32, ON" Margin="0,0,20,0" VerticalAlignment="Center"/>
-                <TextBlock x:Name="SelectionSizeText" Text="Selection: None" Margin="0,0,20,0" VerticalAlignment="Center" Foreground="#FF0066CC"/>
+                <TextBlock x:Name="SelectionSizeText" Text="Selection: None" Margin="0,0,20,0" VerticalAlignment="Center" Foreground="{DynamicResource EditorAccent}"/>
                 <CheckBox x:Name="ShowLoupeCheckBox"
                           Content="Loupe"
                           ToolTip="Show a mouse-following zoom preview in the bottom-right"
@@ -822,19 +822,19 @@
                 HorizontalAlignment="Right"
                 VerticalAlignment="Bottom"
                 Margin="0,0,10,10"
-                Background="#F2151515"
-                BorderBrush="#FFAAAAAA"
+                Background="{DynamicResource MaterialDesignCardBackground}"
+                BorderBrush="{DynamicResource MaterialDesignDivider}"
                 BorderThickness="1"
                 CornerRadius="2"
                 Visibility="Collapsed"
                 Panel.ZIndex="800"
                 IsHitTestVisible="True">
             <DockPanel>
-                <Border DockPanel.Dock="Top" Background="#FF2C2C2C" Padding="6,4">
+                <Border DockPanel.Dock="Top" Background="{DynamicResource MaterialDesignToolBarBackground}" Padding="6,4">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Loupe" Foreground="White" FontSize="11" FontWeight="SemiBold"
+                        <TextBlock Text="Loupe" Foreground="{DynamicResource MaterialDesignBody}" FontSize="11" FontWeight="SemiBold"
                                    VerticalAlignment="Center" Margin="0,0,10,0"/>
-                        <TextBlock Text="Zoom" Foreground="#FFCCCCCC" FontSize="10"
+                        <TextBlock Text="Zoom" Foreground="{DynamicResource MaterialDesignBody}" FontSize="10"
                                    VerticalAlignment="Center" Margin="0,0,4,0"/>
                         <ComboBox x:Name="LoupeZoomCombo"
                                   Width="58"
@@ -849,7 +849,7 @@
                             <ComboBoxItem Content="16×" Tag="16"/>
                         </ComboBox>
                         <TextBlock x:Name="LoupeCoordText"
-                                   Foreground="#FFAAAAAA"
+                                   Foreground="{DynamicResource MaterialDesignBodyLight}"
                                    FontSize="10"
                                    VerticalAlignment="Center"
                                    Margin="10,0,0,0"
@@ -860,7 +860,7 @@
                       HorizontalAlignment="Center">
                     <Border x:Name="LoupeView"
                             Background="#FF000000"
-                            BorderBrush="#FF666666"
+                            BorderBrush="{DynamicResource MaterialDesignDivider}"
                             BorderThickness="1"
                             SnapsToDevicePixels="True">
                         <Border.LayoutTransform>
@@ -890,8 +890,7 @@
         <!-- Standardize Dialog -->
         <materialDesign:DialogHost x:Name="StandardizeDialogHost"
                                   Identifier="SpriteCanvasStandardize"
-                                  Placement="Center" 
-                                  OverlayBackground="Gray">
+                                  Placement="Center">
             <materialDesign:DialogHost.DialogContent>
                 <StackPanel Margin="20" MinWidth="300">
                     <TextBlock x:Name="StandardizeTitleText" 
@@ -970,8 +969,7 @@
         <!-- Rotate by Angle Dialog -->
         <materialDesign:DialogHost x:Name="RotateAngleDialogHost"
                                   Identifier="SpriteCanvasRotateAngle"
-                                  Placement="Center"
-                                  OverlayBackground="Gray">
+                                  Placement="Center">
             <materialDesign:DialogHost.DialogContent>
                 <StackPanel Margin="20" MinWidth="280">
                     <TextBlock Text="Rotate by Angle"

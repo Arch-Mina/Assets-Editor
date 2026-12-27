@@ -1,7 +1,6 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 
 namespace Assets_Editor.Controls.SpriteStudio
 {
@@ -53,7 +52,7 @@ namespace Assets_Editor.Controls.SpriteStudio
         public void SetAssignmentStatus(string text, bool hasManual)
         {
             AssignmentStatusText.Text = text;
-            AssignmentStatusText.Foreground = hasManual ? Brushes.DarkGreen : Brushes.Gray;
+            AssignmentStatusText.SetResourceReference(TextBlock.ForegroundProperty, hasManual ? "EditorSuccess" : "MaterialDesignBodyLight");
             ClearManualButton.IsEnabled = hasManual;
         }
 

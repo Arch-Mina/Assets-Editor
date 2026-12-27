@@ -37,6 +37,18 @@ Assets Editor is an open-source tool designed for modifying and managing client 
 #### Usage
 - Download the latest release from the [Releases](https://github.com/Arch-Mina/Assets-Editor/releases) page.
 
+#### Themes
+
+Open **Themes** from the start window or the DAT editor. Select a built-in theme and choose **New from selected** to create an editable copy. Click a swatch to change a color or use its reset arrow to inherit the base color. **Save and apply** stores your themes and selection in `Settings.json`. **Cancel** reverts the preview.
+
+**Export** and **Import** share one theme as JSON. The file only needs the base and any color overrides. For example, this theme changes just two colors.
+
+```json
+{"name":"Harbor","base":"Dark","colors":{"Primary":"#367C92","Window":"#18252D"}}
+```
+
+Colors accept `#RRGGBB` or `#AARRGGBB`. Missing, unknown or invalid colors leave the rest of the theme usable.
+
 #### Legacy export
 
 Assets Editor can export modern assets to legacy `.dat/.spr` profiles for 8.60 and 11/15.x clients. See the [legacy export guide](docs/legacy-export.md) for CLI commands, UI output behavior, profile contracts, validation, and `itemFlag.otml` sidecar details.

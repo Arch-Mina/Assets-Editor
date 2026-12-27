@@ -31,7 +31,7 @@ public partial class DatEditor
             MinWidth = 680,
             MinHeight = 350,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Style = (Style)FindResource("MaterialDesignWindow")
+            Style = (Style)FindResource("EditorWindow")
         };
         picker.SelectId(A_FlagProficiency.IsChecked == true ? A_FlagProficiencyId.Value : null);
         bool selected = dialog.ShowDialog() == true;
@@ -58,7 +58,7 @@ public partial class DatEditor
             var window = new Window
             {
                 Owner = this, Title = "Proficiency Editor", Content = view,
-                Style = (Style)FindResource("MaterialDesignWindow"),
+                Style = (Style)FindResource("EditorWindow"),
                 Width = 1120, Height = 650, MinWidth = 720, MinHeight = 400,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 ShowInTaskbar = false

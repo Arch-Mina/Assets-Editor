@@ -3,12 +3,12 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
         Title="Bestiary Editor" Width="870" Height="610" MinWidth="720" MinHeight="480"
-        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Style="{StaticResource MaterialDesignWindow}">
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Style="{StaticResource EditorWindow}">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <DataTemplate x:Key="OutfitColor">
             <StackPanel Orientation="Horizontal">
-                <Border Background="{Binding Brush}" Width="22" Height="18" Margin="0,0,6,0" BorderThickness="1" BorderBrush="Gray"/>
+                <Border Background="{Binding Brush}" Width="22" Height="18" Margin="0,0,6,0" BorderThickness="1" BorderBrush="{DynamicResource MaterialDesignDivider}"/>
                 <TextBlock Text="{Binding Index}"/>
             </StackPanel>
         </DataTemplate>
@@ -70,11 +70,11 @@
                             <ColumnDefinition Width="150"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <Button x:Name="Preview" Height="158" Padding="0" Background="#26353A" BorderThickness="0"
+                        <Button x:Name="Preview" Height="158" Padding="0" Background="{DynamicResource MaterialDesignToolBarBackground}" BorderThickness="0"
                                 ToolTip="Choose outfit or item" Click="ChooseOutfit">
                             <StackPanel>
                                 <Image x:Name="Sprite" Width="112" Height="112" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
-                                <TextBlock x:Name="LookId" Foreground="White" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                                <TextBlock x:Name="LookId" Foreground="{DynamicResource MaterialDesignBody}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
                             </StackPanel>
                         </Button>
                         <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">

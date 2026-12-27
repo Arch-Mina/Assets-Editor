@@ -42,9 +42,11 @@
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
                     <Setter Property="Background" Value="{DynamicResource PrimaryHueLightBrush}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource PrimaryHueLightForegroundBrush}"/>
                 </Trigger>
                 <Trigger Property="IsPressed" Value="True">
                     <Setter Property="Background" Value="{DynamicResource PrimaryHueDarkBrush}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource PrimaryHueDarkForegroundBrush}"/>
                 </Trigger>
                 <Trigger Property="IsEnabled" Value="False">
                     <Setter Property="Opacity" Value="0.55"/>
@@ -120,7 +122,7 @@
                     Content="{md:PackIcon Plus}" ToolTip="Add level" Click="AddLevelClicked"/>
             <Grid>
             <ScrollViewer x:Name="Sheet" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Focusable="True"
-                          Background="#183E40" ScrollChanged="SheetScrollChanged" PreviewMouseWheel="SheetWheel" PreviewMouseDown="SheetMouseDown"
+                          Background="{DynamicResource MaterialDesignCardBackground}" ScrollChanged="SheetScrollChanged" PreviewMouseWheel="SheetWheel" PreviewMouseDown="SheetMouseDown"
                           PreviewMouseMove="SheetMouseMove" PreviewMouseUp="SheetMouseUp" LostMouseCapture="SheetLostCapture">
                 <UniformGrid x:Name="Levels" Rows="1" VerticalAlignment="Stretch">
                     <UniformGrid.LayoutTransform>
@@ -129,7 +131,7 @@
                 </UniformGrid>
             </ScrollViewer>
             <Canvas IsHitTestVisible="False" ClipToBounds="True">
-                <Border x:Name="Marquee" Visibility="Collapsed" BorderBrush="#80DFFF" BorderThickness="1" Background="#3380DFFF"/>
+                <Border x:Name="Marquee" Visibility="Collapsed" BorderBrush="{DynamicResource EditorAccent}" BorderThickness="1" Background="{DynamicResource EditorAccentTint}"/>
             </Canvas>
             </Grid>
         </DockPanel>

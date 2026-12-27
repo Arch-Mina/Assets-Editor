@@ -6,7 +6,7 @@
         xmlns:local="clr-namespace:Assets_Editor" xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls" xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit" xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
         Title="SprEditor" Height="640" MinHeight="610" Width="700"
-        Style="{StaticResource MaterialDesignWindow}">
+        Style="{StaticResource EditorWindow}">
     <Window.CommandBindings>
         <CommandBinding Command="Paste" Executed="OnPaste"/>
         <CommandBinding Command="Delete" Executed="OnDelete"/>
@@ -18,7 +18,7 @@
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
     </Window.Resources>
     <Grid x:Name="MainContent" HorizontalAlignment="Center" VerticalAlignment="Stretch" IsHitTestVisible="{Binding ElementName=NewSheetDialogHost, Path=IsOpen, Mode=OneWay, Converter={StaticResource BooleanInverter}}">
-        <materialDesign:DialogHost Grid.Row="1" x:Name="NewSheetDialogHost" OverlayBackground="Gray" >
+        <materialDesign:DialogHost Grid.Row="1" x:Name="NewSheetDialogHost">
             <materialDesign:DialogHost.DialogContent>
                 <StackPanel Margin="16">
                     <TextBlock Text="Choose New Sheet Size"/>
@@ -45,9 +45,9 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <GroupBox Header="Current Sheet Viewer" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,0,10,0">
-                    <WrapPanel x:Name="SheetWrap" ScrollViewer.VerticalScrollBarVisibility="Disabled" Background="#FFEAEAEA" Width="400" Height="400"/>
+                    <WrapPanel x:Name="SheetWrap" ScrollViewer.VerticalScrollBarVisibility="Disabled" Background="{DynamicResource MaterialDesignToolBarBackground}" Width="400" Height="400"/>
                 </GroupBox>
-                <Border Grid.Row="1" BorderThickness="1" BorderBrush="#FF673AB7" Margin="10,10,10,0">
+                <Border Grid.Row="1" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" Margin="10,10,10,0">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <Button x:Name="UndoButton" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Undo (Ctrl+Z)" Click="Undo_Click" Content="{materialDesign:PackIcon Undo}"/>
                         <Button x:Name="RedoButton" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Redo (Ctrl+Y)" Click="Redo_Click" Content="{materialDesign:PackIcon Redo}"/>
@@ -68,11 +68,11 @@
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="30"/>
                     </Grid.RowDefinitions>
-                    <Border Grid.Row="0" BorderThickness="1" BorderBrush="#FF673AB7" Margin="0,5,0,0" >
+                    <Border Grid.Row="0" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" Margin="0,5,0,0" >
                         <StackPanel Orientation="Vertical">
                             <Label Content="Search Sprite Sheet" HorizontalAlignment="Center" VerticalAlignment="Top"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Height="25">
-                                <xctk:IntegerUpDown x:Name="A_SearchSprId" Width="120" Minimum="0" ValueChanged="FilterChanged" Background="{DynamicResource MaterialDesignLightSeparatorBackground}"/>
+                                <xctk:IntegerUpDown x:Name="A_SearchSprId" Width="120" Minimum="0" ValueChanged="FilterChanged" Background="{DynamicResource MaterialDesignToolBarBackground}"/>
                                 <ToggleButton x:Name="SearchSpr" Width="36" Height="25" Padding="0" Checked="FilterChanged" Unchecked="FilterChanged">
                                     <ToggleButton.Style>
                                         <Style TargetType="ToggleButton" BasedOn="{StaticResource MaterialDesignFlatPrimaryToggleButton}">
@@ -113,11 +113,11 @@
                         </ListView.View>
                         <xctk:MagnifierManager.Magnifier>
                             <xctk:Magnifier
-                               Background="White"
+                               Background="{DynamicResource MaterialDesignCardBackground}"
                                Radius="80"
                                ZoomFactor="0.3"
                                FrameType="Circle"
-                               BorderBrush="#FFC72035"
+                               BorderBrush="{DynamicResource PrimaryHueMidBrush}"
                                BorderThickness="2"
                                Width="160"
                                Height="160"
@@ -125,7 +125,7 @@
                                ZoomFactorOnMouseWheel="0.5"/>
                         </xctk:MagnifierManager.Magnifier>
                     </ListView>
-                    <Border Grid.Row="2" BorderThickness="1" BorderBrush="#FF673AB7" Height="30">
+                    <Border Grid.Row="2" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" Height="30">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                             <Button x:Name="CreateSheet" Style="{StaticResource MaterialDesignIconButton}" ToolTip="Create New Sheet" materialDesign:RippleAssist.IsDisabled="True" HorizontalAlignment="Left" VerticalAlignment="Center" Click="CreateSheet_Click">
                                 <materialDesign:PackIcon Kind="ImagePlus" Width="25" Height="25"/>

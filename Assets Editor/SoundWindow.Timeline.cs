@@ -23,7 +23,7 @@ public partial class SoundWindow
 
     private readonly Dictionary<string, (float[] Peaks, double Duration)> waveCache = new();
 
-    private sealed class WaveRow : FrameworkElement
+    internal sealed class WaveRow : FrameworkElement
     {
         public string File;
         public double Duration, Pitch = 1, Delay;
@@ -32,9 +32,19 @@ public partial class SoundWindow
         public TextBlock Label;
         public Border Badge;
         public double Left, WidthOnAxis;
-        private static readonly Pen BorderPen = new(Brushes.Teal, 1);
         public CancellationTokenSource Loading;
-        private static readonly Pen WavePen = new(Brushes.LightSeaGreen, 1.5);
+        private static readonly DependencyProperty WavePenProperty = RegisterPen("WavePen");
+        private static readonly DependencyProperty BorderPenProperty = RegisterPen("BorderPen");
+
+        private static DependencyProperty RegisterPen(string name) => DependencyProperty.Register(
+            name, typeof(Pen), typeof(WaveRow), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public WaveRow()
+        {
+            SetResourceReference(WavePenProperty, "EditorWaveformPen");
+            SetResourceReference(BorderPenProperty, "EditorTrackBorderPen");
+        }
+
         private StreamGeometry waveform;
         private float[] samples = [];
         private double renderedWidth;
@@ -90,10 +100,10 @@ public partial class SoundWindow
             if (Duration <= 0 || Left >= ActualWidth || Left + WidthOnAxis <= 0) return;
             if (waveform == null || renderedWidth != WidthOnAxis || renderedHeight != ActualHeight)
                 BuildWaveform();
-            dc.DrawRoundedRectangle(Brushes.Transparent, BorderPen,
+            dc.DrawRoundedRectangle(Brushes.Transparent, (Pen)GetValue(BorderPenProperty),
                 new Rect(Left, 1, WidthOnAxis, Math.Max(0, ActualHeight - 2)), 3, 3);
             dc.PushTransform(new TranslateTransform(Left, 0));
-            dc.DrawGeometry(null, WavePen, waveform);
+            dc.DrawGeometry(null, (Pen)GetValue(WavePenProperty), waveform);
             dc.Pop();
         }
     }
@@ -143,7 +153,8 @@ public partial class SoundWindow
         for (double time = first; time <= origin + VisibleDuration; time += interval)
         {
             double x = LabelWidth + (time - origin) * Scale;
-            var tick = new Border { Width = 1, Height = 6, Background = Foreground };
+            var tick = new Border { Width = 1, Height = 6 };
+            tick.SetResourceReference(Border.BackgroundProperty, "MaterialDesignBody");
             Canvas.SetLeft(tick, x);
             Canvas.SetTop(tick, 21);
             Ruler.Children.Add(tick);

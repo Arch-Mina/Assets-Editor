@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit"
         Title="History" Width="380" Height="460" MinWidth="320" MinHeight="280"
-        Style="{StaticResource MaterialDesignWindow}" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+        Style="{StaticResource EditorWindow}" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <DockPanel Margin="16">
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
             <TextBlock Text="History limit" VerticalAlignment="Center"/>

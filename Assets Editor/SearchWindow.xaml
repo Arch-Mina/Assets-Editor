@@ -8,7 +8,7 @@
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
         Title="SearchWindow" Height="860" Width="600"
-        Style="{StaticResource MaterialDesignWindow}">
+        Style="{StaticResource EditorWindow}">
     <Grid HorizontalAlignment="Center" VerticalAlignment="Stretch">
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>

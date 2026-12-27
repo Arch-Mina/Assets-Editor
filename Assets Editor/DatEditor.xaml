@@ -8,7 +8,7 @@
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
         Title="DatEditor" Height="880" Width="1220" MinWidth="780" MinHeight="480" materialDesign:ShadowAssist.CacheMode="{x:Null}" Loaded="Window_Loaded"
-        Style="{StaticResource MaterialDesignWindow}">
+        Style="{StaticResource EditorWindow}">
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -24,6 +24,31 @@
             <Setter Property="Height" Value="28"/>
             <Setter Property="Padding" Value="4"/>
             <Setter Property="Foreground" Value="{DynamicResource PrimaryHueMidForegroundBrush}"/>
+        </Style>
+        <Style x:Key="PreviewToggle" TargetType="ToggleButton">
+            <Setter Property="Foreground" Value="{DynamicResource EditorAccent}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4" Height="28">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource EditorAccentTint}"/>
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource PrimaryHueMidBrush}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource PrimaryHueMidForegroundBrush}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.45"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
         <Style x:Key="ToolPane" TargetType="HeaderedContentControl">
             <Setter Property="Template">
@@ -99,7 +124,7 @@
                 <Binding ElementName="LegacyCompileDialog" Path="IsOpen"/>
             </MultiBinding>
         </Grid.IsHitTestVisible>
-        <materialDesign:DialogHost x:Name="ComppileDialogHost" OverlayBackground="Gray">
+        <materialDesign:DialogHost x:Name="ComppileDialogHost">
             <materialDesign:DialogHost.DialogContent>
                 <GroupBox x:Name="CompileBox" Header="Export To Legacy" Width="620">
                     <Grid >
@@ -166,7 +191,7 @@
                 </GroupBox>
             </materialDesign:DialogHost.DialogContent>
         </materialDesign:DialogHost>
-        <materialDesign:DialogHost x:Name="LegacyCompileDialog" OverlayBackground="Gray" >
+        <materialDesign:DialogHost x:Name="LegacyCompileDialog">
             <materialDesign:DialogHost.DialogContent>
                 <GroupBox x:Name="LegacyCompileBox" Header="Compile Client" Width="300">
                     <Grid >
@@ -187,7 +212,7 @@
                 </GroupBox>
             </materialDesign:DialogHost.DialogContent>
         </materialDesign:DialogHost>
-        <materialDesign:DialogHost x:Name="CompileToImagesDialogHost" OverlayBackground="Gray" >
+        <materialDesign:DialogHost x:Name="CompileToImagesDialogHost">
             <materialDesign:DialogHost.DialogContent>
                 <GroupBox x:Name="CompileToImagesBox" Header="Export As Images" Width="500">
                     <Grid>
@@ -382,11 +407,13 @@
                         </MenuItem>
                     </MenuItem>
                 </Menu>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,10,0">
-                    <Label Content="Light" VerticalAlignment="Center"/>
-                    <ToggleButton x:Name="DarkModeToggle" Margin="5,0,5,0" Checked="DarkModeToggle_Checked" Unchecked="DarkModeToggle_Checked"/>
-                    <Label Content="Dark" VerticalAlignment="Center"/>
-                </StackPanel>
+                <Button Click="Themes_Click" Style="{StaticResource MaterialDesignFlatButton}"
+                        ToolTip="Manage themes" Padding="10,0" Margin="0,0,6,0" HorizontalAlignment="Right">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="Palette" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock Text="Themes" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
             </DockPanel>
             <local:MessageStatus x:Name="StatusBar" DockPanel.Dock="Bottom" Height="24" Margin="6,0,6,6"/>
             <Grid Margin="6" ClipToBounds="True">
@@ -440,7 +467,7 @@
                                 <GridViewColumn Header="Exported" Width="20">
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Ellipse Width="7" Height="7" Fill="Blue" ToolTip="Export List" Visibility="{Binding Exported, Converter={StaticResource BoolToVis}, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <Ellipse Width="7" Height="7" Fill="{DynamicResource EditorAccent}" ToolTip="Export List" Visibility="{Binding Exported, Converter={StaticResource BoolToVis}, UpdateSourceTrigger=PropertyChanged}"/>
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
@@ -455,7 +482,7 @@
                             </GridView>
                         </ListView.View>
                     </local:AssetListView>
-                    <xctk:IntegerUpDown Grid.Row="2" x:Name="ObjListViewSelectedIndex" ParsingNumberStyle="Integer" ValueChanged="ObjListViewSelectedIndex_ValueChanged" Minimum="0" Focusable="False" Margin="0,5,0,0" Background="{DynamicResource MaterialDesignLightSeparatorBackground}"/>
+                    <xctk:IntegerUpDown Grid.Row="2" x:Name="ObjListViewSelectedIndex" ParsingNumberStyle="Integer" ValueChanged="ObjListViewSelectedIndex_ValueChanged" Minimum="0" Focusable="False" Margin="0,5,0,0" Background="{DynamicResource MaterialDesignToolBarBackground}"/>
                     <Border Grid.Row="3" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" Margin="-1,5,-1,0">
                         <Grid Margin="3,0">
                             <Grid.ColumnDefinitions>
@@ -735,11 +762,11 @@
                                         </StackPanel>
                                         <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20">
                                             <Label Content="Name:" Width="65" Padding="0,0,0,0" Margin="5,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <TextBox x:Name="A_FlagName" Width="240" Style="{StaticResource MaterialDesignComboBoxEditableTextBox}" FontWeight="Medium" VerticalAlignment="Center" Height="20"/>
+                                            <TextBox x:Name="A_FlagName" Width="240" Style="{StaticResource EditorTextInput}" FontWeight="Medium" VerticalAlignment="Center" Height="20"/>
                                         </StackPanel>
                                         <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20">
                                             <Label Content="Description:" Width="65" Padding="0,0,0,0" Margin="5,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <TextBox x:Name="A_FlagDescription" Width="240" Style="{StaticResource MaterialDesignComboBoxEditableTextBox}" FontWeight="Medium" VerticalAlignment="Center" Height="20"/>
+                                            <TextBox x:Name="A_FlagDescription" Width="240" Style="{StaticResource EditorTextInput}" FontWeight="Medium" VerticalAlignment="Center" Height="20"/>
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
                                             <CheckBox x:Name="A_FlagWrap" Content="Wrap" Width="150"/>
@@ -832,9 +859,9 @@
                                                     </ComboBoxItem>
                                                 </ComboBox>
                                             </StackPanel>
-                                            <DataGrid x:Name="A_FlagNPCData" Height="153" HorizontalAlignment="Left" Margin="0,5,0,0" AutoGenerateColumns="False" CanUserReorderColumns="False" CanUserResizeColumns="true" CanUserResizeRows="False" FontSize="11">
+                                            <DataGrid x:Name="A_FlagNPCData" Style="{StaticResource EditorTable}" Height="153" HorizontalAlignment="Left" Margin="0,5,0,0" AutoGenerateColumns="False" CanUserReorderColumns="False" CanUserResizeColumns="true" CanUserResizeRows="False" FontSize="11">
                                                 <DataGrid.ColumnHeaderStyle>
-                                                    <Style TargetType="{x:Type DataGridColumnHeader}">
+                                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource EditorColumnHeader}">
                                                         <Setter Property="FontSize" Value="10"/>
                                                     </Style>
                                                 </DataGrid.ColumnHeaderStyle>
@@ -873,7 +900,7 @@
                                                             <Setter TargetName="Grip" Property="Height" Value="40"/>
                                                         </Trigger>
                                                         <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource MaterialDesignTextForeground}"/>
+                                                            <Setter Property="Background" Value="{DynamicResource MaterialDesignBody}"/>
                                                         </Trigger>
                                                     </ControlTemplate.Triggers>
                                                 </ControlTemplate>
@@ -920,7 +947,7 @@
                                             <xctk:ColorPicker x:Name="SprBackgroundPicker" Width="24" Height="24" VerticalAlignment="Center"
                                                               ShowDropDownButton="False" SelectedColor="Gray" ShowTabHeaders="False"
                                                               AdvancedTabHeader="False" ColorMode="ColorCanvas" ToolTip="Background color"/>
-                                            <Button Style="{StaticResource MaterialDesignFlatButton}" Foreground="{DynamicResource PrimaryHueMidBrush}"
+                                            <Button Style="{StaticResource MaterialDesignFlatButton}" Foreground="{DynamicResource EditorAccent}"
                                                     Width="35" Height="35" Padding="0"
                                                     Margin="5,0,0,0" Click="ResetBackground_Click" ToolTip="Reset background color"
                                                     AutomationProperties.Name="Reset background color">
@@ -931,52 +958,31 @@
                                             <Label Content="Zoom:" VerticalAlignment="Center"/>
                                             <Slider x:Name="ZoomSlider" Width="150" MinWidth="70" Minimum="0.1" Maximum="4" Value="1" TickFrequency="0.1"
                                                     IsSnapToTickEnabled="True" Margin="5" VerticalAlignment="Center"/>
-                                            <Button Style="{StaticResource MaterialDesignFlatButton}" Foreground="{DynamicResource PrimaryHueMidBrush}"
+                                            <Button Style="{StaticResource MaterialDesignFlatButton}" Foreground="{DynamicResource EditorAccent}"
                                                     Width="35" Height="35" Padding="0"
                                                     Click="ResetZoom_Click" ToolTip="Reset zoom" AutomationProperties.Name="Reset zoom">
 														<materialDesign:PackIcon Kind="Restore" Width="20" Height="20"/>
                                             </Button>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                            <ToggleButton x:Name="ShowTextureGrid" Style="{StaticResource MaterialDesignFlatPrimaryToggleButton}"
+                                            <ToggleButton x:Name="ShowTextureGrid" Style="{StaticResource PreviewToggle}"
                                                           Width="35" Height="35" Click="BoundsPreviewChanged" ToolTip="Show sprite grid">
                                                 <materialDesign:PackIcon Kind="Grid" Width="20" Height="20"/>
                                             </ToggleButton>
-                                            <ToggleButton x:Name="ShowBoundingBox" Style="{StaticResource MaterialDesignFlatPrimaryToggleButton}"
+                                            <ToggleButton x:Name="ShowBoundingBox" Style="{StaticResource PreviewToggle}"
                                                           Width="35" Height="35" Click="BoundsPreviewChanged" ToolTip="Show bounding box">
                                                 <materialDesign:PackIcon Kind="VectorRectangle" Width="20" Height="20"/>
                                             </ToggleButton>
-                                            <ToggleButton x:Name="ShowBoundingSquare" Style="{StaticResource MaterialDesignFlatPrimaryToggleButton}"
+                                            <ToggleButton x:Name="ShowBoundingSquare" Style="{StaticResource PreviewToggle}"
                                                           Width="35" Height="35" Click="BoundsPreviewChanged" ToolTip="Show bounding square">
                                                 <materialDesign:PackIcon Kind="VectorSquare" Width="20" Height="20"/>
                                             </ToggleButton>
                                                 <StackPanel Orientation="Horizontal" Margin="6,0,0,0">
                                                     <StackPanel.Resources>
-                                                        <Style TargetType="RadioButton">
+                                                        <Style TargetType="RadioButton" BasedOn="{StaticResource PreviewToggle}">
                                                             <Setter Property="GroupName" Value="TextureRepeat"/>
                                                             <Setter Property="Width" Value="26"/>
                                                             <Setter Property="Height" Value="35"/>
-                                                            <Setter Property="Foreground" Value="{DynamicResource PrimaryHueMidBrush}"/>
-                                                            <Setter Property="Template">
-                                                                <Setter.Value>
-                                                                    <ControlTemplate TargetType="RadioButton">
-                                                                        <Border x:Name="Surface" Background="Transparent" CornerRadius="4" Height="28">
-                                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                                        </Border>
-                                                                        <ControlTemplate.Triggers>
-                                                                            <Trigger Property="IsMouseOver" Value="True">
-                                                                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource PrimaryHueMidBrush}"/>
-                                                                                <Setter TargetName="Surface" Property="Opacity" Value="0.8"/>
-                                                                                <Setter Property="Foreground" Value="{DynamicResource PrimaryHueMidForegroundBrush}"/>
-                                                                            </Trigger>
-                                                                            <Trigger Property="IsChecked" Value="True">
-                                                                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource PrimaryHueMidBrush}"/>
-                                                                                <Setter Property="Foreground" Value="{DynamicResource PrimaryHueMidForegroundBrush}"/>
-                                                                            </Trigger>
-                                                                        </ControlTemplate.Triggers>
-                                                                    </ControlTemplate>
-                                                                </Setter.Value>
-                                                            </Setter>
                                                             <EventSetter Event="Click" Handler="BoundsPreviewChanged"/>
                                                         </Style>
                                                     </StackPanel.Resources>
@@ -1036,7 +1042,7 @@
                                             </StackPanel>
                                             <StackPanel x:Name="OutfitOptions" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0">
                                                 <StackPanel.Resources>
-                                                    <Style TargetType="ToggleButton" BasedOn="{StaticResource MaterialDesignFlatPrimaryToggleButton}">
+                                                    <Style TargetType="ToggleButton" BasedOn="{StaticResource PreviewToggle}">
                                                         <Setter Property="Width" Value="30"/>
                                                         <Setter Property="Height" Value="30"/>
                                                         <Setter Property="Padding" Value="0"/>
@@ -1067,12 +1073,13 @@
                                         <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,5">
                                             <StackPanel x:Name="PreviewSelectors" Orientation="Horizontal" Visibility="Collapsed">
                                                 <StackPanel.Resources>
-                                                    <Style TargetType="Label">
+                                                    <Style TargetType="Label" BasedOn="{StaticResource {x:Type Label}}">
+                                                        <Setter Property="Foreground" Value="{DynamicResource MaterialDesignBody}"/>
                                                         <Setter Property="Width" Value="60"/>
                                                         <Setter Property="VerticalAlignment" Value="Center"/>
                                                         <Setter Property="VerticalContentAlignment" Value="Center"/>
                                                     </Style>
-                                                    <Style TargetType="xctk:IntegerUpDown">
+                                                    <Style TargetType="xctk:IntegerUpDown" BasedOn="{StaticResource EditorInput}">
                                                         <Setter Property="Width" Value="80"/>
                                                         <Setter Property="Height" Value="28"/>
                                                         <Setter Property="VerticalAlignment" Value="Center"/>
@@ -1088,7 +1095,7 @@
                                                 <StackPanel Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center">
                                                     <Label Content="Layer"/>
                                                     <xctk:IntegerUpDown x:Name="PreviewLayer" Value="1" ValueChanged="PreviewIndexChanged"/>
-                                                    <ToggleButton x:Name="SprAllLayers" Style="{StaticResource MaterialDesignFlatPrimaryToggleButton}"
+                                                    <ToggleButton x:Name="SprAllLayers" Style="{StaticResource PreviewToggle}"
                                                                   Width="35" Height="35" Margin="5,0,0,0" Checked="PreviewLayersChanged" Unchecked="PreviewLayersChanged"
                                                                   ToolTip="Show all layers. Turn off to drop sprites into the editor.">
                                                         <materialDesign:PackIcon Kind="Layers" Width="20" Height="20"/>
@@ -1105,7 +1112,7 @@
                                         <Grid x:Name="PreviewArea" Grid.Row="1" Margin="5">
                                             <ScrollViewer x:Name="TextureScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
                                                 <Border x:Name="TextureSurface" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                        BorderBrush="#FF4F4F4F" Background="{Binding SelectedColor, ElementName=SprBackgroundPicker, Converter={StaticResource NullableColorToBrushConverter} }"
+                                                        BorderBrush="{DynamicResource MaterialDesignDivider}" Background="{Binding SelectedColor, ElementName=SprBackgroundPicker, Converter={StaticResource NullableColorToBrushConverter} }"
                                                         PreviewMouseWheel="TextureSurface_MouseWheel" PreviewMouseDown="TextureSurface_MouseDown"
                                                         PreviewMouseMove="TextureSurface_MouseMove" PreviewMouseUp="TextureSurface_MouseUp"
                                                         LostMouseCapture="TextureSurface_LostMouseCapture">
@@ -1149,7 +1156,7 @@
                                                 <Setter Property="Height" Value="16"/>
                                                 <Setter Property="Margin" Value="8,0,0,0"/>
                                                 <Setter Property="VerticalAlignment" Value="Center"/>
-                                                <Setter Property="Foreground" Value="{DynamicResource PrimaryHueMidBrush}"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource EditorAccent}"/>
                                                 <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
                                             </Style>
                                         </StackPanel.Resources>
@@ -1218,19 +1225,17 @@
                                                     <xctk:IntegerUpDown Grid.Column="1" x:Name="A_SprBounding" Margin="6,0" Minimum="0" Maximum="384" ValueChanged="A_Texture_ValueChanged"/>
                                                     <Button Grid.Column="2" Content="Auto-detect" Padding="6,0" Click="AutoDetectBounds_Click"/>
                                                 </Grid>
-                                                <DataGrid x:Name="BoxPerDirection" Height="200" MinColumnWidth="64" AutoGenerateColumns="False" CanUserReorderColumns="False" CanUserResizeColumns="False" CanUserResizeRows="False" RowEditEnding="BoxPerDirection_RowEditEnding" CanUserSortColumns="False" CanUserDeleteRows="False">
+                                                <DataGrid x:Name="BoxPerDirection" Style="{StaticResource EditorTable}" Height="200" MinColumnWidth="64" AutoGenerateColumns="False" CanUserReorderColumns="False" CanUserResizeColumns="False" CanUserResizeRows="False" RowEditEnding="BoxPerDirection_RowEditEnding" CanUserSortColumns="False" CanUserDeleteRows="False">
                                                     <DataGrid.ContextMenu>
                                                         <ContextMenu>
                                                             <MenuItem Header="Delete Row" Click="BoxPerDirection_Delete"/>
                                                         </ContextMenu>
                                                     </DataGrid.ContextMenu>
                                                     <DataGrid.ColumnHeaderStyle>
-                                                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+                                                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource EditorColumnHeader}">
                                                             <Setter Property="FontSize" Value="12"/>
-                                                            <Setter Property="Foreground" Value="{DynamicResource MaterialDesignBody}"/>
                                                             <Setter Property="HorizontalContentAlignment" Value="Left"/>
                                                             <Setter Property="Padding" Value="16,0"/>
-                                                            <Setter Property="Background" Value="{DynamicResource MaterialDesignLightSeparatorBackground}"/>
                                                         </Style>
                                                     </DataGrid.ColumnHeaderStyle>
                                                     <DataGrid.Columns>
@@ -1333,7 +1338,7 @@
                                                                         <Setter Property="Background" Value="Transparent"/>
                                                                         <Style.Triggers>
                                                                             <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                                                                <Setter Property="Background" Value="{DynamicResource PrimaryHueLightBrush}"/>
+                                                                                <Setter Property="Background" Value="{DynamicResource MaterialDesignSelection}"/>
                                                                             </DataTrigger>
                                                                         </Style.Triggers>
                                                                     </Style>
@@ -1345,7 +1350,7 @@
                                                                     <ColumnDefinition/>
                                                                 </Grid.ColumnDefinitions>
                                                                 <Grid.Resources>
-                                                                    <Style TargetType="xctk:IntegerUpDown">
+                                                                    <Style TargetType="xctk:IntegerUpDown" BasedOn="{StaticResource EditorInput}">
                                                                         <Setter Property="Minimum" Value="0"/>
                                                                         <Setter Property="Maximum" Value="2147483647"/>
                                                                         <Setter Property="Height" Value="28"/>
@@ -1368,7 +1373,7 @@
                                                     <Button x:Name="SprApplyForAll" Content="Apply to all frames" Padding="8,0"
                                                             Click="SprApplyForAll_Click"/>
                                                     <materialDesign:PackIcon Kind="HelpCircle" Width="16" Height="16" Margin="8,0,0,0"
-                                                                             VerticalAlignment="Center" Foreground="{DynamicResource PrimaryHueMidBrush}"
+                                                                             VerticalAlignment="Center" Foreground="{DynamicResource EditorAccent}"
                                                                              ToolTip="Copies Min and Max from the highlighted frame to all frames in this group. Double-click a frame to select it."/>
                                                 </StackPanel>
                                             </StackPanel>
@@ -1424,7 +1429,7 @@
                             </GridView>
                         </ListView.View>
                     </local:AssetListView>
-                    <xctk:IntegerUpDown Grid.Row="1" Grid.Column="0" x:Name="SprListViewSelectedIndex" ParsingNumberStyle="Integer" Value="0" ValueChanged="SprListViewSelectedIndex_ValueChanged" Minimum="0" Focusable="False" Background="{DynamicResource MaterialDesignLightSeparatorBackground}"/>
+                    <xctk:IntegerUpDown Grid.Row="1" Grid.Column="0" x:Name="SprListViewSelectedIndex" ParsingNumberStyle="Integer" Value="0" ValueChanged="SprListViewSelectedIndex_ValueChanged" Minimum="0" Focusable="False" Background="{DynamicResource MaterialDesignToolBarBackground}"/>
                     <Border Grid.Row="2" Grid.Column="0" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Top" HorizontalAlignment="Stretch" Margin="0,5,0,5">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                             <StackPanel.Resources>

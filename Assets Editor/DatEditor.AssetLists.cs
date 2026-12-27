@@ -452,7 +452,7 @@ public partial class DatEditor
         {
             var bounds = new Rect(AdornedElement.RenderSize);
             bounds.Inflate(-1, -1);
-            drawing.DrawRoundedRectangle(null, new Pen(Brushes.DeepSkyBlue, 2), bounds, 3, 3);
+            drawing.DrawRoundedRectangle(null, new Pen((Brush)FindResource("EditorAccent"), 2), bounds, 3, 3);
         }
     }
 

@@ -38,6 +38,6 @@
                 ToolTip="Uncheck all islands" Click="SelectNoneButton_Click"/>
 
         <TextBlock x:Name="StatusText" Text="Select a sheet, then Detect"
-                   VerticalAlignment="Center" Foreground="#FF666666" FontSize="11"/>
+                   VerticalAlignment="Center" Foreground="{DynamicResource MaterialDesignBodyLight}" FontSize="11"/>
     </StackPanel>
 </UserControl>

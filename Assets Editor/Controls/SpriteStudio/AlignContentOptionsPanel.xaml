@@ -28,7 +28,7 @@
                   VerticalAlignment="Center"
                   Margin="0,0,12,0"/>
 
-        <Separator Width="1" Margin="0,2,12,2" Background="#FFCCCCCC"/>
+        <Separator Width="1" Margin="0,2,12,2" Background="{DynamicResource MaterialDesignDivider}"/>
 
         <ToggleButton x:Name="PickPivotToggle"
                       Content="Pick Pivot"
@@ -49,7 +49,7 @@
                    Text="No pivot"
                    VerticalAlignment="Center"
                    Margin="0,0,12,0"
-                   Foreground="#FF666666"
+                   Foreground="{DynamicResource MaterialDesignBodyLight}"
                    FontSize="11"
                    MinWidth="120"/>
 
@@ -61,7 +61,7 @@
 
         <TextBlock Text="Pivot overrides H/V when set"
                    VerticalAlignment="Center"
-                   Foreground="#FF666666"
+                   Foreground="{DynamicResource MaterialDesignBodyLight}"
                    FontSize="11"/>
     </StackPanel>
 </UserControl>

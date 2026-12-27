@@ -235,13 +235,13 @@ namespace Assets_Editor
 
         private void ApplyBorderFocus(Border border)
         {
-            border.BorderBrush = new SolidColorBrush(Colors.Blue);
+            border.SetResourceReference(Border.BorderBrushProperty, "EditorAccent");
             border.BorderThickness = new Thickness(3);
         }
         
         private void ApplyBorderDragging(Border border)
         {
-            border.BorderBrush = new SolidColorBrush(Colors.DarkGreen);
+            border.SetResourceReference(Border.BorderBrushProperty, "EditorSuccess");
             border.BorderThickness = new Thickness(3);
         }
 

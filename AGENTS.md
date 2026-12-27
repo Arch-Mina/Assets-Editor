@@ -16,3 +16,9 @@ Check the client format before interpreting a sprite ID. In modern assets, **0 i
 The local Tibia installation at `%LOCALAPPDATA%/Tibia/packages/Tibia/assets` provided a real example. In the inspected version, outfit 1 was the sole user of sprite 0. Its only frame group, `OutfitMoving`, contained one reference, `[0]`. The first 32 × 32 tile had 651 opaque pixels and showed a character with the letters HP. The outfit's shift flag (8, 8) currently prevents the blank-object optimizer from removing it. Client versions can differ. Never hard-code this outfit, flag or pixel count.
 
 Use a disposable copy or fixture with a visible modern tile 0 and a single-slot appearance referencing it. Test with and without flags. Verify the pixels and reference after editing a neighboring tile, undo/redo, saving and reloading, and optimizing with blank removal and sheet rebuilding. Also check a fresh modern project with a transparent first tile and a legacy project with an empty slot 0.
+
+# UI themes
+
+The editor uses application-wide WPF themes. Connect new windows to `EditorWindow` and use shared styles and `{DynamicResource ...}` brushes for new controls. In code, use `SetResourceReference` so open panels, selection states and dynamically created controls follow live changes. See `EditorTheme.cs` and `App.xaml` for the palette and shared resources. Keep artwork, sprite pixels and user-selected canvas colors independent of UI themes.
+
+Reuse existing color roles. Theme JSON stores only overrides of the Light or Dark base. Ignore unknown or incompatible entries individually and fall back to the base for missing roles. Check new UI with both built-ins and a custom theme, including switching while the UI is open.

@@ -150,7 +150,7 @@ public partial class AssetChat
             var view = new Window
             {
                 Owner = Window.GetWindow(this), Width = 600, Height = 470, Title = file.Name,
-                Style = (Style)FindResource("MaterialDesignWindow"), WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Style = (Style)FindResource("EditorWindow"), WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Content = new ScrollViewer
                 {
                     Content = file.Kind == "image" ? new Image { Source = Decode(bytes) } : Selectable(Utf8.GetString(bytes))

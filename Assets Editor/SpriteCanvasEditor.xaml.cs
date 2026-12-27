@@ -1641,8 +1641,6 @@ namespace Assets_Editor
             _boundaryMirrorSliceButton = new Button
             {
                 Content = "Slice",
-                Background = Brushes.IndianRed,
-                Foreground = Brushes.White,
                 Padding = new Thickness(4, 1, 4, 1),
                 Width = 56,
                 Height = 22,
@@ -1656,8 +1654,6 @@ namespace Assets_Editor
             _boundaryMirrorMirrorButton = new Button
             {
                 Content = "Mirror",
-                Background = Brushes.RoyalBlue,
-                Foreground = Brushes.White,
                 Padding = new Thickness(4, 1, 4, 1),
                 Width = 56,
                 Height = 22,
@@ -1670,21 +1666,20 @@ namespace Assets_Editor
 
             _boundaryMirrorAngleText = new TextBlock
             {
-                Foreground = Brushes.Orange,
                 FontWeight = FontWeights.Bold,
                 Margin = new Thickness(2, 1, 2, 1),
                 FontSize = 10
             };
             _boundaryMirrorAngleDisplay = new Border
             {
-                Background = Brushes.White,
-                BorderBrush = Brushes.Orange,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(3),
                 Padding = new Thickness(3, 1, 3, 1),
                 Child = _boundaryMirrorAngleText,
                 Visibility = Visibility.Collapsed
             };
+            _boundaryMirrorAngleDisplay.SetResourceReference(Border.BackgroundProperty, "MaterialDesignCardBackground");
+            _boundaryMirrorAngleDisplay.SetResourceReference(Border.BorderBrushProperty, "EditorWarning");
             SpriteCanvas.Children.Add(_boundaryMirrorAngleDisplay);
             Panel.SetZIndex(_boundaryMirrorAngleDisplay, 1002);
         }
@@ -2716,9 +2711,9 @@ namespace Assets_Editor
                         Y1 = x % RULER_MAJOR_TICK_INTERVAL == 0 ? 10 : (x % RULER_MINOR_TICK_INTERVAL == 0 ? 15 : 20),
                         X2 = screenX,
                         Y2 = 25,
-                        Stroke = Brushes.Black,
                         StrokeThickness = 0.5
                     };
+                    tick.SetResourceReference(Line.StrokeProperty, "MaterialDesignBody");
                     TopRuler.Children.Add(tick);
                     
                     if (x % RULER_MAJOR_TICK_INTERVAL == 0)
@@ -2726,8 +2721,7 @@ namespace Assets_Editor
                         TextBlock label = new TextBlock
                         {
                             Text = x.ToString(),
-                            FontSize = 8,
-                            Foreground = Brushes.Black
+                            FontSize = 8
                         };
                         Canvas.SetLeft(label, screenX + 2);
                         Canvas.SetTop(label, 5);
@@ -2748,9 +2742,9 @@ namespace Assets_Editor
                         Y1 = screenY,
                         X2 = 25,
                         Y2 = screenY,
-                        Stroke = Brushes.Black,
                         StrokeThickness = 0.5
                     };
+                    tick.SetResourceReference(Line.StrokeProperty, "MaterialDesignBody");
                     LeftRuler.Children.Add(tick);
                     
                     if (y % RULER_MAJOR_TICK_INTERVAL == 0)
@@ -2759,7 +2753,6 @@ namespace Assets_Editor
                         {
                             Text = y.ToString(),
                             FontSize = 8,
-                            Foreground = Brushes.Black,
                             RenderTransform = new RotateTransform(-90)
                         };
                         Canvas.SetLeft(label, 8);
@@ -5950,6 +5943,16 @@ namespace Assets_Editor
 
         #endregion
 
+        private static void SetToolActive(Button tool, bool active)
+        {
+            if (active)
+                tool.SetResourceReference(Button.BackgroundProperty, "EditorAccentTint");
+            else
+                tool.ClearValue(Button.BackgroundProperty);
+            tool.SetResourceReference(Button.BorderBrushProperty, active ? "EditorAccent" : "MaterialDesignDivider");
+            tool.BorderThickness = new Thickness(active ? 2 : 1);
+        }
+
         #region Live Composition Preview
 
         private void CompositionPreviewTool_Click(object sender, RoutedEventArgs e)
@@ -5957,9 +5960,7 @@ namespace Assets_Editor
             _isCompositionPreviewEnabled = !_isCompositionPreviewEnabled;
             if (_isCompositionPreviewEnabled)
             {
-                CompositionPreviewTool.Background = Brushes.Honeydew;
-                CompositionPreviewTool.BorderBrush = Brushes.SeaGreen;
-                CompositionPreviewTool.BorderThickness = new Thickness(2);
+                SetToolActive(CompositionPreviewTool, true);
                 if (CompositionPreviewHost != null)
                     CompositionPreviewHost.Visibility = Visibility.Visible;
                 StartCompositionPreviewTimer();
@@ -5968,9 +5969,7 @@ namespace Assets_Editor
             }
             else
             {
-                CompositionPreviewTool.Background = Brushes.Transparent;
-                CompositionPreviewTool.BorderBrush = Brushes.Gray;
-                CompositionPreviewTool.BorderThickness = new Thickness(1);
+                SetToolActive(CompositionPreviewTool, false);
                 StopCompositionPreviewTimer();
                 ExitCompositionPickMode();
                 if (CompositionPreviewHost != null)
@@ -6150,9 +6149,7 @@ namespace Assets_Editor
             _isAnimationTimelineEnabled = !_isAnimationTimelineEnabled;
             if (_isAnimationTimelineEnabled)
             {
-                AnimationTimelineTool.Background = Brushes.AliceBlue;
-                AnimationTimelineTool.BorderBrush = Brushes.DodgerBlue;
-                AnimationTimelineTool.BorderThickness = new Thickness(2);
+                SetToolActive(AnimationTimelineTool, true);
                 if (TimelineRowDefinition != null)
                     TimelineRowDefinition.Height = new GridLength(TimelineDockHeight);
                 if (AnimationTimelineHost != null)
@@ -6163,9 +6160,7 @@ namespace Assets_Editor
             }
             else
             {
-                AnimationTimelineTool.Background = Brushes.Transparent;
-                AnimationTimelineTool.BorderBrush = Brushes.Gray;
-                AnimationTimelineTool.BorderThickness = new Thickness(1);
+                SetToolActive(AnimationTimelineTool, false);
                 TimelineStop();
                 StopTimelineTimers();
                 ExitTimelinePickMode();
@@ -6558,9 +6553,7 @@ namespace Assets_Editor
             _isOnionSkinEnabled = !_isOnionSkinEnabled;
             if (_isOnionSkinEnabled)
             {
-                OnionSkinTool.Background = Brushes.Lavender;
-                OnionSkinTool.BorderBrush = Brushes.MediumPurple;
-                OnionSkinTool.BorderThickness = new Thickness(2);
+                SetToolActive(OnionSkinTool, true);
                 ShowToolOptions(_onionSkinOptionsPanel);
                 UpdateOnionAssignmentStatus();
                 RefreshOnionSkin();
@@ -6568,9 +6561,7 @@ namespace Assets_Editor
             }
             else
             {
-                OnionSkinTool.Background = Brushes.Transparent;
-                OnionSkinTool.BorderBrush = Brushes.Gray;
-                OnionSkinTool.BorderThickness = new Thickness(1);
+                SetToolActive(OnionSkinTool, false);
                 ClearOnionSkinOverlays();
                 ClearOnionManualNeighbors();
                 _onionPickMode = OnionPickMode.None;
@@ -6954,9 +6945,7 @@ namespace Assets_Editor
             if (_isSelectionMode)
             {
                 _isSelectionMode = false;
-                SelectAreaTool.Background = Brushes.Transparent;
-                SelectAreaTool.BorderBrush = Brushes.Gray;
-                SelectAreaTool.BorderThickness = new Thickness(1);
+                SetToolActive(SelectAreaTool, false);
                 
                 if (_selectionRectangle != null)
                 {
@@ -6985,9 +6974,7 @@ namespace Assets_Editor
             if (_brushMode)
             {
                 _brushMode = false;
-                BrushTool.Background = Brushes.Transparent;
-                BrushTool.BorderBrush = Brushes.Gray;
-                BrushTool.BorderThickness = new Thickness(1);
+                SetToolActive(BrushTool, false);
             }
 
             // Exit boundary mirror mode
@@ -7028,9 +7015,7 @@ namespace Assets_Editor
                 _isSelectionMode = true;
                 
                 // Enter selection mode
-                SelectAreaTool.Background = Brushes.LightBlue;
-                SelectAreaTool.BorderBrush = Brushes.Blue;
-                SelectAreaTool.BorderThickness = new Thickness(2);
+                SetToolActive(SelectAreaTool, true);
                 
                 // Change cursor to crosshair for both UserControl and Canvas
                 this.Cursor = Cursors.Cross;
@@ -7043,9 +7028,7 @@ namespace Assets_Editor
             else
             {
                 // Exit selection mode
-                SelectAreaTool.Background = Brushes.Transparent;
-                SelectAreaTool.BorderBrush = Brushes.Gray;
-                SelectAreaTool.BorderThickness = new Thickness(1);
+                SetToolActive(SelectAreaTool, false);
                 
                 // Reset cursor for both UserControl and Canvas
                 this.Cursor = Cursors.Arrow;
@@ -7072,9 +7055,7 @@ namespace Assets_Editor
             {
                 DeselectAllTools();
                 _isBoundaryMirrorMode = true;
-                BoundaryMirrorTool.Background = Brushes.LightSkyBlue;
-                BoundaryMirrorTool.BorderBrush = Brushes.LightSkyBlue;
-                BoundaryMirrorTool.BorderThickness = new Thickness(1);
+                SetToolActive(BoundaryMirrorTool, true);
                 SpriteCanvas.Cursor = Cursors.Cross;
                 ClearSpriteCanvasHandles();
 
@@ -7520,9 +7501,7 @@ namespace Assets_Editor
                 _isMagicWandMode = true;
                 
                 // Enter magic wand mode
-                MagicWandTool.Background = Brushes.LightGreen;
-                MagicWandTool.BorderBrush = Brushes.Green;
-                MagicWandTool.BorderThickness = new Thickness(2);
+                SetToolActive(MagicWandTool, true);
                 
                 // Change cursor to crosshair for both UserControl and Canvas
                 this.Cursor = Cursors.Cross;
@@ -7548,9 +7527,7 @@ namespace Assets_Editor
             _pixelDragOriginalOverlayPositions.Clear();
             
             // Reset button appearance
-            MagicWandTool.Background = Brushes.Transparent;
-            MagicWandTool.BorderBrush = Brushes.Gray;
-            MagicWandTool.BorderThickness = new Thickness(1);
+            SetToolActive(MagicWandTool, false);
             
             // Reset cursor for both UserControl and Canvas
             this.Cursor = Cursors.Arrow;
@@ -7578,9 +7555,7 @@ namespace Assets_Editor
             {
                 DeselectAllTools();
                 _isPixelRectSelectMode = true;
-                PixelRectSelectTool.Background = Brushes.LightSkyBlue;
-                PixelRectSelectTool.BorderBrush = Brushes.DeepSkyBlue;
-                PixelRectSelectTool.BorderThickness = new Thickness(2);
+                SetToolActive(PixelRectSelectTool, true);
                 this.Cursor = Cursors.Cross;
                 SpriteCanvas.Cursor = Cursors.Cross;
                 ShowToolOptions(_pixelRectSelectOptionsPanel);
@@ -7599,9 +7574,7 @@ namespace Assets_Editor
             _pixelRectSprite = null;
             ClearPixelRectPreview();
             ClearPixelMaskSelectionOnly();
-            PixelRectSelectTool.Background = Brushes.Transparent;
-            PixelRectSelectTool.BorderBrush = Brushes.Gray;
-            PixelRectSelectTool.BorderThickness = new Thickness(1);
+            SetToolActive(PixelRectSelectTool, false);
             this.Cursor = Cursors.Arrow;
             SpriteCanvas.Cursor = Cursors.Arrow;
             HideToolOptions();
@@ -7621,9 +7594,7 @@ namespace Assets_Editor
                 _isEyedropperMode = true;
                 
                 // Enter eyedropper mode
-                EyedropperTool.Background = Brushes.LightCoral;
-                EyedropperTool.BorderBrush = Brushes.Red;
-                EyedropperTool.BorderThickness = new Thickness(2);
+                SetToolActive(EyedropperTool, true);
                 
                 // Change cursor to crosshair for both UserControl and Canvas
                 this.Cursor = Cursors.Cross;
@@ -7640,9 +7611,7 @@ namespace Assets_Editor
         private void ExitBoundaryMirrorMode()
         {
             _isBoundaryMirrorMode = false;
-            BoundaryMirrorTool.Background = Brushes.Transparent;
-            BoundaryMirrorTool.BorderBrush = Brushes.Gray;
-            BoundaryMirrorTool.BorderThickness = new Thickness(1);
+            SetToolActive(BoundaryMirrorTool, false);
             SpriteCanvas.Cursor = Cursors.Arrow;
             ClearBoundaryMirrorOverlays();
             RefreshSpriteCanvasHandles();
@@ -7666,9 +7635,7 @@ namespace Assets_Editor
             _isEyedropperMode = false;
             
             // Reset button appearance
-            EyedropperTool.Background = Brushes.Transparent;
-            EyedropperTool.BorderBrush = Brushes.Gray;
-            EyedropperTool.BorderThickness = new Thickness(1);
+            SetToolActive(EyedropperTool, false);
             
             // Reset cursor for both UserControl and Canvas
             this.Cursor = Cursors.Arrow;
@@ -7694,9 +7661,7 @@ namespace Assets_Editor
 
             DeselectAllTools();
             _isIslandSplitMode = true;
-            IslandSplitTool.Background = Brushes.Honeydew;
-            IslandSplitTool.BorderBrush = Brushes.Teal;
-            IslandSplitTool.BorderThickness = new Thickness(2);
+            SetToolActive(IslandSplitTool, true);
             ShowToolOptions(_islandSplitOptionsPanel);
             _islandSplitOptionsPanel?.SetStatus("Select sheet(s), then Detect");
             ShowNotification("🧩 Island detect — select a spritesheet, Detect, click boxes to toggle, Extract");
@@ -7706,9 +7671,7 @@ namespace Assets_Editor
         {
             _isIslandSplitMode = false;
             ClearIslandOverlays();
-            IslandSplitTool.Background = Brushes.Transparent;
-            IslandSplitTool.BorderBrush = Brushes.Gray;
-            IslandSplitTool.BorderThickness = new Thickness(1);
+            SetToolActive(IslandSplitTool, false);
             HideToolOptions();
             _islandSplitOptionsPanel?.SetStatus("Select a sheet, then Detect");
         }
@@ -8138,9 +8101,7 @@ namespace Assets_Editor
                 _brushMode = true;
                 
                 // Enter brush mode with visual feedback
-                BrushTool.Background = Brushes.LightBlue;
-                BrushTool.BorderBrush = Brushes.Blue;
-                BrushTool.BorderThickness = new Thickness(2);
+                SetToolActive(BrushTool, true);
                 this.Cursor = Cursors.Cross; // Change cursor to crosshair
                 SpriteCanvas.Cursor = Cursors.Cross;
                 
@@ -8151,9 +8112,7 @@ namespace Assets_Editor
             else
             {
                 // Exit brush mode
-                BrushTool.Background = Brushes.Transparent;
-                BrushTool.BorderBrush = Brushes.Gray;
-                BrushTool.BorderThickness = new Thickness(1);
+                SetToolActive(BrushTool, false);
                 this.Cursor = Cursors.Arrow; // Reset cursor
                 SpriteCanvas.Cursor = Cursors.Arrow;
                 ShowNotification("🖌️ Brush mode OFF");
@@ -8540,9 +8499,7 @@ namespace Assets_Editor
                 DeselectAllTools();
                 _isAlignContentMode = true;
 
-                AlignContentTool.Background = Brushes.LightBlue;
-                AlignContentTool.BorderBrush = Brushes.DodgerBlue;
-                AlignContentTool.BorderThickness = new Thickness(2);
+                SetToolActive(AlignContentTool, true);
 
                 ShowToolOptions(_alignContentOptionsPanel);
                 ApplyAlignContent();
@@ -8560,9 +8517,7 @@ namespace Assets_Editor
             if (_alignContentOptionsPanel != null)
                 _alignContentOptionsPanel.IsPickingPivot = false;
 
-            AlignContentTool.Background = Brushes.Transparent;
-            AlignContentTool.BorderBrush = Brushes.Gray;
-            AlignContentTool.BorderThickness = new Thickness(1);
+            SetToolActive(AlignContentTool, false);
             this.Cursor = Cursors.Arrow;
             SpriteCanvas.Cursor = Cursors.Arrow;
             ClearContentPivot();
@@ -9486,7 +9441,7 @@ namespace Assets_Editor
                 Owner = Window.GetWindow(this),
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 ResizeMode = System.Windows.ResizeMode.CanResize,
-                Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(248, 248, 248))
+                Style = (Style)FindResource("EditorWindow")
             };
 
             var scrollViewer = new ScrollViewer
@@ -9508,9 +9463,9 @@ namespace Assets_Editor
                 FontSize = 20,
                 FontWeight = FontWeights.Bold,
                 Margin = new Thickness(0, 0, 0, 25),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0, 100, 200))
+                HorizontalAlignment = HorizontalAlignment.Center
             };
+            titleText.SetResourceReference(TextBlock.ForegroundProperty, "EditorAccent");
             stackPanel.Children.Add(titleText);
 
             // Tools Section
@@ -9724,9 +9679,9 @@ namespace Assets_Editor
                 Text = title,
                 FontSize = 14,
                 FontWeight = FontWeights.Bold,
-                Margin = new Thickness(0, 15, 0, 8),
-                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0, 100, 200))
+                Margin = new Thickness(0, 15, 0, 8)
             };
+            titleText.SetResourceReference(TextBlock.ForegroundProperty, "EditorAccent");
             parent.Children.Add(titleText);
 
             // Section items. Lines that start with two spaces are nested notes.
@@ -9743,16 +9698,15 @@ namespace Assets_Editor
                 if (text.StartsWith("• ", StringComparison.Ordinal))
                     text = text[2..];
 
-                parent.Children.Add(new TextBlock
+                var line = new TextBlock
                 {
                     Text = nested ? text : $"• {text}",
                     FontSize = 12,
                     Margin = nested ? new Thickness(32, 1, 0, 1) : new Thickness(15, 2, 0, 2),
-                    Foreground = nested
-                        ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(70, 70, 70))
-                        : System.Windows.Media.Brushes.Black,
                     TextWrapping = TextWrapping.Wrap
-                });
+                };
+                if (nested) line.SetResourceReference(TextBlock.ForegroundProperty, "MaterialDesignBodyLight");
+                parent.Children.Add(line);
             }
         }
 

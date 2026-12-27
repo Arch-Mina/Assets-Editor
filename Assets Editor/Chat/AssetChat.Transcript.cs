@@ -108,11 +108,11 @@ public partial class AssetChat
         }
     }
 
-    private static Emoji.Wpf.RichTextBox Selectable(string text) => new()
+    private Emoji.Wpf.RichTextBox Selectable(string text) => new()
     {
         IsReadOnly = true, IsUndoEnabled = false, Text = text,
         Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(1, 2, 1, 2),
-        Style = null, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        Style = (Style)FindResource("EditorTextInput"), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
     };
 
     // Build plain runs only. A model response must never load XAML, images or external links.
@@ -151,7 +151,6 @@ public partial class AssetChat
             return;
         }
         var mono = new FontFamily("Consolas");
-        var shade = new SolidColorBrush(Color.FromArgb(32, 128, 128, 128));
         bool code = false;
         foreach (var line in text.ReplaceLineEndings("\n").Split('\n'))
         {
@@ -165,7 +164,7 @@ public partial class AssetChat
             if (code)
             {
                 paragraph.FontFamily = mono;
-                paragraph.Background = shade;
+                paragraph.SetResourceReference(TextElement.BackgroundProperty, "MaterialDesignTextFieldBoxBackground");
                 paragraph.Inlines.Add(new Run(line));
                 continue;
             }
@@ -183,7 +182,11 @@ public partial class AssetChat
             {
                 paragraph.Inlines.Add(new Run(content[start..match.Index]));
                 if (match.Value[0] == '`')
-                    paragraph.Inlines.Add(new Run(match.Value[1..^1]) { FontFamily = mono, Background = shade });
+                {
+                    var snippet = new Run(match.Value[1..^1]) { FontFamily = mono };
+                    snippet.SetResourceReference(TextElement.BackgroundProperty, "MaterialDesignTextFieldBoxBackground");
+                    paragraph.Inlines.Add(snippet);
+                }
                 else paragraph.Inlines.Add(new Bold(new Run(match.Value[2..^2])));
                 start = match.Index + match.Length;
             }
@@ -200,9 +203,9 @@ public partial class AssetChat
         var body = new Section
         {
             Margin = user ? new Thickness(30, 4, 0, 4) : new Thickness(0, 3, 10, 3),
-            Padding = new Thickness(10, 4, 8, 7),
-            Background = user ? new SolidColorBrush(Color.FromArgb(32, 90, 150, 195)) : Brushes.Transparent
+            Padding = new Thickness(10, 4, 8, 7)
         };
+        if (user) body.SetResourceReference(TextElement.BackgroundProperty, "EditorAccentTint");
 
         var header = new Paragraph { Margin = new Thickness(0) };
         header.Inlines.Add(new Bold(new Run(message.Author)));

@@ -319,13 +319,15 @@ public partial class ProficiencyView : UserControl
             int index = i;
             var bonuses = (JArray)levels[i]!["Perks"]!;
             var column = new DockPanel { MinWidth = 105, Background = Brushes.Transparent };
-            Levels.Children.Add(new Border
+            var frame = new Border
             {
-                BorderBrush = new SolidColorBrush(Color.FromRgb(89, 128, 128)),
                 BorderThickness = new Thickness(i == 0 ? 0 : 1, 0, 0, 0),
                 Child = column
-            });
-            var header = new DockPanel { Background = Brushes.DarkSlateGray, Height = 32 };
+            };
+            frame.SetResourceReference(Border.BorderBrushProperty, "MaterialDesignDivider");
+            Levels.Children.Add(frame);
+            var header = new DockPanel { Height = 32 };
+            header.SetResourceReference(Panel.BackgroundProperty, "MaterialDesignToolBarBackground");
             DockPanel.SetDock(header, Dock.Top);
             column.Children.Add(header);
             if (!picker)
@@ -352,7 +354,7 @@ public partial class ProficiencyView : UserControl
                 VerticalAlignment = VerticalAlignment.Center
             };
             title.Children.Add(new Image { Source = ProficiencyIcons.Star, Width = 12, Margin = new Thickness(0, 0, 5, 0) });
-            title.Children.Add(new TextBlock { Text = $"{i + 1}", Foreground = Brushes.Gold });
+            title.Children.Add(new TextBlock { Text = $"{i + 1}" });
             header.Children.Add(title);
             var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(3) };
             column.Children.Add(stack);
@@ -412,9 +414,10 @@ public partial class ProficiencyView : UserControl
         target.AllowDrop = true;
         var marker = new Border
         {
-            Height = 2, Background = Brushes.Gold, Visibility = Visibility.Collapsed,
+            Height = 2, Visibility = Visibility.Collapsed,
             IsHitTestVisible = false
         };
+        marker.SetResourceReference(Border.BackgroundProperty, "EditorAccent");
         DockPanel.SetDock(marker, Dock.Bottom);
         target.Children.Add(marker);
         target.DragLeave += (_, _) => marker.Visibility = Visibility.Collapsed;

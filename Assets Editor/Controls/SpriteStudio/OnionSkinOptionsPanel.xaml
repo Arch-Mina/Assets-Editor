@@ -39,7 +39,7 @@
                    Text="Auto neighbors"
                    VerticalAlignment="Center"
                    Margin="0,0,12,0"
-                   Foreground="#FF666666"
+                   Foreground="{DynamicResource MaterialDesignBodyLight}"
                    FontSize="11"
                    MinWidth="160"/>
 
@@ -55,6 +55,6 @@
                   Checked="OptionChanged" Unchecked="OptionChanged"/>
 
         <TextBlock Text="Focus = last selected · ghosts stack on it"
-                   VerticalAlignment="Center" Foreground="#FF666666" FontSize="11"/>
+                   VerticalAlignment="Center" Foreground="{DynamicResource MaterialDesignBodyLight}" FontSize="11"/>
     </StackPanel>
 </UserControl>

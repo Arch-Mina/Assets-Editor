@@ -12,7 +12,7 @@
         Title="Import Manager"
         Width="1280" Height="780"
         MinWidth="980" MinHeight="560"
-        Style="{StaticResource MaterialDesignWindow}">
+        Style="{StaticResource EditorWindow}">
     <Window.Resources>
         <ItemsPanelTemplate x:Key="ImportWrapPanel">
             <vwp:VirtualizingWrapPanel Orientation="Horizontal" IsVirtualizing="True" VirtualizationMode="Recycling" ItemSize="92,108"/>
@@ -56,7 +56,7 @@
                     <RowDefinition Height="40"/>
                     <RowDefinition Height="45"/>
                 </Grid.RowDefinitions>
-                <ComboBox Grid.Row="0" x:Name="ObjectMenu" Style="{StaticResource MaterialDesignFilledComboBox}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" SelectionChanged="ObjectMenuChanged" SelectedIndex="{Binding SelectedCategoryIndex}" Width="180" Height="42" Background="{DynamicResource PrimaryHueMidBrush}" BorderThickness="0">
+                <ComboBox Grid.Row="0" x:Name="ObjectMenu" Style="{StaticResource MaterialDesignFilledComboBox}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" SelectionChanged="ObjectMenuChanged" SelectedIndex="{Binding SelectedCategoryIndex}" Width="180" Height="42" Background="{DynamicResource PrimaryHueMidBrush}" Foreground="{DynamicResource PrimaryHueMidForegroundBrush}" BorderThickness="0">
                     <ComboBoxItem Content="Outfits"/>
                     <ComboBoxItem Content="Items"/>
                     <ComboBoxItem Content="Effects"/>
@@ -129,19 +129,19 @@
                             <Border Margin="2" Padding="6" BorderThickness="2" CornerRadius="2">
                                 <Border.Style>
                                     <Style TargetType="Border">
-                                        <Setter Property="BorderBrush" Value="#666"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource MaterialDesignDivider}"/>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Kind}" Value="{x:Static import:DiffKind.New}">
-                                                <Setter Property="BorderBrush" Value="#2E7D32"/>
-                                                <Setter Property="Background" Value="#142E7D32"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource EditorSuccess}"/>
+                                                <Setter Property="Background" Value="{DynamicResource EditorSuccessTint}"/>
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Kind}" Value="{x:Static import:DiffKind.Changed}">
-                                                <Setter Property="BorderBrush" Value="#EF6C00"/>
-                                                <Setter Property="Background" Value="#14EF6C00"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource EditorWarning}"/>
+                                                <Setter Property="Background" Value="{DynamicResource EditorWarningTint}"/>
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Kind}" Value="{x:Static import:DiffKind.Removed}">
-                                                <Setter Property="BorderBrush" Value="#C62828"/>
-                                                <Setter Property="Background" Value="#14C62828"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource MaterialDesignValidationErrorBrush}"/>
+                                                <Setter Property="Background" Value="{DynamicResource EditorErrorTint}"/>
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -150,21 +150,21 @@
                                     <Border HorizontalAlignment="Center" Padding="6,1" CornerRadius="2" Margin="0,0,0,4">
                                         <Border.Style>
                                             <Style TargetType="Border">
-                                                <Setter Property="Background" Value="#666"/>
+                                                <Setter Property="TextElement.Foreground" Value="{DynamicResource MaterialDesignBodyLight}"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding Kind}" Value="{x:Static import:DiffKind.New}">
-                                                        <Setter Property="Background" Value="#2E7D32"/>
+                                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource EditorSuccess}"/>
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding Kind}" Value="{x:Static import:DiffKind.Changed}">
-                                                        <Setter Property="Background" Value="#EF6C00"/>
+                                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource EditorWarning}"/>
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding Kind}" Value="{x:Static import:DiffKind.Removed}">
-                                                        <Setter Property="Background" Value="#C62828"/>
+                                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource MaterialDesignValidationErrorBrush}"/>
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </Border.Style>
-                                        <TextBlock Text="{Binding KindLabel}" Foreground="White" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="{Binding KindLabel}" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center"/>
                                     </Border>
                                     <Grid HorizontalAlignment="Center" Margin="0,0,0,4">
                                         <Grid.ColumnDefinitions>

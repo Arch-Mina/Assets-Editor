@@ -6,8 +6,8 @@
              mc:Ignorable="d"
              Width="268"
              d:DesignHeight="400"
-             Background="#F2151515"
-             BorderBrush="#FFAAAAAA"
+             Background="{DynamicResource MaterialDesignCardBackground}"
+             BorderBrush="{DynamicResource MaterialDesignDivider}"
              BorderThickness="1">
     <UserControl.Resources>
         <DrawingBrush x:Key="CompCheckerBrush"
@@ -34,13 +34,13 @@
         </DrawingBrush>
     </UserControl.Resources>
 
-    <Border BorderBrush="#FFAAAAAA" BorderThickness="0" CornerRadius="2" Background="#F2151515">
+    <Border BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="0" CornerRadius="2" Background="{DynamicResource MaterialDesignCardBackground}">
         <DockPanel>
-            <Border DockPanel.Dock="Top" Background="#FF2C2C2C" Padding="6,4">
+            <Border DockPanel.Dock="Top" Background="{DynamicResource MaterialDesignToolBarBackground}" Padding="6,4">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="Composition" Foreground="White" FontSize="11" FontWeight="SemiBold"
+                    <TextBlock Text="Composition" Foreground="{DynamicResource MaterialDesignBody}" FontSize="11" FontWeight="SemiBold"
                                VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBlock Text="Zoom" Foreground="#FFCCCCCC" FontSize="10"
+                    <TextBlock Text="Zoom" Foreground="{DynamicResource MaterialDesignBody}" FontSize="10"
                                VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <ComboBox x:Name="ZoomCombo"
                               Width="58"
@@ -74,7 +74,7 @@
                     <TextBlock x:Name="SlotALabel"
                                Grid.Column="1"
                                Text="A: Focus"
-                               Foreground="#FFCCCCCC"
+                               Foreground="{DynamicResource MaterialDesignBody}"
                                FontSize="10"
                                VerticalAlignment="Center"
                                Margin="6,0,4,0"
@@ -84,7 +84,7 @@
                               Content="Live"
                               IsChecked="True"
                               FontSize="10"
-                              Foreground="#FFCCCCCC"
+                              Foreground="{DynamicResource MaterialDesignBody}"
                               ToolTip="Slot A always uses the focused (last selected) sprite"
                               Checked="OptionChanged"
                               Unchecked="OptionChanged"/>
@@ -106,7 +106,7 @@
                     <TextBlock x:Name="SlotBLabel"
                                Grid.Column="1"
                                Text="B: (none)"
-                               Foreground="#FFCCCCCC"
+                               Foreground="{DynamicResource MaterialDesignBody}"
                                FontSize="10"
                                VerticalAlignment="Center"
                                Margin="6,0,4,0"
@@ -115,14 +115,14 @@
                               Grid.Column="2"
                               Content="Live"
                               FontSize="10"
-                              Foreground="#FFCCCCCC"
+                              Foreground="{DynamicResource MaterialDesignBody}"
                               ToolTip="Slot B always uses the focused (last selected) sprite"
                               Checked="OptionChanged"
                               Unchecked="OptionChanged"/>
                 </Grid>
 
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                    <TextBlock Text="Layout" Foreground="#FFCCCCCC" FontSize="10"
+                    <TextBlock Text="Layout" Foreground="{DynamicResource MaterialDesignBody}" FontSize="10"
                                VerticalAlignment="Center" Margin="0,0,6,0"/>
                     <ComboBox x:Name="LayoutCombo"
                               Width="100"
@@ -139,7 +139,7 @@
                     <CheckBox x:Name="FlipACheckBox"
                               Content="Flip A"
                               FontSize="10"
-                              Foreground="#FFCCCCCC"
+                              Foreground="{DynamicResource MaterialDesignBody}"
                               Margin="0,0,10,0"
                               ToolTip="Mirror slot A horizontally"
                               Checked="OptionChanged"
@@ -147,7 +147,7 @@
                     <CheckBox x:Name="FlipBCheckBox"
                               Content="Flip B"
                               FontSize="10"
-                              Foreground="#FFCCCCCC"
+                              Foreground="{DynamicResource MaterialDesignBody}"
                               Margin="0,0,10,0"
                               ToolTip="Mirror slot B horizontally"
                               Checked="OptionChanged"
@@ -160,7 +160,7 @@
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                    <TextBlock Text="Blend" Foreground="#FFCCCCCC" FontSize="10"
+                    <TextBlock Text="Blend" Foreground="{DynamicResource MaterialDesignBody}" FontSize="10"
                                VerticalAlignment="Center" Margin="0,0,6,0"/>
                     <ComboBox x:Name="BlendCombo"
                               Width="96"
@@ -180,14 +180,14 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="32"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="A%" Foreground="#FFAAAAAA" FontSize="10" VerticalAlignment="Center"/>
+                    <TextBlock Text="A%" Foreground="{DynamicResource MaterialDesignBodyLight}" FontSize="10" VerticalAlignment="Center"/>
                     <Slider x:Name="OpacityASlider"
                             Grid.Column="1"
                             Minimum="0" Maximum="100" Value="100"
                             VerticalAlignment="Center"
                             ValueChanged="OpacitySlider_ValueChanged"/>
                     <TextBlock x:Name="OpacityAText" Grid.Column="2" Text="100%"
-                               Foreground="#FFAAAAAA" FontSize="10" VerticalAlignment="Center"/>
+                               Foreground="{DynamicResource MaterialDesignBodyLight}" FontSize="10" VerticalAlignment="Center"/>
                 </Grid>
                 <Grid Margin="0,0,0,6">
                     <Grid.ColumnDefinitions>
@@ -195,14 +195,14 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="32"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="B%" Foreground="#FFAAAAAA" FontSize="10" VerticalAlignment="Center"/>
+                    <TextBlock Text="B%" Foreground="{DynamicResource MaterialDesignBodyLight}" FontSize="10" VerticalAlignment="Center"/>
                     <Slider x:Name="OpacityBSlider"
                             Grid.Column="1"
                             Minimum="0" Maximum="100" Value="100"
                             VerticalAlignment="Center"
                             ValueChanged="OpacitySlider_ValueChanged"/>
                     <TextBlock x:Name="OpacityBText" Grid.Column="2" Text="100%"
-                               Foreground="#FFAAAAAA" FontSize="10" VerticalAlignment="Center"/>
+                               Foreground="{DynamicResource MaterialDesignBodyLight}" FontSize="10" VerticalAlignment="Center"/>
                 </Grid>
             </StackPanel>
 
@@ -211,7 +211,7 @@
                     Margin="10,0,10,12"
                     HorizontalAlignment="Center"
                     Background="{StaticResource CompCheckerBrush}"
-                    BorderBrush="#FF666666"
+                    BorderBrush="{DynamicResource MaterialDesignDivider}"
                     BorderThickness="1"
                     ClipToBounds="True">
                 <ScrollViewer x:Name="PreviewScroll"

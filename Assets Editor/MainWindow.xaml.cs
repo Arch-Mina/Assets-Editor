@@ -1,5 +1,6 @@
 using MaterialDesignThemes.Wpf;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -14,7 +15,6 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Forms;
-using System.Windows.Media;
 using Tibia.Protobuf.Appearances;
 using static Assets_Editor.LogView;
 
@@ -156,6 +156,8 @@ public partial class MainWindow : Window
         public bool StartOnNewTab { get; set; }
         public ObservableCollection<string> RecentFiles { get; set; } = [];
         public bool DarkMode { get; set; }
+        public string? ActiveTheme { get; set; }
+        public JToken? CustomThemes { get; set; }
         public int LastPresetChoice { get; set; }
         public string CollectionPath { get; set; } = "Collection";
         public ObservableCollection<PresetSettings> Presets { get; set; } = [];
@@ -261,11 +263,7 @@ public partial class MainWindow : Window
             // load settings from file
             try {
                 string json = File.ReadAllText(settingsFilePath);
-                Settings? jsonSettings = JsonConvert.DeserializeObject<Settings>(json);
-                if (jsonSettings == null) {
-                    LoadDefaultSettings();
-                    return;
-                }
+                var jsonSettings = JsonConvert.DeserializeObject<Settings>(json) ?? new Settings();
 
                 // if the json does not have any presets, add default preset to the list
                 if (jsonSettings.Presets.Count == 0) {
@@ -284,7 +282,7 @@ public partial class MainWindow : Window
         }
 
         // apply theme
-        DarkModeToggle.IsChecked = SettingsList.DarkMode;
+        new ThemeLibrary(SettingsList).Selected.Apply();
 
         // add settings to presets list
         CreateSettingsChoices();
@@ -514,13 +512,16 @@ public partial class MainWindow : Window
     /// <summary>
     /// Saves current preset immediately to json
     /// </summary>
-    internal static void SaveEditorSettings() {
+    internal static void SaveEditorSettings() => TrySaveEditorSettings();
+
+    internal static bool TrySaveEditorSettings() {
         try {
             var json = JsonConvert.SerializeObject(SettingsList, Formatting.Indented);
             File.WriteAllText(settingsFilePath, json);
+            return true;
         } catch (Exception e) {
-            LoadDefaultSettings();
             ErrorManager.ShowError($"Unable to save settings!\n\n{e.Message}");
+            return false;
         }
     }
 
@@ -1254,29 +1255,8 @@ public partial class MainWindow : Window
         logView.AddLogEntry(entry);
     }
 
-    public static void SetCurrentTheme(bool isDarkMode)
-    {
-        PaletteHelper palette = new();
-        ITheme theme = palette.GetTheme();
-        if (isDarkMode) {
-            theme.SetBaseTheme(Theme.Dark);
-            SettingsList.DarkMode = true;
-        } else {
-            theme.SetBaseTheme(Theme.Light);
-            SettingsList.DarkMode = false;
-        }
-        palette.SetTheme(theme);
-        SaveEditorSettings();
-    }
-
-    public static bool IsDarkModeSet()
-    {
-        return SettingsList.DarkMode;
-    }
-
-    private void DarkModeToggle_Checked(object sender, RoutedEventArgs e) {
-        SetCurrentTheme(DarkModeToggle.IsChecked ?? false);
-    }
+    private void Themes_Click(object sender, RoutedEventArgs e) =>
+        new ThemeManagerWindow { Owner = this }.ShowDialog();
 
     private void SetVersionDescription(string text) {
         Dispatcher.Invoke(() => {
@@ -1317,15 +1297,15 @@ public partial class MainWindow : Window
                 switch (newStatus) {
                     case AssetsLoadingStatus.ASSETS_LOADING_INFO:
                         AssetsPathBaseIcon.Kind = PackIconKind.Info;
-                        AssetsPathBaseIcon.Foreground = new SolidColorBrush(Colors.DeepSkyBlue);
+                        AssetsPathBaseIcon.SetResourceReference(ForegroundProperty, "EditorAccent");
                         break;
                     case AssetsLoadingStatus.ASSETS_LOADING_WARNING:
                         AssetsPathBaseIcon.Kind = PackIconKind.Alert;
-                        AssetsPathBaseIcon.Foreground = new SolidColorBrush(Colors.Yellow);
+                        AssetsPathBaseIcon.SetResourceReference(ForegroundProperty, "EditorWarning");
                         break;
                     case AssetsLoadingStatus.ASSETS_LOADING_ERROR:
                         AssetsPathBaseIcon.Kind = PackIconKind.Error;
-                        AssetsPathBaseIcon.Foreground = new SolidColorBrush(Colors.Tomato);
+                        AssetsPathBaseIcon.SetResourceReference(ForegroundProperty, "MaterialDesignValidationErrorBrush");
                         break;
                 }
             }

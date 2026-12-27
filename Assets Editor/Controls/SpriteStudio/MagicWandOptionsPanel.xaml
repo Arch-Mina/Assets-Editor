@@ -26,6 +26,6 @@
         <CheckBox x:Name="ContiguousCheckBox" Content="Contiguous" IsChecked="True" VerticalAlignment="Center" Margin="0,0,12,0"/>
         <CheckBox x:Name="SampleAlphaCheckBox" Content="Match alpha" VerticalAlignment="Center" Margin="0,0,12,0"/>
         <Button x:Name="SelectAllOpaqueButton" Content="All opaque" Padding="8,2" Margin="0,0,12,0" Click="SelectAllOpaqueButton_Click"/>
-        <TextBlock Text="Shift: add  |  Alt: subtract  |  Esc: clear  |  Ctrl+Arrow / Ctrl+Drag: move" VerticalAlignment="Center" Foreground="#FF666666" FontSize="11"/>
+        <TextBlock Text="Shift: add  |  Alt: subtract  |  Esc: clear  |  Ctrl+Arrow / Ctrl+Drag: move" VerticalAlignment="Center" Foreground="{DynamicResource MaterialDesignBodyLight}" FontSize="11"/>
     </StackPanel>
 </UserControl>

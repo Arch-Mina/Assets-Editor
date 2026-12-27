@@ -634,7 +634,7 @@ namespace Assets_Editor
                 e.Effects = DragDropEffects.Copy;
                 if (sender is Border border)
                 {
-                    border.Background = new SolidColorBrush(Colors.LightBlue);
+                    border.SetResourceReference(Border.BackgroundProperty, "EditorAccentTint");
                     border.Opacity = 0.7;
                 }
             }
@@ -654,7 +654,7 @@ namespace Assets_Editor
         {
             if (sender is Border border)
             {
-                border.Background = (Brush)FindResource("MaterialDesignCardBackground");
+                border.SetResourceReference(Border.BackgroundProperty, "MaterialDesignCardBackground");
                 border.Opacity = 1.0;
             }
 
@@ -665,7 +665,7 @@ namespace Assets_Editor
         {
             if (sender is Border border)
             {
-                border.Background = (Brush)FindResource("MaterialDesignCardBackground");
+                border.SetResourceReference(Border.BackgroundProperty, "MaterialDesignCardBackground");
                 border.Opacity = 1.0;
             }
 

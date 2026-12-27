@@ -25,8 +25,8 @@
                                VerticalAlignment="Top"
                                Padding="2,0"
                                FontSize="7"
-                               Background="#99000000"
-                               Foreground="White"/>
+                               Background="{DynamicResource MaterialDesignCardBackground}"
+                               Foreground="{DynamicResource MaterialDesignBody}"/>
                 </Grid>
             </Border>
         </DataTemplate>

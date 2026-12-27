@@ -7,13 +7,13 @@
         mc:Ignorable="d"
         Title="Assets Editor" SizeToContent="Height" MinWidth="600" Width="600"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
-        Style="{StaticResource MaterialDesignWindow}">
+        Style="{StaticResource EditorWindow}">
 
     <Window.Resources>
         <Style x:Key="SelectableTextBlockStyle" TargetType="TextBox">
             <Setter Property="IsReadOnly" Value="True"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Foreground" Value="{DynamicResource MaterialDesignTextForeground}" />
+            <Setter Property="Foreground" Value="{DynamicResource MaterialDesignBody}" />
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="CaretBrush" Value="{x:Null}"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -25,7 +25,7 @@
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
     </Window.Resources>
     <Grid IsHitTestVisible="{Binding ElementName=PresetDialogHost, Path=IsOpen, Mode=OneWay, Converter={StaticResource BooleanInverter}}">
-        <materialDesign:DialogHost x:Name="PresetDialogHost" Placement="Center" OverlayBackground="Gray">
+        <materialDesign:DialogHost x:Name="PresetDialogHost" Placement="Center">
             <materialDesign:DialogHost.DialogContent>
                 <StackPanel Margin="20" MinWidth="300">
                     <TextBlock x:Name="PresetDialogTitle" Text="(action)" FontSize="16" FontWeight="Bold" Margin="0,0,0,15"/>
@@ -72,7 +72,7 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <Border BorderBrush="{StaticResource StartPanelBorder}" BorderThickness="1" Padding="0,30,0,30" CornerRadius="8"/>
+                <Border BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="1" Padding="0,30,0,30" CornerRadius="8"/>
                 <TextBlock Text="Editor Settings"
                 Background="{DynamicResource MaterialDesignPaper}"
                 Padding="4, 1, 4, 0"
@@ -133,13 +133,13 @@ ToolTip="Remove preset">
                         </Button>
                     </StackPanel>
 
-                    <StackPanel Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center" Grid.Column="1">
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Stretch" VerticalAlignment="Center" Height="40">
-                            <Label Content="Light" VerticalAlignment="Center"/>
-                            <ToggleButton x:Name="DarkModeToggle" Margin="5,0,5,0" Checked="DarkModeToggle_Checked" Unchecked="DarkModeToggle_Checked"/>
-                            <Label Content="Dark" VerticalAlignment="Center"/>
+                    <Button Grid.Column="1" VerticalAlignment="Center" Click="Themes_Click" Style="{StaticResource MaterialDesignFlatButton}"
+                            ToolTip="Manage themes" Padding="10,0" Margin="0,0,6,0" HorizontalAlignment="Right">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="Palette" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="Themes" VerticalAlignment="Center"/>
                         </StackPanel>
-                    </StackPanel>
+                    </Button>
                 </Grid>
             </Grid>
 

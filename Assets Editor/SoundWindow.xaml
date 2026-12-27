@@ -4,7 +4,7 @@
         xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit"
         xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
         Title="Sound Editor" Width="1230" Height="800" MinWidth="960" MinHeight="600" PreviewKeyDown="Shortcut" AllowDrop="True" PreviewDragOver="DragOverSound" PreviewDrop="DropSound"
-        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Style="{StaticResource MaterialDesignWindow}">
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Style="{StaticResource EditorWindow}">
     <DockPanel Margin="16">
         <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
             <Button DockPanel.Dock="Right" Content="Compile changes" Click="Compile"/>
@@ -134,7 +134,7 @@
                                 <RowDefinition Height="*"/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
-                            <Border BorderBrush="{DynamicResource MaterialDesignLightSeparatorBackground}" BorderThickness="0,0,0,1">
+                            <Border BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="0,0,0,1">
                                 <Canvas x:Name="Ruler" Cursor="Hand" Background="Transparent" ClipToBounds="True"
                                         ToolTip="Click to seek · Ctrl+wheel to zoom · Middle mouse to pan"/>
                             </Border>
@@ -145,7 +145,7 @@
                             <ScrollBar x:Name="TimeScroll" Grid.Row="2" Orientation="Horizontal" Minimum="0" Maximum="0"
                                        ValueChanged="TimeScrollChanged" Margin="140,0,0,0"/>
                             <Canvas Grid.Row="1" IsHitTestVisible="False" ClipToBounds="True">
-                                <Border x:Name="Playhead" Width="2" Background="Orange" Height="{Binding ActualHeight, ElementName=TrackScroller}"/>
+                                <Border x:Name="Playhead" Width="2" Background="{DynamicResource EditorWarning}" Height="{Binding ActualHeight, ElementName=TrackScroller}"/>
                             </Canvas>
                     </Grid>
                 </DockPanel>

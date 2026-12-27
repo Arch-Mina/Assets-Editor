@@ -4,7 +4,7 @@
         xmlns:local="clr-namespace:Assets_Editor"
         xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
         Title="Choose appearance" Width="560" Height="520" MinWidth="350" MinHeight="300"
-        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Style="{StaticResource MaterialDesignWindow}">
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Style="{StaticResource EditorWindow}">
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>

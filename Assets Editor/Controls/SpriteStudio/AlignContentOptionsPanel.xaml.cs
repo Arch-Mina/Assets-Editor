@@ -41,9 +41,7 @@ namespace Assets_Editor.Controls.SpriteStudio
         public void SetPivotStatus(string text, bool hasPivot)
         {
             PivotStatusText.Text = text;
-            PivotStatusText.Foreground = hasPivot
-                ? System.Windows.Media.Brushes.DarkGreen
-                : System.Windows.Media.Brushes.Gray;
+            PivotStatusText.SetResourceReference(TextBlock.ForegroundProperty, hasPivot ? "EditorSuccess" : "MaterialDesignBodyLight");
             ClearPivotButton.IsEnabled = hasPivot;
 
             bool useAuto = !hasPivot;

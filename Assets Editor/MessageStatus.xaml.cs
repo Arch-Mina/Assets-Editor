@@ -63,7 +63,7 @@ public partial class MessageStatus : UserControl
         {
             Owner = Window.GetWindow(this),
             Title = "Message history",
-            Style = (Style)FindResource("MaterialDesignWindow"),
+            Style = (Style)FindResource("EditorWindow"),
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             ShowInTaskbar = false,
             Width = 480,

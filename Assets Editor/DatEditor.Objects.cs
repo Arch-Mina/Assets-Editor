@@ -266,7 +266,7 @@ namespace Assets_Editor
                 SizeToContent = SizeToContent.WidthAndHeight,
                 ResizeMode = ResizeMode.NoResize,
                 ShowInTaskbar = false,
-                Style = (Style)FindResource("MaterialDesignWindow")
+                Style = (Style)FindResource("EditorWindow")
             };
             var ok = new Button { Content = "OK", IsDefault = true, Width = 90 };
             ok.Click += (_, _) => dialog.DialogResult = true;

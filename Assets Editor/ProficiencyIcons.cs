@@ -136,7 +136,6 @@ internal static class ProficiencyIcons
         {
             Text = Label(perk),
             Margin = new Thickness(5, 4, 5, 0),
-            Foreground = Brushes.White,
             FontSize = 12,
             TextAlignment = TextAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
