@@ -216,7 +216,7 @@ namespace Assets_Editor
             if (source == null || targetAppearance == null)
                 return false;
 
-            var (group, items) = GroupAt(targetMenuIndex);
+            var group = GroupAt(targetMenuIndex).Group;
             int targetIndex = group.IndexOf(targetAppearance);
             if (targetIndex < 0)
             {
@@ -238,11 +238,6 @@ namespace Assets_Editor
                     remapped.Flags.Cyclopediaitem.CyclopediaType = targetId;
             }
             group[targetIndex] = remapped;
-
-            ShowList row = items.FirstOrDefault(s => s.Id == targetId);
-            if (row != null)
-                AnimateSelectedListItem(row);
-
             return true;
         }
 

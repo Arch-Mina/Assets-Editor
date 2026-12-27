@@ -38,13 +38,18 @@ public sealed class AssetTilePanel : VirtualizingPanel, IScrollInfo
         int end = Math.Min(count, (int)Math.Ceiling((VerticalOffset + ViewportHeight) / tileHeight) * columns);
         var children = InternalChildren;
         var generator = ItemContainerGenerator;
+        var recycler = GetVirtualizationMode(owner) == VirtualizationMode.Recycling
+            ? generator as IRecyclingItemContainerGenerator : null;
         for (int i = children.Count - 1; i >= 0; i--)
         {
             var position = new GeneratorPosition(i, 0);
             int index = generator.IndexFromGeneratorPosition(position);
             if (index >= firstIndex && index < end)
                 continue;
-            generator.Remove(position, 1);
+            if (recycler != null)
+                recycler.Recycle(position, 1);
+            else
+                generator.Remove(position, 1);
             RemoveInternalChildRange(i, 1);
         }
 
@@ -53,8 +58,9 @@ public sealed class AssetTilePanel : VirtualizingPanel, IScrollInfo
         {
             for (int index = firstIndex; index < end; index++)
             {
-                var child = (UIElement)generator.GenerateNext(out bool created);
-                if (created)
+                var child = (UIElement)generator.GenerateNext(out _);
+                // Recycled containers also need to be reattached and prepared for their new item.
+                if (index - firstIndex >= children.Count || children[index - firstIndex] != child)
                 {
                     InsertInternalChild(index - firstIndex, child);
                     generator.PrepareItemContainer(child);

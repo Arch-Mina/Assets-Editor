@@ -106,7 +106,7 @@ namespace Assets_Editor
             if (!AppearanceLanes.IsValid(menuIndex) || target == null || importSource == null)
                 return false;
 
-            var (group, items) = GroupAt(menuIndex);
+            var group = GroupAt(menuIndex).Group;
             int slot = group.IndexOf(target);
             if (slot < 0)
                 slot = group.ToList().FindIndex(appearance => appearance.Id == target.Id);
@@ -131,9 +131,6 @@ namespace Assets_Editor
             }
 
             group[slot] = replacement;
-            ShowList row = items.FirstOrDefault(item => item.Id == replacement.Id);
-            if (row != null && ObjectMenu.SelectedIndex == menuIndex)
-                AnimateSelectedListItem(row);
             return true;
         }
 

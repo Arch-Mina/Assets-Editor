@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -43,7 +44,16 @@ namespace Assets_Editor
             while (reader.ReadByte() == 0) { }
             reader.ReadUInt32();
             while ((reader.ReadByte() & 0x80) == 0x80) { } // LZMA size, 7-bit integer where MSB = flag for next byte used
-            decoder.SetDecoderProperties(reader.ReadBytes(5));
+            // A 384 × 384 BGRA sheet including its BMP header fits in 1 MiB.
+            // Larger advertised dictionaries only increase allocations during preview.
+            const uint maxSheetDictionary = 1024 * 1024;
+            byte[] properties = reader.ReadBytes(5);
+            if (properties.Length != 5)
+                throw new EndOfStreamException("Incomplete sprite sheet LZMA properties.");
+            var dictionary = properties.AsSpan(1);
+            if (BinaryPrimitives.ReadUInt32LittleEndian(dictionary) > maxSheetDictionary)
+                BinaryPrimitives.WriteUInt32LittleEndian(dictionary, maxSheetDictionary);
+            decoder.SetDecoderProperties(properties);
             reader.ReadUInt64(); // Should be the decompressed size but CIP writes the compressed sized, so just use a large buffer size
             // Disabled arithmetic underflow/overflow check in debug mode so this won't cause an exception
             decoder.Code(reader.BaseStream, spriteBuffer, reader.BaseStream.Length - reader.BaseStream.Position, -1, null);

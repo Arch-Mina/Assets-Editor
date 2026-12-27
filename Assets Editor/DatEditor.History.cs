@@ -221,8 +221,23 @@ public partial class DatEditor
                 foreach (var studio in editor.OwnedWindows.OfType<SpriteStudioWindow>())
                     studio.ReloadProjectSprites();
             }
-            if (sprites.Count > 0)
+            if (sprites.Count > 0 || sheets.Count > 0)
                 editor.RefreshChangedSprites();
+            else
+            {
+                // A row can retain its identity across replacement, including in an inactive tab.
+                foreach (var change in changes)
+                {
+                    if (change.Before.Length == 0)
+                        continue;
+                    var ids = change.Before.Concat(change.After).Select(entry => entry.Value.Id).ToHashSet();
+                    foreach (var row in editor.GroupAt(change.Category).Items)
+                        if (ids.Contains(row.Id))
+                            editor.thumbnails.Remove(row);
+                }
+                if (changes.Count > 0)
+                    editor.thumbnails.Refresh(editor.ObjListView, editor.AnimateSelectedListItem);
+            }
             groups.Clear();
             catalog.Clear();
         }
@@ -320,7 +335,7 @@ public partial class DatEditor
         transparentSheets = transparency.Select(entry =>
             new CatalogTransparency(entry.Catalog, entry.SpriteIds, entry.AlphaValue, entry.ObjectType, entry.ObjectId)
             { BaseAlpha = entry.BaseAlpha }).ToList();
-        if (sprites.Count > 0)
+        if (sprites.Count > 0 || sheets.Any())
         {
             spriteThumbnails.Clear();
             thumbnails.Clear();

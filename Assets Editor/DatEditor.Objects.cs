@@ -73,6 +73,7 @@ namespace Assets_Editor
 
             ReplaceObjectAppearance = null;
             LoadSelectedObjectAppearances(replacement);
+            thumbnails.Remove((ShowList)ObjListView.SelectedItem);
             AnimateSelectedListItem((ShowList)ObjListView.SelectedItem);
         }
 
@@ -96,7 +97,8 @@ namespace Assets_Editor
                 view.Refresh();
 
             ObjListViewSelectedIndex.Minimum = IsLegacy ? (selection == 1 ? 100 : 1) : 0;
-            thumbnails.Clear();
+            UpdateObjectHover(null);
+            thumbnails.Suspend();
             ObjListView.ItemsSource = view;
             thumbnails.Refresh(ObjListView, AnimateSelectedListItem);
 
@@ -125,6 +127,12 @@ namespace Assets_Editor
 
         private void ObjListView_ScrollChanged(object sender, ScrollChangedEventArgs e)
         {
+            if (HoverOnly && e.VerticalChange != 0)
+            {
+                UpdateObjectHover(null);
+                if (ObjListView.IsMouseOver)
+                    UpdateObjectHover(AssetAt(ObjListView.InputHitTest(Mouse.GetPosition(ObjListView))));
+            }
             thumbnails.Refresh(ObjListView, AnimateSelectedListItem);
         }
 
@@ -453,27 +461,31 @@ namespace Assets_Editor
             if (ObjListView.ItemContainerGenerator.ContainerFromItem(showList) is not ListViewItem container)
                 return;
 
-            showList.ClearThumbnail();
             var groupItems = ObjectGroup.Group;
             int position = ObjListView.ItemContainerGenerator.IndexFromContainer(container);
             var appearance = position >= 0 && position < groupItems.Count && groupItems[position].Id == showList.Id
                 ? groupItems[position] : FindAppearance(showList.Id);
-            if (appearance == null || appearance.FrameGroup.Count == 0)
+            if (appearance == null || appearance.FrameGroup.Count == 0 || appearance.FrameGroup[0].SpriteInfo == null)
+            {
+                thumbnails.Remove(showList);
                 return;
+            }
 
             if (!IsLegacy)
                 showList.Exported = ExportGroup.Any(a => a.Id == showList.Id);
             var group = appearance.FrameGroup[0];
-            if (group.SpriteInfo == null)
-                return;
-            thumbnails.Load(showList, ThumbnailFrameCount(group.SpriteInfo), CreateThumbnailReader(appearance, group));
+            int frames = ThumbnailFrameCount(group.SpriteInfo);
+            if (HoverOnly && (hoveredObject != showList || hoverTimer.IsEnabled))
+                frames = 1;
+            thumbnails.Load(showList, frames, CreateThumbnailReader(appearance, group, frames));
         }
 
         private int ThumbnailFrameCount(SpriteInfo info) => IsLegacy
             ? (int)info.PatternFrames : Math.Max(1, info.Animation?.SpritePhase.Count ?? 0);
 
         // Capture the selected group and category before the thumbnail workers run.
-        private Func<int, System.Windows.Media.Imaging.BitmapSource?> CreateThumbnailReader(Appearance appearance, FrameGroup group)
+        private Func<int, System.Windows.Media.Imaging.BitmapSource?> CreateThumbnailReader(
+            Appearance appearance, FrameGroup group, int? frames = null)
         {
             if (IsLegacy)
             {
@@ -487,17 +499,17 @@ namespace Assets_Editor
                 };
             }
 
-            return CreateModernThumbnailReader(group, ObjectMenu.SelectedIndex, ScaleInView(ObjListView));
+            return CreateModernThumbnailReader(group, ObjectMenu.SelectedIndex, ScaleInView(ObjListView), frames);
         }
 
         private Func<int, System.Windows.Media.Imaging.BitmapSource?> CreateModernThumbnailReader(
-            FrameGroup group, int category, bool scaleInView)
+            FrameGroup group, int category, bool scaleInView, int? frames = null)
         {
             var info = group.SpriteInfo;
             int x = category is 0 or 2 ? Math.Clamp((int)info.PatternWidth - 1, 0, 2) : 0;
             int y = category == 2 ? Math.Clamp((int)info.PatternHeight - 1, 0, 1) : 0;
             int layers = category == 0 ? 1 : Math.Max(1, (int)info.Layers);
-            int frameCount = ThumbnailFrameCount(info);
+            int frameCount = frames ?? ThumbnailFrameCount(info);
             var ids = new uint[frameCount][];
             for (int frame = 0; frame < frameCount; frame++)
             {

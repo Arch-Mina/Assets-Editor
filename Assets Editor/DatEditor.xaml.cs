@@ -27,6 +27,7 @@ namespace Assets_Editor
 
         protected override void OnClosed(EventArgs e)
         {
+            hoverTimer.Stop();
             thumbnails.Clear();
             frameThumbnails.Clear();
             spriteThumbnails.Clear();

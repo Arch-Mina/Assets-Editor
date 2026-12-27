@@ -21,6 +21,7 @@ namespace Assets_Editor
             public double Height { get; set; } = 1;
             public bool Hidden { get; set; }
             public bool TileView { get; set; }
+            public bool AnimateOnHover { get; set; }
             public bool DisableAutoDock { get; set; }
             public Rect? FloatingBounds { get; set; }
         }
