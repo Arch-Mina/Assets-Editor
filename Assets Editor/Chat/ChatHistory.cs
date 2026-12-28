@@ -42,25 +42,31 @@ internal sealed class ChatHistory
     public HashSet<string> FastModels { get; } = [];
 
     private string folder;
+    internal string McpDirectory => Path.Combine(folder, "mcp");
+    internal string ProjectName { get; private set; }
     private string FileName => Path.Combine(folder, "history.bin");
     private string FilePath(Attachment file) => Path.Combine(folder, file.Id.ToString("N") + ".bin");
 
     internal void Load(bool modern)
     {
         string path = modern ? MainWindow._assetsPath : MainWindow._datPath;
+        var project = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        ProjectName = Path.GetFileName(project);
+        if (modern && ProjectName.Equals("assets", StringComparison.OrdinalIgnoreCase))
+            ProjectName = Directory.GetParent(project)?.Name ?? ProjectName;
         string key = (modern ? "assets:" : "dat:") + Path.GetFullPath(path).TrimEnd('\\').ToUpperInvariant();
         folder = Path.Combine(ChatBridge.Root, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))));
         if (File.Exists(FileName)) JsonConvert.PopulateObject(Encoding.UTF8.GetString(Read(FileName)), this);
     }
 
-    private static byte[] Read(string path) =>
+    internal static byte[] Read(string path) =>
         ProtectedData.Unprotect(File.ReadAllBytes(path), null, DataProtectionScope.CurrentUser);
 
-    private void Write(string path, byte[] bytes)
+    internal static void Write(string path, byte[] bytes)
     {
-        Directory.CreateDirectory(folder);
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
         byte[] encrypted = ProtectedData.Protect(bytes, null, DataProtectionScope.CurrentUser);
-        string temporary = path + ".tmp";
+        string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         File.WriteAllBytes(temporary, encrypted);
         File.Move(temporary, path, true);
     }

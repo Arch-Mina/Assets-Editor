@@ -14,6 +14,11 @@
             <Setter Property="Padding" Value="8,2"/>
             <Setter Property="Height" Value="28"/>
         </Style>
+        <Style x:Key="AccountSeparator" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource MaterialDesignDivider}"/>
+            <Setter Property="BorderThickness" Value="0,1,0,0"/>
+            <Setter Property="Margin" Value="0,10"/>
+        </Style>
     </UserControl.Resources>
     <Grid Margin="9,5,9,8">
         <Grid.RowDefinitions>
@@ -30,13 +35,20 @@
                 <md:PackIcon Kind="Cog"/>
             </Button>
             <Button x:Name="Guest" DockPanel.Dock="Right" Style="{StaticResource ChatAction}" Visibility="Collapsed"
-                    Content="Disconnect MCP client" Click="RevokeMcp"/>
+                    Content="Disconnect MCP clients" Click="DisconnectMcp"/>
             <emoji:TextBlock x:Name="Heading" Text="Conversations" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" Margin="4,0"/>
         </DockPanel>
         <DockPanel x:Name="ChatPage" Grid.Row="1">
             <ScrollViewer DockPanel.Dock="Bottom" MaxHeight="86" VerticalScrollBarVisibility="Auto">
                 <StackPanel x:Name="QueuePanel"/>
             </ScrollViewer>
+            <Border x:Name="QuotaNotice" DockPanel.Dock="Bottom" Visibility="Collapsed" Padding="6"
+                    BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Dismiss" Click="DismissQuota" Style="{StaticResource ChatAction}"/>
+                    <TextBlock Text="Rate or quota limit reached." VerticalAlignment="Center" TextWrapping="Wrap"/>
+                </DockPanel>
+            </Border>
             <Border x:Name="Review" DockPanel.Dock="Bottom" Visibility="Collapsed" Padding="6" BorderThickness="1" BorderBrush="{DynamicResource PrimaryHueMidBrush}">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right">
@@ -65,7 +77,11 @@
             <DockPanel Margin="0,3,0,7" x:Name="Options">
                 <TextBlock Text="Provider" VerticalAlignment="Center" Margin="0,0,5,0"/>
                 <ComboBox x:Name="Provider" MinWidth="76" SelectionChanged="ProviderChanged" Margin="0,0,8,0">
-                    <ComboBoxItem Content="Codex"/><ComboBoxItem Content="Copilot"/>
+                    <ComboBoxItem Content="Codex" Tag="codex"/><ComboBoxItem Content="Copilot" Tag="copilot"/>
+                    <ComboBoxItem Content="OpenAI (API key)" Tag="openai"/><ComboBoxItem Content="Anthropic (API key)" Tag="anthropic"/>
+                    <ComboBoxItem Content="Google (API key)" Tag="google"/><ComboBoxItem Content="Grok (API key)" Tag="grok"/>
+                    <ComboBoxItem Content="Grok Build (API key)" Tag="grok-build"/>
+                    <ComboBoxItem Content="DeepSeek (API key)" Tag="deepseek"/>
                 </ComboBox>
                 <TextBlock Text="Model" VerticalAlignment="Center" Margin="0,0,5,0"/>
                 <CheckBox DockPanel.Dock="Right" x:Name="Fast" Content="⚡ Fast" VerticalAlignment="Center"
@@ -74,11 +90,17 @@
                 <TextBlock DockPanel.Dock="Right" Text="Effort" VerticalAlignment="Center" Margin="8,0,5,0"/>
                 <ComboBox x:Name="Model" DisplayMemberPath="Label" SelectionChanged="ModelChanged"/>
             </DockPanel>
-            <emoji:RichTextBox x:Name="Input" Style="{StaticResource EditorTextInput}" AcceptsReturn="True" MinHeight="52" MaxHeight="132" Padding="7"
-                     VerticalScrollBarVisibility="Auto" md:HintAssist.Hint="Ask about your assets…"
-                     PreviewKeyDown="InputKey" TextChanged="InputChanged">
-                <FlowDocument PagePadding="0"><Paragraph Margin="0"/></FlowDocument>
-            </emoji:RichTextBox>
+            <Grid>
+                <emoji:RichTextBox x:Name="Input" Style="{StaticResource EditorTextInput}" AcceptsReturn="True" MinHeight="52" MaxHeight="132" Padding="7"
+                         VerticalScrollBarVisibility="Auto" md:HintAssist.Hint="Ask about your assets…"
+                         PreviewKeyDown="InputKey" TextChanged="InputChanged">
+                    <FlowDocument PagePadding="0"><Paragraph Margin="0"/></FlowDocument>
+                </emoji:RichTextBox>
+                <Border x:Name="SignInHint" Visibility="Collapsed" Padding="8" BorderThickness="1"
+                        Background="{DynamicResource MaterialDesignCardBackground}" BorderBrush="{DynamicResource MaterialDesignDivider}">
+                    <TextBlock Text="sign in to chat with agents" VerticalAlignment="Center" Opacity=".7"/>
+                </Border>
+            </Grid>
             <ScrollViewer MaxHeight="64" VerticalScrollBarVisibility="Auto">
                 <WrapPanel x:Name="DraftStrip"/>
             </ScrollViewer>
@@ -96,40 +118,68 @@
                 <WrapPanel x:Name="Limits" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0"/>
             </DockPanel>
         </StackPanel>
-        <ScrollViewer x:Name="Preferences" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="3,0">
-                <TextBlock Text="Codex · ChatGPT" FontWeight="SemiBold"/>
-                <DockPanel>
-                    <Button x:Name="CodexLogout" Visibility="Collapsed" DockPanel.Dock="Right" Content="Sign out" Tag="codex" Click="Logout" Style="{StaticResource ChatAction}"/>
-                    <Button x:Name="CodexLogin" DockPanel.Dock="Right" Content="Sign in" Tag="codex" Click="Login" Style="{StaticResource ChatAction}"/>
-                    <emoji:TextBlock x:Name="CodexStatus" TextWrapping="Wrap" VerticalAlignment="Center"/>
-                </DockPanel>
-                <TextBlock Text="GitHub Copilot" FontWeight="SemiBold" Margin="0,12,0,0"/>
-                <DockPanel>
-                    <Button x:Name="CopilotLogout" Visibility="Collapsed" DockPanel.Dock="Right" Content="Sign out" Tag="copilot" Click="Logout" Style="{StaticResource ChatAction}"/>
-                    <Button x:Name="CopilotLogin" DockPanel.Dock="Right" Content="Sign in" Tag="copilot" Click="Login" Style="{StaticResource ChatAction}"/>
-                    <emoji:TextBlock x:Name="CopilotStatus" TextWrapping="Wrap" VerticalAlignment="Center"/>
-                </DockPanel>
-                <StackPanel Orientation="Horizontal">
-                    <Button Content="Install Copilot SDK" Click="Setup" Style="{StaticResource ChatAction}"/>
-                    <Button Content="Refresh accounts" Click="Refresh" Style="{StaticResource ChatAction}"/>
-                </StackPanel>
-                <TextBlock TextWrapping="Wrap" Opacity=".78" Margin="0,6">
-                    Requires Python 3.11+ and Codex CLI or the Copilot SDK. Signing out of Copilot may affect other apps using the same account.
-                    Only send assets and attachments you want to share with your chosen provider. Changes require approval.
-                </TextBlock>
-                <TextBlock Text="Custom instructions" FontWeight="SemiBold" Margin="0,12,0,5"/>
-                <emoji:RichTextBox x:Name="Prompt" Style="{StaticResource EditorTextInput}" MinHeight="88" MaxHeight="220" VerticalScrollBarVisibility="Auto"
-                                   AcceptsReturn="True" Padding="7">
-                    <FlowDocument PagePadding="0"><Paragraph Margin="0"/></FlowDocument>
-                </emoji:RichTextBox>
-                <TextBlock Text="External MCP access" FontWeight="SemiBold" Margin="0,12,0,4"/>
-                <TextBlock TextWrapping="Wrap" Opacity=".78" Text="Copy a single-use invitation for one external client to inspect assets and propose edits. Connect within two minutes. Revoke access to disconnect."/>
-                <StackPanel Orientation="Horizontal">
-                    <Button Content="Copy MCP configuration" Click="CopyMcp" Style="{StaticResource ChatAction}"/>
-                    <Button Content="Revoke access" Click="RevokeMcp" Style="{StaticResource ChatAction}"/>
-                </StackPanel>
-            </StackPanel>
-        </ScrollViewer>
+        <TabControl x:Name="Preferences" Grid.Row="1" Visibility="Collapsed" Padding="0,0,0,10"
+                    Template="{StaticResource PanelTabsTemplate}" ItemContainerStyle="{StaticResource PanelTabStyle}"
+                    AlternationCount="2" UseLayoutRounding="True">
+            <TabItem Header="Accounts and API keys" Width="178">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="12,6">
+                        <Button Content="Refresh accounts" Click="Refresh" Style="{StaticResource ChatAction}" HorizontalAlignment="Left"/>
+                        <TextBlock TextWrapping="Wrap" Opacity=".78" Margin="0,6">
+                            Requires Python 3.11+. Saved keys are encrypted for your Windows account.
+                            Only send assets and attachments you want to share with your chosen provider. Changes require approval.
+                        </TextBlock>
+                        <TextBlock Text="Codex · ChatGPT" FontWeight="SemiBold"/>
+                        <DockPanel>
+                            <Button x:Name="CodexLogout" Visibility="Collapsed" DockPanel.Dock="Right" Content="Sign out" Tag="codex" Click="Logout" Style="{StaticResource ChatAction}"/>
+                            <Button x:Name="CodexLogin" DockPanel.Dock="Right" Content="Sign in" Tag="codex" Click="Login" Style="{StaticResource ChatAction}"/>
+                            <WrapPanel x:Name="CodexAccount" VerticalAlignment="Center">
+                                <emoji:TextBlock x:Name="CodexStatus" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            </WrapPanel>
+                        </DockPanel>
+                        <Border Style="{StaticResource AccountSeparator}"/>
+                        <TextBlock Text="GitHub Copilot" FontWeight="SemiBold"/>
+                        <Button x:Name="CopilotLogin" Content="Sign in with Copilot" Click="SignInCopilot"
+                                Style="{StaticResource ChatAction}" HorizontalAlignment="Left"/>
+                        <DockPanel>
+                            <Button x:Name="CopilotLogout" Visibility="Collapsed" DockPanel.Dock="Right" Content="Disconnect" Click="DisconnectCopilot" Style="{StaticResource ChatAction}"/>
+                            <Button x:Name="CopilotUseToken" DockPanel.Dock="Right" Content="Use token" Click="ConnectCopilot" Style="{StaticResource ChatAction}"/>
+                            <PasswordBox x:Name="CopilotToken" MaxLength="512" AllowDrop="False" Style="{StaticResource EditorInput}"
+                                         CaretBrush="{DynamicResource MaterialDesignBody}" SelectionBrush="{DynamicResource EditorAccent}"
+                                         Padding="4" VerticalContentAlignment="Center" ToolTip="Optional GitHub token for Asset Chat"/>
+                        </DockPanel>
+                        <WrapPanel x:Name="CopilotAccount" Margin="0,4,0,0">
+                            <emoji:TextBlock x:Name="CopilotStatus" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        </WrapPanel>
+                        <TextBlock TextWrapping="Wrap" Opacity=".78" Margin="0,4">
+                            Browser sign-in uses shared Copilot credentials. For a separate connection, enter a GitHub token.
+                            Disconnect only signs out of Asset Chat.
+                        </TextBlock>
+                        <Button x:Name="CopilotSetup" Content="Install Copilot SDK" Click="Setup" Style="{StaticResource ChatAction}" HorizontalAlignment="Left"/>
+                        <StackPanel x:Name="ApiAccounts"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Settings">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="12,0">
+                        <TextBlock Text="Custom instructions" FontWeight="SemiBold" Margin="0,12,0,5"/>
+                        <emoji:RichTextBox x:Name="Prompt" Style="{StaticResource EditorTextInput}" MinHeight="88" MaxHeight="220" VerticalScrollBarVisibility="Auto"
+                                           AcceptsReturn="True" Padding="7">
+                            <FlowDocument PagePadding="0"><Paragraph Margin="0"/></FlowDocument>
+                        </emoji:RichTextBox>
+                        <TextBlock Text="External MCP access" FontWeight="SemiBold" Margin="0,12,0,4"/>
+                        <TextBlock TextWrapping="Wrap" Opacity=".78" Text="Copy a separate configuration for each agent. Approve access when it connects. Remembered agents can reconnect to this project."/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Copy MCP configuration" Click="CopyMcp" Style="{StaticResource ChatAction}"/>
+                            <Button Content="Revoke all access" Click="RevokeMcp" Style="{StaticResource ChatAction}"/>
+                        </StackPanel>
+                        <TextBlock x:Name="McpStatus" TextWrapping="Wrap" Margin="0,4"/>
+                        <TextBlock Text="Remembered agents" FontWeight="SemiBold" Margin="0,8,0,4"/>
+                        <StackPanel x:Name="McpAgents"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
     </Grid>
 </UserControl>

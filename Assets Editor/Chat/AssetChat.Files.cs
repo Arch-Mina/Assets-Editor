@@ -163,6 +163,7 @@ public partial class AssetChat
 
     private long? pendingId;
     private bool externalReview;
+    private long? reviewSession;
     private Func<object>? approved;
 
     private object ReadAttachment(JObject args)
@@ -219,6 +220,7 @@ public partial class AssetChat
                     return;
                 }
                 externalReview = external;
+                reviewSession = (long?)data["session"];
                 if (external && Preferences.Visibility == Visibility.Visible) ShowPage();
                 pendingId = id;
                 approved = proposal.Apply;
@@ -242,6 +244,8 @@ public partial class AssetChat
     private void ClearReview()
     {
         pendingId = null;
+        reviewSession = null;
+        externalReview = false;
         approved = null;
         Review.Visibility = Visibility.Collapsed;
         UpdateControls();

@@ -3,6 +3,9 @@
 import asyncio
 import contextlib
 import json
+import hashlib
+import re
+from pathlib import Path
 import os
 import secrets
 import socket
@@ -79,6 +82,8 @@ TOOLS = [
 ]
 NAMES = {tool["name"] for tool in TOOLS}
 PUBLIC_TOOLS = [tool for tool in TOOLS if tool["name"] != "read_attachment"]
+WRITE_TOOLS = {"edit_object", "paint_sprites", "recolor_sprites", "update_appearance"}
+READ_TOOLS = [tool for tool in PUBLIC_TOOLS if tool["name"] not in WRITE_TOOLS]
 VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 
 
@@ -90,22 +95,158 @@ class AssetServer:
     def __init__(self, emit):
         self.emit = emit
         self.internal = secrets.token_urlsafe(32)
-        self.invite = None
-        self.guest = None
         self.sequence = 0
         self.pending = {}
+        self.invites = set()
+        self.guests = {}
+        self.request = None
+        self.rejections = 0
+        self.cooldown_until = 0
+        self.directory = None
+        self.endpoint = None
+        self.name = "assets-editor"
+        self.instance = secrets.token_hex(8)
+        self.agents = {}
+        self.watch = None
 
-    def revoke(self):
-        self.invite = None
-        if self.guest:
-            self.guest.close()
-            self.guest = None
+    def configure(self, directory, project, port):
+        self.directory = Path(directory)
+        self.directory.mkdir(parents=True, exist_ok=True)
+        self.name = f"assets-editor-{project}-{self.instance[:6]}"
+        self.endpoint = self.directory / f"{self.instance}.port"
+        self.endpoint.write_text(str(port), encoding="ascii")
+        self.show_agents()
+
+    def load_agents(self):
+        if not self.directory:
+            return
+        self.agents.clear()
+        for path in self.directory.glob("*.agent"):
+            try:
+                record = json.loads(path.read_text(encoding="utf-8"))
+                if (re.fullmatch("[0-9a-f]{64}", path.stem) and isinstance(record["name"], str)
+                        and isinstance(record["write"], bool)):
+                    self.agents[path.stem] = {"name": record["name"], "write": record["write"]}
+            except (OSError, ValueError, TypeError, KeyError):
+                continue
+
+    def show_agents(self):
+        self.load_agents()
+        self.emit("mcp_agents", agents=[dict(id=key, **agent) for key, agent in self.agents.items()])
 
     def invite_reader(self):
-        self.revoke()
-        self.invite = secrets.token_urlsafe(32)
-        self.expires = asyncio.get_running_loop().time() + 120
-        return self.invite
+        secret = secrets.token_urlsafe(32)
+        self.invites.add(hashlib.sha256(secret.encode()).hexdigest())
+        return secret
+
+    def revoke(self, agent_id=None):
+        self.load_agents()
+        if agent_id is None:
+            self.invites.clear()
+            if self.request:
+                self.decide(self.request[0], {})
+        for key in list(self.agents):
+            if agent_id is None or agent_id == key:
+                if self.directory:
+                    (self.directory / f"{key}.agent").unlink(missing_ok=True)
+                self.agents.pop(key)
+        for writer, (key, _) in list(self.guests.items()):
+            if agent_id is None or key == agent_id:
+                writer.close()
+        self.show_agents()
+
+    async def watch_permissions(self):
+        # Another editor with the same project can revoke a remembered agent.
+        while self.guests:
+            await asyncio.sleep(0.25)
+            for writer, (key, remembered) in list(self.guests.items()):
+                if remembered and not (self.directory / f"{key}.agent").exists():
+                    writer.close()
+                    self.show_agents()
+
+    def disconnect(self):
+        if self.request:
+            self.decide(self.request[0], {})
+        for writer in list(self.guests):
+            writer.close()
+
+    def close(self):
+        self.disconnect()
+        if self.endpoint:
+            with contextlib.suppress(OSError):
+                self.endpoint.unlink(missing_ok=True)
+
+    def decide(self, ticket, decision):
+        if self.request and self.request[0] == ticket:
+            future = self.request[1]
+            if not future.done():
+                future.set_result(decision)
+
+    async def authorize(self, reader, writer, key, info):
+        name = info.get("name", "") if isinstance(info, dict) else ""
+        version = info.get("version", "") if isinstance(info, dict) else ""
+        name = " ".join(str(name).split())[:96] or "Unknown MCP client"
+        version = " ".join(str(version).split())[:32]
+        if version:
+            name += " " + version
+        self.load_agents()
+        if key in self.agents:
+            agent = self.agents[key]
+            if agent["name"] != name:
+                return None
+            return agent["write"]
+        if key not in self.invites:
+            return None
+        loop = asyncio.get_running_loop()
+        if loop.time() < self.cooldown_until:
+            return None
+        while self.request:
+            self.decide(self.request[0], {})
+            await self.request[2].wait()
+            if loop.time() < self.cooldown_until or key not in self.invites:
+                return None
+        ticket = self.next_id()
+        future = loop.create_future()
+        finished = asyncio.Event()
+        self.request = (ticket, future, finished)
+        self.emit("mcp_request", id=ticket, name=name)
+        try:
+            while not future.done():
+                if reader.at_eof() or writer.is_closing():
+                    self.decide(ticket, {})
+                    break
+                await asyncio.wait([future], timeout=0.25)
+            decision = future.result()
+            if decision.get("allow") is not True:
+                self.rejections += 1
+                if self.rejections >= 6:
+                    self.rejections = 0
+                    self.cooldown_until = loop.time() + 10
+                    self.emit("mcp_cooldown")
+                return None
+            if key not in self.invites:
+                return None
+            self.rejections = 0
+            self.invites.discard(key)
+            write = decision.get("write") is True
+            if decision.get("remember") is True:
+                record = {"name": name, "write": write}
+                if self.directory:
+                    path = self.directory / f"{key}.agent"
+                    temporary = self.directory / f"{self.instance}.tmp"
+                    try:
+                        temporary.write_text(json.dumps(record), encoding="utf-8")
+                        temporary.replace(path)
+                    except OSError:
+                        self.emit("mcp_error", text="Could not save this agent's access.")
+                        return None
+                self.agents[key] = record
+                self.show_agents()
+            return write
+        finally:
+            self.emit("mcp_cancel", id=ticket)
+            self.request = None
+            finished.set()
 
     def next_id(self):
         self.sequence += 1
@@ -120,6 +261,9 @@ class AssetServer:
         session = self.next_id()
         calls = {}
         initialized = False
+        write_access = False
+        remembered = False
+        agent_key = None
 
         def send(key, field, value):
             writer.write(encode({"jsonrpc": "2.0", "id": key, field: value}))
@@ -152,12 +296,11 @@ class AssetServer:
             secret = (await asyncio.wait_for(reader.readline(), 5)).strip()
             internal = secrets.compare_digest(secret, self.internal.encode())
             if not internal:
-                if (not self.invite or asyncio.get_running_loop().time() > self.expires
-                        or not secrets.compare_digest(secret, self.invite.encode())):
+                agent_key = hashlib.sha256(secret).hexdigest()
+                if agent_key not in self.invites and agent_key not in self.agents:
+                    self.load_agents()
+                if agent_key not in self.invites and agent_key not in self.agents:
                     return
-                self.invite = None
-                self.guest = writer
-                self.emit("guest", connected=True)
             while line := await reader.readline():
                 request = json.loads(line)
                 key = request.get("id")
@@ -170,20 +313,38 @@ class AssetServer:
                             task.cancel()
                     continue
                 if method == "initialize":
+                    if initialized:
+                        send(key, "error", {"code": -32600, "message": "Already initialized."})
+                        continue
+                    if not internal:
+                        write_access = await self.authorize(reader, writer, agent_key, params.get("clientInfo"))
+                        if write_access is None:
+                            send(key, "error", {"code": -32001, "message": "MCP access denied."})
+                            await writer.drain()
+                            return
+                        remembered = agent_key in self.agents
+                        self.guests[writer] = (agent_key, remembered)
+                        if remembered and self.directory and (self.watch is None or self.watch.done()):
+                            self.watch = asyncio.create_task(self.watch_permissions())
+                        self.emit("guest", connected=True, session=session)
                     version = params.get("protocolVersion")
                     send(key, "result", {"protocolVersion": version if version in VERSIONS else VERSIONS[0],
-                         "capabilities": {"tools": {}}, "serverInfo": {"name": "assets-editor", "version": "1.0"}})
+                         "capabilities": {"tools": {}}, "serverInfo": {"name": self.name, "version": "1.0"}})
                     initialized = True
                 elif not initialized:
                     send(key, "error", {"code": -32600, "message": "Initialize the MCP connection first."})
                 elif method == "ping":
                     send(key, "result", {})
                 elif method == "tools/list":
-                    send(key, "result", {"tools": TOOLS if internal else PUBLIC_TOOLS})
+                    tools = TOOLS if internal else PUBLIC_TOOLS if write_access else READ_TOOLS
+                    send(key, "result", {"tools": tools})
                 elif method == "tools/call":
                     name = params.get("name")
-                    allowed = (name in NAMES if internal else
-                               self.guest is writer and any(t["name"] == name for t in PUBLIC_TOOLS))
+                    if (not internal and remembered and self.directory
+                            and not (self.directory / f"{agent_key}.agent").exists()):
+                        return
+                    allowed = (name in NAMES if internal else writer in self.guests and not writer.is_closing()
+                               and name in NAMES and name != "read_attachment" and (write_access or name not in WRITE_TOOLS))
                     if len(calls) >= 16 or not allowed or key in calls or not isinstance(params.get("arguments", {}), dict):
                         send(key, "error", {"code": -32602, "message": "Invalid tool call."})
                     else:
@@ -191,20 +352,34 @@ class AssetServer:
                 else:
                     send(key, "error", {"code": -32601, "message": "Unknown method."})
                 await writer.drain()
-        except (ConnectionError, ValueError, TypeError, AttributeError, asyncio.TimeoutError):
+        except (OSError, ValueError, TypeError, AttributeError, asyncio.TimeoutError):
             pass
         finally:
             for task in list(calls.values()):
                 task.cancel()
-            if self.guest is writer:
-                self.guest = None
-                self.emit("guest", connected=False)
+            if writer in self.guests:
+                self.guests.pop(writer)
+                if not self.guests and self.watch:
+                    self.watch.cancel()
+                    self.watch = None
+                self.emit("guest", connected=bool(self.guests), session=session, disconnected=True)
             writer.close()
 
 
 def relay():
     """Codex and other MCP clients start this process with a private editor endpoint."""
-    with socket.create_connection(("127.0.0.1", int(os.environ["ASSETS_MCP_PORT"])), 5) as connection:
+    if "ASSETS_MCP_DIRECTORY" in os.environ:
+        directory = Path(os.environ["ASSETS_MCP_DIRECTORY"])
+        endpoint = directory / (os.environ["ASSETS_MCP_INSTANCE"] + ".port")
+        if not endpoint.exists():
+            endpoints = list(directory.glob("*.port"))
+            if len(endpoints) != 1:
+                raise RuntimeError("Open the project or copy the configuration from the intended editor.")
+            endpoint = endpoints[0]
+        port = int(endpoint.read_text(encoding="ascii"))
+    else:
+        port = int(os.environ["ASSETS_MCP_PORT"])
+    with socket.create_connection(("127.0.0.1", port), 5) as connection:
         connection.settimeout(None)
         connection.sendall(os.environ["ASSETS_MCP_TOKEN"].encode("ascii") + b"\n")
 
