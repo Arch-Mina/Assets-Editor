@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Threading;
 
 namespace Assets_Editor;
@@ -24,6 +27,26 @@ public partial class McpAccessWindow : Window
         this.respond = respond;
         timer.Tick += (_, _) => CheckSlot();
     }
+
+    internal void ConfigureHistory(IEnumerable<ChatHistory.Conversation> chats, string quote, string query)
+    {
+        Title = "MCP chat history request";
+        ConnectionOptions.Visibility = Visibility.Collapsed;
+        HistoryOptions.Visibility = Visibility.Visible;
+        UserRequest.Text = quote;
+        SearchPhrase.Text = query;
+        foreach (var chat in chats.OrderByDescending(c => c.Index.LastOrDefault()?.Time))
+            Conversations.Items.Add(new ComboBoxItem
+            {
+                Content = $"{chat.Index.LastOrDefault()?.Time:g} · {chat.Title}", Tag = chat
+            });
+        AllowButton.Content = "Allow once";
+        AllowButton.IsEnabled = false;
+        Conversations.SelectionChanged += (_, _) => AllowButton.IsEnabled = Conversations.SelectedItem != null;
+    }
+
+    internal ChatHistory.Conversation? SelectedConversation =>
+        (Conversations.SelectedItem as ComboBoxItem)?.Tag as ChatHistory.Conversation;
 
     internal void RequestAccess()
     {

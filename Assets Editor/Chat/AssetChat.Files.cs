@@ -168,12 +168,38 @@ public partial class AssetChat
 
     private object ReadAttachment(JObject args)
     {
-        var file = current.Messages.SelectMany(m => m.Files).Concat(steering?.Files ?? [])
+        var file = current.Index.SelectMany(m => m.Files).Concat(steering?.Files ?? [])
             .FirstOrDefault(f => f.Id.ToString() == (string)args["id"])
             ?? throw new ArgumentException("No such attachment in this conversation.");
         var bytes = history.Read(file);
         return file.Kind == "image" ? new { name = file.Name, imagePng = Convert.ToBase64String(bytes) }
             : new { name = file.Name, text = Utf8.GetString(bytes) };
+    }
+
+    private object ReadConversationMessage(JObject args)
+    {
+        int number = (int?)args["message"] ?? 0;
+        int offset = (int?)args["offset"] ?? 0;
+        if (number < 1 || number > current.Index.Count || current.Index[number - 1].Id == request.Id)
+            throw new ArgumentException("Expected an earlier message number from this conversation.");
+        var message = current.ReadRange(history, number - 1, 1)[0];
+        string text = message.Text;
+        int? step = (int?)args["step"];
+        if (step.HasValue)
+        {
+            if (step < 1 || step > message.Steps.Count) throw new ArgumentException("Invalid tool step number.");
+            text = message.Steps[step.Value - 1];
+        }
+        if (offset < 0 || offset > text.Length || (offset < text.Length && char.IsLowSurrogate(text[offset])))
+            throw new ArgumentException("Invalid message offset.");
+        int end = offset + Math.Min(4000, text.Length - offset);
+        if (end < text.Length && char.IsLowSurrogate(text[end])) end--;
+        return new
+        {
+            message = number, message.Author, message.Time, step, text = text[offset..end],
+            nextOffset = end < text.Length ? (int?)end : null,
+            files = message.Files.Select(f => new { f.Id, f.Name })
+        };
     }
 
     private void HandleTool(JObject data)
@@ -184,7 +210,14 @@ public partial class AssetChat
         bool external = (bool?)data["external"] == true;
         try
         {
-            if (external && tool == "read_attachment") throw new InvalidOperationException("Private attachment.");
+            if (tool == "request_chat_history")
+            {
+                if (!external) throw new InvalidOperationException("External MCP clients only.");
+                RequestHistoryAccess(data, args);
+                return;
+            }
+            if (external && tool is "read_attachment" or "search_conversation" or "read_conversation_message")
+                throw new InvalidOperationException("Private conversation data.");
             if (external && tool is "paint_sprites" or "edit_object" or "update_appearance" or "recolor_sprites")
             {
                 if (busy) throw new InvalidOperationException("Wait for the active turn to finish.");
@@ -200,7 +233,7 @@ public partial class AssetChat
                     "paint_sprites" => editor.ChatPaint(args, fileId =>
                     {
                         if (external) throw new ArgumentException("Private attachment.");
-                        var file = current.Messages.SelectMany(m => m.Files)
+                        var file = current.Index.SelectMany(m => m.Files)
                             .FirstOrDefault(f => f.Kind == "image" && f.Id.ToString() == fileId)
                             ?? throw new ArgumentException("Unknown image attachment.");
                         return Decode(history.Read(file));
@@ -230,7 +263,14 @@ public partial class AssetChat
                 SetStatus("Review the proposed change.");
                 return;
             }
-            object result = tool == "read_attachment" ? ReadAttachment(args) : editor.ChatRead(tool, args);
+            object result = tool switch
+            {
+                "read_attachment" => ReadAttachment(args),
+                "search_conversation" => current.Search(history, (string)args["query"],
+                    (int?)args["before"] ?? current.Index.Count + 1, (bool?)args["includeSteps"] == true, request),
+                "read_conversation_message" => ReadConversationMessage(args),
+                _ => editor.ChatRead(tool, args)
+            };
             bridge.Send(new { command = "reply", id, result });
         }
         catch (Exception ex)

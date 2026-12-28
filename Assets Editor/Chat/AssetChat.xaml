@@ -60,7 +60,7 @@
                     </ScrollViewer>
                 </DockPanel>
             </Border>
-            <RichTextBox x:Name="Scroll" IsReadOnly="True" IsUndoEnabled="False" IsDocumentEnabled="True"
+            <RichTextBox x:Name="Scroll" IsReadOnly="True" IsUndoEnabled="False" IsDocumentEnabled="True" ScrollViewer.ScrollChanged="TranscriptScrolled"
                          VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent" Padding="0" Style="{StaticResource EditorTextInput}">
                 <FlowDocument PagePadding="0"/>
             </RichTextBox>
@@ -169,7 +169,7 @@
                             <FlowDocument PagePadding="0"><Paragraph Margin="0"/></FlowDocument>
                         </emoji:RichTextBox>
                         <TextBlock Text="External MCP access" FontWeight="SemiBold" Margin="0,12,0,4"/>
-                        <TextBlock TextWrapping="Wrap" Opacity=".78" Text="Copy a separate configuration for each agent. Approve access when it connects. Remembered agents can reconnect to this project."/>
+                        <TextBlock TextWrapping="Wrap" Opacity=".78" Text="Copy a separate configuration for each agent. Approve access when it connects. Remembered agents can reconnect to this project. Each chat history search requires separate approval."/>
                         <StackPanel Orientation="Horizontal">
                             <Button Content="Copy MCP configuration" Click="CopyMcp" Style="{StaticResource ChatAction}"/>
                             <Button Content="Revoke all access" Click="RevokeMcp" Style="{StaticResource ChatAction}"/>

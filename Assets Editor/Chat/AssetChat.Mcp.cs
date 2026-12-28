@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
@@ -10,6 +11,48 @@ public partial class AssetChat
 {
     private McpAccessWindow? accessWindow;
     private long? accessTicket;
+    private long? historySession;
+
+    private void RequestHistoryAccess(JObject data, JObject args)
+    {
+        long ticket = (long)data["id"];
+        string quote = (string)args["userRequest"];
+        string query = (string)args["query"];
+        if (string.IsNullOrWhiteSpace(quote) || quote.Length > 1000 ||
+            string.IsNullOrWhiteSpace(query) || query.Length > 256)
+            throw new ArgumentException("Provide the explicit user request and a search phrase.");
+        if (accessWindow != null || busy || pendingId != null)
+            throw new InvalidOperationException("The editor is busy. History access was not granted.");
+        if (!history.Conversations.Any(c => c.Index.Count > 0))
+            throw new InvalidOperationException("No chat history available.");
+
+        accessTicket = ticket;
+        historySession = (long)data["session"];
+        accessWindow = new McpAccessWindow(editor, (string)data["agent"], history.ProjectName,
+            (allow, _, _) =>
+            {
+                var chat = accessWindow?.SelectedConversation;
+                accessWindow = null;
+                accessTicket = historySession = null;
+                if (!ready) return;
+                if (!allow || chat == null || !history.Conversations.Contains(chat) || busy)
+                {
+                    bridge.Send(new { command = "reply", id = ticket, error = "History access denied. Do not retry." });
+                    return;
+                }
+                try
+                {
+                    var result = chat.Search(history, query, chat.Index.Count + 1, false, null);
+                    bridge.Send(new { command = "reply", id = ticket, result });
+                }
+                catch (Exception)
+                {
+                    bridge.Send(new { command = "reply", id = ticket, error = "Could not read conversation history." });
+                }
+            });
+        accessWindow.ConfigureHistory(history.Conversations.Where(c => c.Index.Count > 0), quote, query);
+        accessWindow.RequestAccess();
+    }
 
     private void ConfigureMcp()
     {

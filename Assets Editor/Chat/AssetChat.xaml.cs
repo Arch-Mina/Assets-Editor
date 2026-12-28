@@ -78,7 +78,11 @@ public partial class AssetChat : UserControl
         editor.Closed += (_, _) =>
         {
             timer.Stop();
-            if (request != null) request.Steps.Add("Interrupted");
+            if (request != null)
+            {
+                request.Steps.Add("Interrupted");
+                current.Changed(request);
+            }
             accessWindow?.Close();
             bridge.Dispose();
             foreach (var file in files) RemoveFile(file);
@@ -87,9 +91,9 @@ public partial class AssetChat : UserControl
         Loaded += (_, _) => bridge.Start();
     }
 
-    private void Save()
+    private bool Save()
     {
-        if (readOnly) return;
+        if (readOnly) return false;
         try
         {
             history.Instructions = Prompt.Text;
@@ -101,8 +105,9 @@ public partial class AssetChat : UserControl
                 else history.FastModels.Remove(ModelKey);
             }
             history.Save();
+            return true;
         }
-        catch (Exception) { SetStatus("Could not save chat history."); }
+        catch (Exception) { SetStatus("Could not save chat history."); return false; }
     }
 
     private const string QuotaMessage = "Rate or quota limit reached.";
@@ -286,6 +291,8 @@ public partial class AssetChat : UserControl
                 break;
             case "guest":
                 Guest.Visibility = (bool)data["connected"] ? Visibility.Visible : Visibility.Collapsed;
+                if ((bool?)data["disconnected"] == true && historySession == (long)data["session"])
+                    accessWindow?.Close();
                 if ((bool?)data["disconnected"] == true && externalReview && reviewSession == (long)data["session"])
                     ClearReview();
                 SetStatus((bool)data["connected"] ? "External MCP client connected." : "External MCP access ended.");
@@ -406,7 +413,7 @@ public partial class AssetChat : UserControl
                 else if (current.Queue.Remove(steering))
                 {
                     steering.Author = "You (Steer)";
-                    current.Messages.Add(steering);
+                    current.Add(steering);
                     AddMessage(steering);
                     Save();
                 }
@@ -414,10 +421,18 @@ public partial class AssetChat : UserControl
                 ShowQueue();
                 break;
             case "activity" when busy:
-                Step((string)data["phase"] == "plan" ? "Updating plan" : "Thinking…");
+                Step((string)data["phase"] switch
+                {
+                    "plan" => "Updating plan",
+                    "compacting" => "Compacting conversation…",
+                    "compacted" => "Conversation compacted",
+                    "compactFailed" => "Could not compact conversation. Continuing with the current context.",
+                    _ => "Thinking…"
+                });
                 break;
             case "tool": HandleTool(data); break;
             case "toolCancelled":
+                if (historySession != null && accessTicket == (long)data["id"]) accessWindow?.Close();
                 if ((long?)data["id"] == pendingId) ClearReview();
                 break;
             case "delta" when busy: AppendReply(text, false); break;
@@ -505,10 +520,14 @@ public partial class AssetChat : UserControl
             ShowPage();
         }
         string session = current.Provider == Service && current.Instructions == Prompt.Text ? current.Session ?? "" : "";
+        int count = Math.Min(current.Index.Count, session == "" ? 28 : 4);
+        Message[] recent;
+        try { recent = current.ReadRange(history, current.Index.Count - count, count); }
+        catch (Exception) { SetStatus("Could not read recent chat messages."); return false; }
         var context = new
         {
             editor = editor.ChatContext(),
-            history = current.Messages.TakeLast(session == "" ? 28 : 4).Select(m =>
+            history = recent.Select(m =>
                 new { m.Author, text = m.Text.Length > 3000 ? m.Text[..3000] : m.Text,
                     files = m.Files.Select(f => new { f.Id, f.Name }) }).ToArray()
         };
@@ -522,7 +541,7 @@ public partial class AssetChat : UserControl
             message.Time = DateTime.Now;
             message.Info = string.Join(" · ", new[] { Selected.Label, Effort.SelectedItem as string,
                 Fast.IsChecked == true ? "Fast" : null }.Where(x => !string.IsNullOrEmpty(x)));
-            current.Messages.Add(message);
+            current.Add(message);
             QuotaNotice.Visibility = Visibility.Collapsed;
             request = message;
             busy = true;
