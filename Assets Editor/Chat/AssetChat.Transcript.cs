@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Threading;
 using MaterialDesignThemes.Wpf;
 using static Assets_Editor.ChatHistory;
 
@@ -27,9 +28,9 @@ public partial class AssetChat
         var button = new Button
         {
             ToolTip = title,
-            Content = icon.HasValue ? new PackIcon { Kind = icon.Value } : new Emoji.Wpf.TextBlock
+            Content = icon.HasValue ? new PackIcon { Kind = icon.Value } : new ChatLabel
             {
-                Text = title, TextTrimming = TextTrimming.CharacterEllipsis
+                Caption = title, TextTrimming = TextTrimming.CharacterEllipsis
             },
             Style = (Style)FindResource(icon.HasValue ? "ChatIcon" : "ChatAction")
         };
@@ -41,7 +42,7 @@ public partial class AssetChat
     {
         Settings.Visibility = ChatPage.Visibility = Composer.Visibility = Visibility.Collapsed;
         Preferences.Visibility = Back.Visibility = Visibility.Visible;
-        Heading.Text = "Preferences";
+        Heading.Caption = "Preferences";
         if (ready) bridge.Send(new { command = "mcp_agents" });
     }
 
@@ -65,7 +66,7 @@ public partial class AssetChat
         foreach (var row in apiRows.Values) row.Key.Clear();
         Preferences.Visibility = Visibility.Collapsed;
         Back.Visibility = current == null ? Visibility.Collapsed : Visibility.Visible;
-        Heading.Text = current?.Title ?? "Conversations";
+        Heading.Caption = current?.Title ?? "Conversations";
         Transcript.Children.Clear();
         Scroll.Document.Blocks.Clear();
         Scroll.Visibility = current == null ? Visibility.Collapsed : Visibility.Visible;
@@ -75,14 +76,21 @@ public partial class AssetChat
         {
             firstMessage = current.Index.Count;
             LoadPreviousMessages();
-            Scroll.ScrollToEnd();
+            // The transcript was collapsed while the conversation list was visible.
+            var opened = current;
+            Dispatcher.InvokeAsync(() =>
+            {
+                if (current != opened || !Scroll.IsVisible) return;
+                Scroll.UpdateLayout();
+                Scroll.ScrollToEnd();
+            }, DispatcherPriority.Loaded);
             return;
         }
         ConversationList.ScrollToTop();
         if (history.Conversations.Count == 0)
-            Transcript.Children.Add(new Emoji.Wpf.TextBlock
+            Transcript.Children.Add(new ChatLabel
             {
-                Text = "Send a message to start a conversation.\nManage accounts in Preferences.",
+                Caption = "Send a message to start a conversation.\nManage accounts in Preferences.",
                 Opacity = .7, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 40, 0, 0)
             });
         foreach (var chat in history.Conversations.OrderByDescending(c => c.Index.LastOrDefault()?.Time))
@@ -115,8 +123,8 @@ public partial class AssetChat
             open.Height = 50;
             open.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             var caption = new StackPanel();
-            caption.Children.Add(new Emoji.Wpf.TextBlock { Text = chat.Title, TextTrimming = TextTrimming.CharacterEllipsis });
-            caption.Children.Add(new Emoji.Wpf.TextBlock { Text = $"{chat.Index.LastOrDefault()?.Time:g}  ·  {providers.FirstOrDefault(item => (string)item.Tag == chat.Provider)?.Content}", FontSize = 11, Opacity = .75 });
+            caption.Children.Add(new ChatLabel { Caption = chat.Title, TextTrimming = TextTrimming.CharacterEllipsis });
+            caption.Children.Add(new ChatLabel { Caption = $"{chat.Index.LastOrDefault()?.Time:g}  ·  {providers.FirstOrDefault(item => (string)item.Tag == chat.Provider)?.Content}", FontSize = 11, Opacity = .75 });
             open.Content = caption;
             row.Children.Add(open);
             Transcript.Children.Add(row);
@@ -369,9 +377,9 @@ public partial class AssetChat
                 DockPanel.SetDock(button, Dock.Right);
                 row.Children.Add(button);
             }
-            row.Children.Add(new Emoji.Wpf.TextBlock
+            row.Children.Add(new ChatLabel
             {
-                Text = item.Text.Length != 0 ? item.Text.ReplaceLineEndings(" ") : item.Files.FirstOrDefault()?.Name,
+                Caption = item.Text.Length != 0 ? item.Text.ReplaceLineEndings(" ") : item.Files.FirstOrDefault()?.Name,
                 ToolTip = item.Text, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis
             });
             QueuePanel.Children.Add(row);

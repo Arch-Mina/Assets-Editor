@@ -31,8 +31,8 @@ public partial class AssetChat : UserControl
     private string Account(string provider) => provider switch
     {
         "" => "",
-        "codex" => CodexStatus.Text,
-        "copilot" => CopilotStatus.Text,
+        "codex" => CodexStatus.Caption,
+        "copilot" => CopilotStatus.Caption,
         _ => apiRows[provider].Status.Text
     };
     private bool HasInput => !string.IsNullOrWhiteSpace(Input.Text) || files.Count > 0;
@@ -116,7 +116,7 @@ public partial class AssetChat : UserControl
 
     private void SetStatus(string text, string? diagnostic = null)
     {
-        Status.ToolTip = Status.Text = readOnly ? "History unavailable. New chats will not be saved. " + text : text;
+        Status.ToolTip = Status.Caption = readOnly ? "History unavailable. New chats will not be saved. " + text : text;
         details = diagnostic;
         Details.Visibility = string.IsNullOrWhiteSpace(details) ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -316,7 +316,7 @@ public partial class AssetChat : UserControl
                 steering = null;
                 if (busy) Finish(text);
                 SetModels();
-                CodexStatus.Text = text;
+                CodexStatus.Caption = text;
                 SetAccount("copilot", text);
                 foreach (string id in apiRows.Keys) SetAccount(id, text);
                 SetStatus(text);
@@ -395,7 +395,7 @@ public partial class AssetChat : UserControl
                 if (Preferences.Visibility != Visibility.Visible)
                 {
                     if (current == null) ShowPage();
-                    else if (chat == current) Heading.Text = text;
+                    else if (chat == current) Heading.Caption = text;
                 }
                 Save();
                 break;

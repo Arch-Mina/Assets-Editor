@@ -146,6 +146,24 @@ internal static class Program
 
         // Keep chat off screen so its Loaded handler never starts the provider bridge.
         var chat = new AssetChat(dat);
+        var label = new ChatLabel { Caption = "Mask 🟡 🔴 ✅" };
+        var labelHost = new Grid();
+        var labelWindow = new Window { Content = labelHost, Width = 260, Height = 100,
+            ShowInTaskbar = false, Left = -5000, Top = -5000 };
+        labelWindow.Show();
+        foreach (var theme in library.Themes.Append(new EditorTheme("Chat", true)))
+        {
+            theme.Apply();
+            for (int i = 0; i < 10; i++)
+            {
+                labelHost.Children.Add(label);
+                label.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                Check(label.Inlines.OfType<Emoji.Wpf.EmojiInline>().Count() == 3, "Emoji after docking");
+                labelHost.Children.Clear();
+                label.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            }
+        }
+        labelWindow.Close();
         var chatWindow = new Window { Content = chat };
         var run = new Run("Hello");
         chat.Scroll.Document.Blocks.Add(new Section(new Paragraph(run)));

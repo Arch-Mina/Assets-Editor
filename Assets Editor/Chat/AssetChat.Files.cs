@@ -257,7 +257,7 @@ public partial class AssetChat
                 if (external && Preferences.Visibility == Visibility.Visible) ShowPage();
                 pendingId = id;
                 approved = proposal.Apply;
-                ReviewText.Text = (external ? "External MCP client\n" : "") + proposal.Review;
+                ReviewText.Caption = (external ? "External MCP client\n" : "") + proposal.Review;
                 Review.Visibility = Visibility.Visible;
                 UpdateControls();
                 SetStatus("Review the proposed change.");
