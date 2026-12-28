@@ -88,7 +88,7 @@ namespace Assets_Editor
                 (minimumDuration, maximumDuration) = (maximumDuration, minimumDuration);
 
             long duration = Random.Shared.NextInt64(minimumDuration, maximumDuration + 1);
-            if (IsOutfitsMenuOpened() && CurrentGroupIndex > 0)
+            if (IsOutfitsMenuOpened() && CurrentGroupIndex > 0 && A_FlagAnimateAlways.IsChecked != true)
                 duration = Math.Max(1, duration / 3);
             animationPreviewTimer.Stop();
             animationPreviewTimer.Interval = TimeSpan.FromMilliseconds(Math.Max(1, duration));

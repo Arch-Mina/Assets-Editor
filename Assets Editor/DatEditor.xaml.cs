@@ -31,6 +31,7 @@ namespace Assets_Editor
             frameThumbnails.Clear();
             spriteThumbnails.Clear();
             StopAnimationPreview();
+            elevationPreviewTimer.Stop();
             base.OnClosed(e);
             if (returnToStart && Application.Current.MainWindow is MainWindow start)
                 start.ReturnToStart();
@@ -89,6 +90,7 @@ namespace Assets_Editor
             InitializeHistory();
             TrackPropertyChanges();
             animationPreviewTimer.Tick += AnimationPreviewTimer_Tick;
+            elevationPreviewTimer.Tick += (_, _) => StopTemporaryElevationPreview();
             if (IsModern)
             {
                 C_LegacyProfile.ItemsSource = LegacyAssetExportProfiles.All;
@@ -105,6 +107,7 @@ namespace Assets_Editor
                 Color myRgbColor = Utils.Get8Bit(x);
                 A_FlagAutomapColorPicker.AvailableColors.Add(new Xceed.Wpf.Toolkit.ColorItem(System.Windows.Media.Color.FromRgb(myRgbColor.R, myRgbColor.G, myRgbColor.B), x.ToString()));
             }
+            A_FlagLightColorPicker.AvailableColors = A_FlagAutomapColorPicker.AvailableColors;
             ObservableCollection<Xceed.Wpf.Toolkit.ColorItem> outfitColors = new ObservableCollection<Xceed.Wpf.Toolkit.ColorItem>();
             for (int x = 0; x <= 132; x++)
             {
@@ -141,14 +144,19 @@ namespace Assets_Editor
             ImportObject.Visibility = AddExportObjectCounter.Visibility = modern;
             OpenSpriteManager.Visibility = modern;
             ImportSprite.Visibility = DeleteSprite.Visibility = ReplaceSprite.Visibility = legacy;
-            TransparencyRow.Visibility = ModernHookRow.Visibility = modern;
+            ModernOtClientFlags.Visibility = ModernHookRow.Visibility = modern;
             ReverseAddons.Visibility = ModernFlags.Visibility = modern;
+            CorpseFlags.Visibility = modern;
+            ModernItemFlags.Visibility = ModernEquipmentFlags.Visibility = modern;
+            A_FlagReportable.Visibility = modern;
+            A_FlagDecoItemKit.Visibility = A_FlagShowOffSocket.Visibility = modern;
             LegacyHookRow.Visibility = LegacyShowCharges.Visibility = legacy;
             A_FlagMarketProfession.Visibility = modern;
+            MarketRequirements.Visibility = modern;
             LegacyMarketProfession.Visibility = legacy;
             A_ExtendedShiftCoords.Visibility = Visibility.Collapsed;
             LegacyDimensions.Visibility = legacy;
-            ModernDimensions.Visibility = modern;
+            OpaqueRow.Visibility = modern;
             A_SprBounding.Maximum = IsLegacy ? byte.MaxValue : SprSheetWidth;
             SprRandomPhase.Visibility = LoopTypeRow.Visibility = SprApplyForAll.Visibility = modern;
             ConfigureAssetList(ObjListView);

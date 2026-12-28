@@ -24,19 +24,15 @@ namespace Assets_Editor
             }
             int count = ObjListView.SelectedItems.Count;
             Tab1.Header = count > 1 ? $"AppearanceFlags (bulk edit: {count} objects selected)" : $"AppearanceFlags (id: {CurrentObjectAppearance.Id})";
-            A_FlagGround.IsChecked = flags.Bank != null;
-            A_FlagGroundSpeed.Value = (flags.Bank != null && flags.Bank.HasWaypoints) ? (int)flags.Bank.Waypoints : 0;
-            A_FlagClip.IsChecked = flags.Clip;
-            A_FlagBottom.IsChecked = flags.Bottom;
-            A_FlagTop.IsChecked = flags.Top;
+            GetTopOrder(flags).IsChecked = true;
+            A_FlagGroundSpeed.Value = (int)(flags.Bank?.Waypoints ?? 0);
             A_FlagContainer.IsChecked = flags.Container;
             A_FlagCumulative.IsChecked = flags.Cumulative;
             A_FlagUsable.IsChecked = flags.Usable;
             A_FlagForceuse.IsChecked = flags.Forceuse;
             A_FlagMultiuse.IsChecked = flags.Multiuse;
-            A_FlagWrite.IsChecked = flags.Write != null;
+            GetWriteMode(flags).IsChecked = true;
             A_FlagMaxTextLength.Value = (flags.Write != null && flags.Write.HasMaxTextLength) ? (int)flags.Write.MaxTextLength : 0;
-            A_FlagWriteOnce.IsChecked = flags.WriteOnce != null;
             A_FlagMaxTextLengthOnce.Value = (flags.WriteOnce != null && flags.WriteOnce.HasMaxTextLengthOnce) ? (int)flags.WriteOnce.MaxTextLengthOnce : 0;
             A_FlagLiquidpool.IsChecked = flags.Liquidpool;
             A_FlagUnpass.IsChecked = flags.Unpass;
@@ -167,6 +163,8 @@ namespace Assets_Editor
             A_FlagGemVocationId.Value = (flags.SkillwheelGem != null && flags.SkillwheelGem.HasVocationId) ? (int)flags.SkillwheelGem.VocationId : 0;
 
             A_FlagDualWielding.IsChecked = flags.DualWielding;
+            A_FlagDeliveryTaskItem.IsChecked = flags.IsDeliveryTaskItem;
+            A_FlagImbuementIngredient.IsChecked = flags.IsImbuementIngredient;
             A_FlagMinimumLevel.Value = flags.HasMinimumLevel ? (int)flags.MinimumLevel : 0;
 
             A_FlagImbueable.IsChecked = flags.Imbueable != null;
@@ -220,6 +218,8 @@ namespace Assets_Editor
             A_FlagNPCData.ItemsSource = null;
             A_FlagNPCData.ItemsSource = NpcDataList;
             A_FlagTransparency.IsChecked = flags.Transparencylevel != null;
+            A_FlagTopLayerIsBlendLayer.IsChecked = flags.TopLayerIsBlendLayer;
+            A_FlagExtendedInformation.IsChecked = flags.ExtendedInformation;
             A_FlagTransparencyLevel.Value = (flags.Transparencylevel != null && flags.Transparencylevel.HasLevel) ? (int)flags.Transparencylevel.Level : 0;
         }
 
@@ -256,7 +256,7 @@ namespace Assets_Editor
             if (A_FlagLightColor.Value == null)
                 A_FlagLightColorPicker.SelectedColor = null;
             else if (A_FlagLightColor.Value == 0)
-                A_FlagLightColorPicker.SelectedColor = Utils.Get8Bit(0);
+                A_FlagLightColorPicker.SelectedColor = Colors.Black;
             Utils.SafeSetColor(A_FlagLightColor.Value, A_FlagLightColorPicker);
         }
 
@@ -374,30 +374,13 @@ namespace Assets_Editor
             if (target.HasDescription || !string.IsNullOrWhiteSpace(A_FlagDescription.Text))
                 target.Description = A_FlagDescription.Text;
 
-            if ((bool)A_FlagGround.IsChecked)
-            {
-                flags.Bank = new AppearanceFlagBank
-                {
-                    Waypoints = (uint)A_FlagGroundSpeed.Value
-                };
-            }
-            else
-                flags.Bank = null;
+            var topOrder = new[] { A_FlagNoTopOrder, A_FlagGround, A_FlagClip, A_FlagBottom, A_FlagTop }
+                .FirstOrDefault(choice => choice.IsChecked == true);
+            if (topOrder != null && topOrder != GetTopOrder(flags))
+                SetTopOrder(flags, topOrder);
 
-            if ((bool)A_FlagClip.IsChecked)
-                flags.Clip = true;
-            else if (flags.HasClip)
-                flags.ClearClip();
-
-            if ((bool)A_FlagBottom.IsChecked)
-                flags.Bottom = true;
-            else if (flags.HasBottom)
-                flags.ClearBottom();
-
-            if ((bool)A_FlagTop.IsChecked)
-                flags.Top = true;
-            else if (flags.HasTop)
-                flags.ClearTop();
+            if (flags.Bank != null)
+                flags.Bank.Waypoints = (uint)A_FlagGroundSpeed.Value;
 
             if ((bool)A_FlagContainer.IsChecked)
                 flags.Container = true;
@@ -424,24 +407,14 @@ namespace Assets_Editor
             else if (flags.HasMultiuse)
                 flags.ClearMultiuse();
 
-            if ((bool)A_FlagWrite.IsChecked)
-            {
-                flags.Write = new AppearanceFlagWrite
-                {
-                    MaxTextLength = (uint)A_FlagMaxTextLength.Value
-                };
-            }
-            else
-                flags.Write = null;
-
-            if ((bool)A_FlagWriteOnce.IsChecked)
-            {
-                flags.WriteOnce = new AppearanceFlagWriteOnce
-                {
-                    MaxTextLengthOnce = (uint)A_FlagMaxTextLengthOnce.Value
-                };
-            }
-            else flags.WriteOnce = null;
+            var writeMode = new[] { A_FlagNoWrite, A_FlagWrite, A_FlagWriteOnce }
+                .FirstOrDefault(choice => choice.IsChecked == true);
+            if (writeMode != null && writeMode != GetWriteMode(flags))
+                SetWriteMode(flags, writeMode);
+            if (flags.Write != null)
+                flags.Write.MaxTextLength = (uint)A_FlagMaxTextLength.Value;
+            if (flags.WriteOnce != null)
+                flags.WriteOnce.MaxTextLengthOnce = (uint)A_FlagMaxTextLengthOnce.Value;
 
             if ((bool)A_FlagLiquidpool.IsChecked)
                 flags.Liquidpool = true;
@@ -795,6 +768,16 @@ namespace Assets_Editor
                 }
             }
 
+            if (A_FlagTopLayerIsBlendLayer.IsChecked == true)
+                flags.TopLayerIsBlendLayer = true;
+            else
+                flags.ClearTopLayerIsBlendLayer();
+
+            if (A_FlagExtendedInformation.IsChecked == true)
+                flags.ExtendedInformation = true;
+            else
+                flags.ClearExtendedInformation();
+
             if ((bool)A_FlagTransparency.IsChecked)
             {
                 flags.Transparencylevel = new AppearanceFlagTransparencyLevel
@@ -820,6 +803,16 @@ namespace Assets_Editor
                 flags.DualWielding = true;
             else if (flags.HasDualWielding)
                 flags.ClearDualWielding();
+
+            if (A_FlagDeliveryTaskItem.IsChecked == true)
+                flags.IsDeliveryTaskItem = true;
+            else
+                flags.ClearIsDeliveryTaskItem();
+
+            if (A_FlagImbuementIngredient.IsChecked == true)
+                flags.IsImbuementIngredient = true;
+            else
+                flags.ClearIsImbuementIngredient();
 
             if ((bool)A_FlagImbueable.IsChecked)
                 flags.Imbueable = new AppearanceFlagImbueable

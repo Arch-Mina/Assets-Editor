@@ -1,0 +1,39 @@
+<Window x:Class="Assets_Editor.LightPreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+        xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit"
+        Title="Object light" Width="870" Height="740" MinWidth="490" MinHeight="390"
+        Style="{StaticResource EditorWindow}" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <DockPanel Margin="14">
+        <WrapPanel DockPanel.Dock="Top" HorizontalAlignment="Center" Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal" Margin="8,4">
+                <md:PackIcon Kind="WeatherSunny" VerticalAlignment="Center"/>
+                <TextBlock Text="Daylight" Margin="5,0" VerticalAlignment="Center"/>
+                <Slider x:Name="Daylight" Width="140" Minimum="0" Maximum="100" Value="25"
+                        TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                        ToolTip="Ambient light in the preview" ValueChanged="LightingChanged"/>
+                <TextBlock Width="42" Margin="6,0,0,0" VerticalAlignment="Center"
+                           Text="{Binding Value, ElementName=Daylight, StringFormat={}{0:0}%}"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="8,4">
+                <TextBlock Text="Light level" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                <xctk:IntegerUpDown x:Name="Level" Width="60" Minimum="0" Maximum="10"
+                                    ClipValueToMinMax="True" ValueChanged="LightingChanged"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="8,4">
+                <TextBlock Text="Color" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                <xctk:ColorPicker x:Name="Palette" Width="32" ShowDropDownButton="False"
+                                  ShowStandardColors="False" ShowTabHeaders="False" MaxDropDownWidth="510"
+                                  SelectedColorChanged="PaletteChanged"/>
+                <xctk:IntegerUpDown x:Name="ColorId" Width="62" Margin="6,0,0,0" Minimum="0" Maximum="215"
+                                    ClipValueToMinMax="True" ValueChanged="LightingChanged"/>
+            </StackPanel>
+        </WrapPanel>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Cancel" IsCancel="True" Style="{StaticResource MaterialDesignFlatButton}" Margin="0,0,8,0"/>
+            <Button x:Name="ApplyButton" Content="Apply" IsDefault="True" Click="Apply_Click"/>
+        </StackPanel>
+        <Image x:Name="SceneImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+    </DockPanel>
+</Window>

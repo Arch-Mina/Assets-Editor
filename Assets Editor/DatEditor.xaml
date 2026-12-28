@@ -19,6 +19,15 @@
         <local:BooleanInverter x:Key="BooleanInverter"/>
         <local:BooleanOrInverterConverter x:Key="BooleanOrInverterConverter"/>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <Style x:Key="FlagHint" TargetType="materialDesign:PackIcon">
+                <Setter Property="Kind" Value="HelpCircle"/>
+                <Setter Property="Width" Value="16"/>
+                <Setter Property="Height" Value="16"/>
+                <Setter Property="Margin" Value="8,0,0,0"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="Foreground" Value="{DynamicResource EditorAccent}"/>
+                <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
+            </Style>
         <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource MaterialDesignIconButton}">
             <Setter Property="Width" Value="28"/>
             <Setter Property="Height" Value="28"/>
@@ -377,6 +386,8 @@
                         </MenuItem>
                     </MenuItem>
                     <MenuItem Header="_Window">
+                        <MenuItem x:Name="FullScreenMenu" Header="Full Screen" IsCheckable="True" InputGestureText="F11" Click="FullScreen_Click"/>
+                        <Separator/>
                         <MenuItem x:Name="BestiaryMenu" Header="Bestiary Editor" Click="Bestiary_Click">
                             <MenuItem.Icon>
                                 <materialDesign:PackIcon Kind="BookOpenPageVariant"/>
@@ -407,6 +418,17 @@
                         </MenuItem>
                     </MenuItem>
                 </Menu>
+                <StackPanel x:Name="FullScreenButtons" DockPanel.Dock="Right" Orientation="Horizontal"
+                            Visibility="{Binding IsChecked, ElementName=FullScreenMenu, Converter={StaticResource BoolToVis}}">
+                    <Button x:Name="ExitFullScreenButton" Style="{StaticResource CaptionButton}" Click="FullScreen_Click"
+                            ToolTip="Exit full screen (F11)" AutomationProperties.Name="Exit full screen">
+                        <materialDesign:PackIcon Kind="FullscreenExit" Width="20" Height="20"/>
+                    </Button>
+                    <Button x:Name="CloseProgramButton" Style="{StaticResource CaptionButton}" Click="CloseProgram_Click"
+                            ToolTip="Close application" AutomationProperties.Name="Close application">
+                        <materialDesign:PackIcon Kind="Close" Width="20" Height="20"/>
+                    </Button>
+                </StackPanel>
                 <Button Click="Themes_Click" Style="{StaticResource MaterialDesignFlatButton}"
                         ToolTip="Manage themes" Padding="10,0" Margin="0,0,6,0" HorizontalAlignment="Right">
                     <StackPanel Orientation="Horizontal">
@@ -533,13 +555,9 @@
                 </Grid>
             </HeaderedContentControl>
             <HeaderedContentControl x:Name="PropertiesPane" MinWidth="370" MinHeight="150" Style="{StaticResource ToolPane}">
-                <TabControl x:Name="ViewTabControl" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-                    <TabControl.Resources>
-                        <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
-                            <Setter Property="Height" Value="32"/>
-                            <Setter Property="Padding" Value="5,8"/>
-                        </Style>
-                    </TabControl.Resources>
+                <TabControl x:Name="ViewTabControl" Margin="0,5,0,0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Padding="0"
+                            Template="{StaticResource PanelTabsTemplate}" ItemContainerStyle="{StaticResource PanelTabStyle}"
+                            AlternationCount="4" UseLayoutRounding="True">
                     <TabItem x:Name="PropertiesTab" Header="Properties">
                         <TabItem.Resources>
                             <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
@@ -553,327 +571,440 @@
                             <ScrollViewer>
                                 <WrapPanel Orientation="Horizontal">
                                     <StackPanel Margin="5,0,5,10">
-                                        <StackPanel x:Name="TransparencyRow" Orientation="Horizontal" HorizontalAlignment="Left" Height="20">
-                                            <CheckBox x:Name="A_FlagTransparency" Content="Transparency" Width="130" Margin="0,0,0,5" Padding="4,0,0,0"/>
-                                            <Label Content="Level:" Width="100" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagTransparencyLevel" Margin="0,0,0,0" Width="80" Minimum="0" Maximum="255"/>
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20">
-                                            <CheckBox x:Name="A_FlagGround" Content="Ground" Width="130" Margin="0,0,0,5" Padding="4,0,0,0"/>
-                                            <Label Content="Speed:" Width="100" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagGroundSpeed" Margin="0,0,0,0" Width="80" Minimum="0" Maximum="1000"/>
-                                        </StackPanel>
-                                        <CheckBox x:Name="A_FlagClip" Content="Clip" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagBottom" Content="Bottom" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagTop" Content="Top" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagContainer" Content="Container" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagCumulative" Content="Cumulative" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagUsable" Content="Usable" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagForceuse" Content="Forceuse" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagMultiuse" Content="Multiuse" Margin="0,5,0,0"/>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                            <CheckBox x:Name="A_FlagWrite" Content="Write" Width="130" Margin="0,0,0,0" Padding="4,0,0,0"/>
-                                            <Label Content="Max Text Length:" Width="100" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagMaxTextLength" Margin="0,0,0,0" Width="80" Minimum="0" Maximum="1024"/>
-                                        </StackPanel>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                            <CheckBox x:Name="A_FlagWriteOnce" Content="Write Once" Width="130" Margin="0,0,0,0" Padding="4,0,0,0"/>
-                                            <Label Content="Max Text Length:" Width="100" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagMaxTextLengthOnce" Margin="0,0,0,0" Width="80" Minimum="0" Maximum="1024"/>
-                                        </StackPanel>
-                                        <CheckBox x:Name="A_FlagLiquidpool" Content="Liquid Pool" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagUnpass" Content="Unpass" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagUnmove" Content="Unmove" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagUnsight" Content="Unsight" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagAvoid" Content="Avoid" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagNoMoveAnimation" Content="No Move Animation" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagTake" Content="Take" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagLiquidcontainer" Content="Liquid Container" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagHang" Content="Hang" Margin="0,5,0,0"/>
-                                        <StackPanel x:Name="ModernHookRow" Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                            <CheckBox x:Name="A_FlagHook" Content="Hook" Width="130" Margin="0,0,0,5" Padding="4,0,0,0"/>
-                                            <Label Content="Hook Type:" Width="100" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <ComboBox x:Name="A_FlagHookType" Width="80" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3">
-                                                <ComboBoxItem Content="Hook South"/>
-                                                <ComboBoxItem Content="Hook East"/>
-                                            </ComboBox>
-                                        </StackPanel>
-                                        <StackPanel x:Name="LegacyHookRow" Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                            <CheckBox x:Name="A_FlagHookSouth" Content="Hook South" Width="130" Margin="0,0,0,5" Padding="4,0,0,0"/>
-                                            <CheckBox x:Name="A_FlagHookEast" Content="Hook East" Width="130" Margin="0,0,0,5" Padding="4,0,0,0"/>
-                                        </StackPanel>
-                                        <CheckBox x:Name="A_FlagRotate" Content="Rotate" Margin="0,5,0,0"/>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="22" Margin="0,5,0,0">
-                                            <CheckBox x:Name="A_FlagLight" Content="Light" Width="60" Margin="0,0,0,0" Padding="4,-1,0,0"/>
-                                            <Label Content="Brightness:" Width="60" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagLightBrightness" Margin="0,0,0,0" Width="50" Minimum="0" Maximum="10"/>
-                                            <Label Content="Color:" Width="35" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:ColorPicker x:Name="A_FlagLightColorPicker" VerticalAlignment="Top" DisplayColorTooltip="False" ShowDropDownButton="False" ShowStandardColors="False" MaxDropDownWidth="510" ShowTabHeaders="False" Width="30" SelectedColorChanged="A_FlagLightColorPickerChanged"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagLightColor" Margin="15,0,0,0" Width="50" Minimum="0" Maximum="215" ValueChanged="A_FlagLightColor_ValueChanged"/>
-                                        </StackPanel>
-                                        <CheckBox x:Name="A_FlagDontHide" Content="Dont Hide" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagTranslucent" Content="Translucent" Margin="0,5,0,5"/>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left">
-                                            <CheckBox VerticalAlignment="Top" x:Name="A_FlagShift" Content="Shift" Width="160" Margin="0,3,0,0" Padding="4,0,0,0"/>
+                                        <GroupBox Header="General">
                                             <StackPanel>
-                                                <StackPanel Orientation="Horizontal" x:Name="A_StandardShiftCoords">
-                                                    <Label Content="X:" Width="15" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                    <xctk:IntegerUpDown x:Name="A_FlagShiftX" Margin="0,0,0,0" Width="50" Minimum="0" Maximum="32"/>
-                                                    <Label Content="Y:" Width="15" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                    <xctk:IntegerUpDown x:Name="A_FlagShiftY" Margin="0,0,0,0" Width="50" Minimum="0" Maximum="32"/>
+                                                <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="22" Margin="0,5,0,0">
+                                                    <CheckBox x:Name="A_FlagAutomap" Content="Auto Map" Width="100" VerticalAlignment="Center" ToolTip="Sets the color of this tile on the minimap."/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="{Binding ToolTip, ElementName=A_FlagAutomap}"/>
+                                                    <Label Content="Color:" Width="60" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <xctk:ColorPicker x:Name="A_FlagAutomapColorPicker" VerticalAlignment="Top" DisplayColorTooltip="False" ShowDropDownButton="False" ShowStandardColors="False" ShowTabHeaders="False" MaxDropDownWidth="510" Width="30" SelectedColorChanged="A_FlagAutomapColorPickerChanged"/>
+                                                    <xctk:IntegerUpDown x:Name="A_FlagAutomapColor" Margin="10,0,0,0" Width="50" Minimum="0" Maximum="215" ValueChanged="A_FlagAutomapColor_ValueChanged"/>
                                                 </StackPanel>
-                                                <StackPanel Margin="0,5,0,0" Orientation="Horizontal" x:Name="A_ExtendedShiftCoords">
-                                                    <Label Content="A:" Width="15" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                    <xctk:IntegerUpDown x:Name="A_FlagShiftA" Margin="0,0,0,0" Width="50" Minimum="0" Maximum="32"/>
-                                                    <Label Content="B:" Width="15" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                    <xctk:IntegerUpDown x:Name="A_FlagShiftB" Margin="0,0,0,0" Width="50" Minimum="0" Maximum="32"/>
+                                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                    <CheckBox x:Name="A_FlagUnpass" Content="Unpass" Width="100" ToolTip="Unwalkable. Players cannot walk onto this tile."/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="{Binding ToolTip, ElementName=A_FlagUnpass}"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                    <CheckBox x:Name="A_FlagUnmove" Content="Unmove" Width="100" ToolTip="Unmovable. Players cannot move this object."/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="{Binding ToolTip, ElementName=A_FlagUnmove}"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                    <CheckBox x:Name="A_FlagUnsight" Content="Unsight" Width="100" ToolTip="Blocks the view through walls. To see inside a building, the player must approach a window."/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="{Binding ToolTip, ElementName=A_FlagUnsight}"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                    <CheckBox x:Name="A_FlagAvoid" Content="Avoid" Width="100" ToolTip="Automatic pathfinding avoids this tile. For example, clicking the map routes the player around damaging fire. Use the arrow keys to step into it deliberately."/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="{Binding ToolTip, ElementName=A_FlagAvoid}"/>
+                                                </StackPanel>
+                                                <StackPanel x:Name="ModernHookRow" Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
+                                                    <CheckBox x:Name="A_FlagHook" Content="Hook" Width="100" VerticalAlignment="Center" ToolTip="Allows players to hang decorations on this wall. Choose the direction the wall faces."/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="{Binding ToolTip, ElementName=A_FlagHook}"/>
+                                                    <Label Content="Hook Type:" Width="84" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <ComboBox x:Name="A_FlagHookType" Width="86" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3">
+                                                        <ComboBoxItem Content="Hook South"/>
+                                                        <ComboBoxItem Content="Hook East"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel x:Name="LegacyHookRow" Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <CheckBox x:Name="A_FlagHookSouth" Content="Hook South" Width="100" ToolTip="Allows players to hang decorations on a south-facing wall."/>
+                                                        <materialDesign:PackIcon Style="{StaticResource FlagHint}" Margin="8,0,22,0" ToolTip="{Binding ToolTip, ElementName=A_FlagHookSouth}"/>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <CheckBox x:Name="A_FlagHookEast" Content="Hook East" Width="100" ToolTip="Allows players to hang decorations on an east-facing wall."/>
+                                                        <materialDesign:PackIcon Style="{StaticResource FlagHint}" Margin="8,0,22,0" ToolTip="{Binding ToolTip, ElementName=A_FlagHookEast}"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                                <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="28" Margin="0,5,0,0">
+                                                    <CheckBox x:Name="A_FlagLight" Content="Light" Width="100" VerticalAlignment="Center" ToolTip="Emits colored light around the object. Select Edit to preview it at different daylight levels."/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="{Binding ToolTip, ElementName=A_FlagLight}"/>
+                                                    <materialDesign:PackIcon Kind="LightbulbOutline" VerticalAlignment="Center" Margin="6,0,3,0" ToolTip="Light level"/>
+                                                    <xctk:IntegerUpDown x:Name="A_FlagLightBrightness" Width="44" Minimum="0" Maximum="10" ToolTip="Light level"/>
+                                                    <xctk:ColorPicker x:Name="A_FlagLightColorPicker" DisplayColorTooltip="False" ShowDropDownButton="False" ShowStandardColors="False" MaxDropDownWidth="510" ShowTabHeaders="False" Width="26" Margin="5,0,3,0" ToolTip="Light color" SelectedColorChanged="A_FlagLightColorPickerChanged"/>
+                                                    <xctk:IntegerUpDown x:Name="A_FlagLightColor" Width="46" Minimum="0" Maximum="215" ToolTip="Light color ID" ValueChanged="A_FlagLightColor_ValueChanged"/>
+                                                    <Button Content="Edit" Style="{StaticResource MaterialDesignFlatButton}" Height="26" Padding="6,0" Margin="3,0,0,0" Click="EditLight_Click" ToolTip="Preview and edit light"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                    <CheckBox x:Name="A_FlagTranslucent" Content="Translucent" Width="100" ToolTip="Lets light from the floor below pass through an opening, such as stairs leading down."/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="{Binding ToolTip, ElementName=A_FlagTranslucent}"/>
                                                 </StackPanel>
                                             </StackPanel>
-                                        </StackPanel>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                            <CheckBox x:Name="A_FlagHeight" Content="Height" Width="160" Margin="0,-1,0,0" Padding="4,0,0,0"/>
-                                            <Label Content="Elevation:" Width="90" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagElevation" Margin="0,0,0,0" Width="60" Minimum="0" Maximum="32"/>
-                                        </StackPanel>
-                                        <StackPanel x:Name="ReverseAddons">
-                                            <CheckBox x:Name="A_FlagReverseAddonEast" Content="Reverse addon east" Margin="0,5,0,0"/>
-                                            <CheckBox x:Name="A_FlagReverseAddonWest" Content="Reverse addon west" Margin="0,5,0,0"/>
-                                            <CheckBox x:Name="A_FlagReverseAddonSouth" Content="Reverse addon south" Margin="0,5,0,0"/>
-                                            <CheckBox x:Name="A_FlagReverseAddonNorth" Content="Reverse addon north" Margin="0,5,0,0"/>
-                                        </StackPanel>
+                                        </GroupBox>
+                                        <GroupBox Header="Top order" HorizontalAlignment="Stretch" Margin="0,5,0,0">
+                                            <StackPanel HorizontalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+                                                    <RadioButton x:Name="A_FlagNoTopOrder" GroupName="TopOrder" Content="None" Foreground="{DynamicResource MaterialDesignBody}" Width="90" VerticalAlignment="Center"/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="Closed doors and ordinary items such as weapons, potions and containers."/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                                    <RadioButton GroupName="TopOrder" Foreground="{DynamicResource MaterialDesignBody}" x:Name="A_FlagGround" Content="Ground" Width="90" VerticalAlignment="Center"/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="Base terrain such as grass, sand and stone floors. Higher ground resistance slows movement on this tile."/>
+                                                    <Label Content="Ground resistance:" Foreground="{DynamicResource MaterialDesignBody}" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <xctk:IntegerUpDown x:Name="A_FlagGroundSpeed" ToolTip="Higher resistance means slower movement on this tile." Margin="0,0,0,0" Width="80" Minimum="0" Maximum="1000"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                    <RadioButton GroupName="TopOrder" Foreground="{DynamicResource MaterialDesignBody}" x:Name="A_FlagClip" Content="Clip" Width="90" VerticalAlignment="Center"/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="Floor coverings and edges such as carpets, parquet and terrain borders."/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                    <RadioButton GroupName="TopOrder" Foreground="{DynamicResource MaterialDesignBody}" x:Name="A_FlagBottom" Content="Bottom" Width="90" VerticalAlignment="Center"/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="Map objects drawn below creatures, such as walls and stairs."/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                    <RadioButton GroupName="TopOrder" Foreground="{DynamicResource MaterialDesignBody}" x:Name="A_FlagTop" Content="Top" Width="90" VerticalAlignment="Center"/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="Objects drawn above creatures, such as open doors, tree canopies and archway tops."/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </GroupBox>
+                                        <GroupBox x:Name="InteractionGroup" Header="Interaction" Margin="0,5,0,0">
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <CheckBox x:Name="A_FlagUsable" Content="Usable" Width="130"/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}"
+                                                        ToolTip="Enables the Use action, for example to open a door or backpack, pull a lever or eat food."/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="20,5,0,0">
+                                                    <CheckBox x:Name="A_FlagForceuse" Content="Force use" Width="110"/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}"
+                                                        ToolTip="May give this object priority when the client chooses what to use on a tile. Examples include ladders and corpses."/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="20,5,0,0">
+                                                    <CheckBox x:Name="A_FlagMultiuse" Content="Multi use" Width="110"/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}"
+                                                        ToolTip="Use with... lets the player choose a target, for example a rope spot for a rope or a creature for a rune."/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                                    <CheckBox x:Name="A_FlagLenshelp" Content="Lens help" Width="130" VerticalAlignment="Center"/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}"
+                                                        ToolTip="Shows a tooltip when the player presses Ctrl+H.&#x0a;Select the type of object to describe, such as a ladder or a door."/>
+                                                    <Label Content="Type:" Width="50" Padding="0,0,0,0" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                                    <ComboBox x:Name="A_FlagLenshelpId" Width="110" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3">
+                                                        <ComboBoxItem Content="Ladders"/>
+                                                        <ComboBoxItem Content="Sewer Grates"/>
+                                                        <ComboBoxItem Content="Dungeon Floor"/>
+                                                        <ComboBoxItem Content="Levers"/>
+                                                        <ComboBoxItem Content="Doors"/>
+                                                        <ComboBoxItem Content="Special Doors"/>
+                                                        <ComboBoxItem Content="Stairs"/>
+                                                        <ComboBoxItem Content="Mailboxes"/>
+                                                        <ComboBoxItem Content="Depot Boxes"/>
+                                                        <ComboBoxItem Content="Dustbins"/>
+                                                        <ComboBoxItem Content="Stone Piles"/>
+                                                        <ComboBoxItem Content="Signs"/>
+                                                        <ComboBoxItem Content="Books and Scrolls"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                                    <CheckBox x:Name="A_FlagDefaultAction" Content="Default Action" Width="130" VerticalAlignment="Center"/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}"
+                                                        ToolTip="Sets the action the client prefers when the player clicks this object.&#x0a;For example, select Open for a container or Use for a lever."/>
+                                                    <Label Content="Action:" Width="50" Padding="0,0,0,0" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                                    <ComboBox x:Name="A_FlagDefaultActionType" Width="110" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3">
+                                                        <ComboBoxItem Content="None"/>
+                                                        <ComboBoxItem Content="Look"/>
+                                                        <ComboBoxItem Content="Use"/>
+                                                        <ComboBoxItem Content="Open"/>
+                                                        <ComboBoxItem Content="Highlight"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                    <CheckBox x:Name="A_FlagIgnoreLook" Content="Ignore Look" Width="130"/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}"
+                                                        ToolTip="Lets the client skip this object when choosing what to examine with Look.&#x0a;This allows the player to inspect another object on the same tile."/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </GroupBox>
+                                        <GroupBox x:Name="ContainerGroup" Header="Containers and liquids" Margin="0,5,0,0">
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <CheckBox x:Name="A_FlagContainer" Content="Container" Width="150" VerticalAlignment="Center"
+                                                              ToolTip="Allows the player to open this item and store other items inside it."/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="{Binding ToolTip, ElementName=A_FlagContainer}"/>
+                                                </StackPanel>
+                                                <StackPanel x:Name="CorpseFlags">
+                                                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                        <CheckBox x:Name="A_FlagCorpse" Content="Corpse" Width="150" VerticalAlignment="Center"
+                                                                  ToolTip="Adds the “Loot” option to the corpse's context menu in the game client."/>
+                                                        <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="{Binding ToolTip, ElementName=A_FlagCorpse}"/>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                        <CheckBox x:Name="A_FlagPlayerCorpse" Content="Player Corpse" Width="150" VerticalAlignment="Center"
+                                                                  ToolTip="Identifies the corpse of a player character."/>
+                                                        <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="{Binding ToolTip, ElementName=A_FlagPlayerCorpse}"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                    <CheckBox x:Name="A_FlagLiquidpool" Content="Liquid Pool" Width="150" VerticalAlignment="Center"
+                                                              ToolTip="Represents a puddle on the ground. Its appearance depends on the liquid type."/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="{Binding ToolTip, ElementName=A_FlagLiquidpool}"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                    <CheckBox x:Name="A_FlagLiquidcontainer" Content="Liquid Container" Width="150" VerticalAlignment="Center"
+                                                              ToolTip="Holds a liquid, such as water or wine. Its appearance depends on the contents."/>
+                                                    <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="{Binding ToolTip, ElementName=A_FlagLiquidcontainer}"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </GroupBox>
+                                        <GroupBox Header="Text" Margin="0,5,0,0">
+                                            <StackPanel>
+                                                <RadioButton x:Name="A_FlagNoWrite" GroupName="WriteMode" Content="None" Foreground="{DynamicResource MaterialDesignBody}"/>
+                                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                    <RadioButton x:Name="A_FlagWrite" GroupName="WriteMode" Content="Write" Width="110" VerticalAlignment="Center" Foreground="{DynamicResource MaterialDesignBody}"/>
+                                                    <Label Content="Max Text Length:" Width="110" VerticalAlignment="Center"/>
+                                                    <xctk:IntegerUpDown x:Name="A_FlagMaxTextLength" Width="80" Minimum="0" Maximum="65535"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                    <RadioButton x:Name="A_FlagWriteOnce" GroupName="WriteMode" Content="Write Once" Width="110" VerticalAlignment="Center" Foreground="{DynamicResource MaterialDesignBody}"/>
+                                                    <Label Content="Max Text Length:" Width="110" VerticalAlignment="Center"/>
+                                                    <xctk:IntegerUpDown x:Name="A_FlagMaxTextLengthOnce" Width="80" Minimum="0" Maximum="65535"/>
+                                                </StackPanel>
+                                                <CheckBox x:Name="A_FlagReportable" Content="Reportable" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </GroupBox>
                                     </StackPanel>
-                                    <StackPanel Margin="5,0,5,0" >
-                                        <CheckBox x:Name="A_FlagLyingObject" Content="Lying Object"/>
-                                        <CheckBox x:Name="A_FlagAnimateAlways" Content="Animate Always" Margin="0,5,0,0"/>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="22" Margin="0,5,0,0">
-                                            <CheckBox x:Name="A_FlagAutomap" Content="Auto Map" Width="160" Margin="0,-1,0,5" Padding="4,0,0,0"/>
-                                            <Label Content="Color:" Width="60" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:ColorPicker x:Name="A_FlagAutomapColorPicker" VerticalAlignment="Top" DisplayColorTooltip="False" ShowDropDownButton="False" ShowStandardColors="False" ShowTabHeaders="False" MaxDropDownWidth="510" Width="30" SelectedColorChanged="A_FlagAutomapColorPickerChanged"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagAutomapColor" Margin="10,0,0,0" Width="50" Minimum="0" Maximum="215" ValueChanged="A_FlagAutomapColor_ValueChanged"/>
+                                    <StackPanel Margin="5,0,5,10">
+                                        <GroupBox Header="Item">
+                                            <StackPanel>
+                                                <CheckBox x:Name="A_FlagTake" Content="Take" ToolTip="Allows the player to pick up the item."/>
+                                                <CheckBox x:Name="A_FlagHang" Content="Hang" Margin="0,5,0,0" ToolTip="Allows the item to be hung on a wall hook."/>
+                                                <CheckBox x:Name="A_FlagCumulative" Content="Cumulative" Margin="0,5,0,0" ToolTip="Allows identical items to stack. The stack size can change the displayed sprite."/>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                                    <CheckBox x:Name="A_FlagClothes" Content="Clothes" Width="155" VerticalAlignment="Center" ToolTip="Sets the equipment slot. Selecting a slot also suggests a Market category, which you can override."/>
+                                                    <Label Content="Slot:" Width="60" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <ComboBox x:Name="A_FlagClothesSlot" Width="90" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3">
+                                                        <ComboBoxItem Content="None"/>
+                                                        <ComboBoxItem Content="Helmet"/>
+                                                        <ComboBoxItem Content="Amulet"/>
+                                                        <ComboBoxItem Content="Backpack"/>
+                                                        <ComboBoxItem Content="Armor"/>
+                                                        <ComboBoxItem Content="Shield"/>
+                                                        <ComboBoxItem Content="Weapon"/>
+                                                        <ComboBoxItem Content="Legs"/>
+                                                        <ComboBoxItem Content="Boots"/>
+                                                        <ComboBoxItem Content="Ring"/>
+                                                        <ComboBoxItem Content="Arrow"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel x:Name="ModernItemFlags">
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                                        <CheckBox x:Name="A_FlagUpgradeClassification" Content="Upgrade classification" Width="155" VerticalAlignment="Center" ToolTip="Sets the item's upgrade classification for the Exaltation Forge."/>
+                                                        <Label Content="Classification:" Width="80" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                        <xctk:IntegerUpDown x:Name="A_FlagUpgradeClassificationAmount" Margin="0,0,0,0" Width="65"/>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                                        <CheckBox x:Name="A_FlagImbueable" Content="Imbueable" Width="155" VerticalAlignment="Center" ToolTip="Sets how many imbuements the item can hold at once."/>
+                                                        <Label Content="Slot Count:" Width="80" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                        <xctk:IntegerUpDown x:Name="A_FlagImbueableSlotCount" Margin="0,0,0,0" Width="65" Minimum="0"/>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                        <CheckBox x:Name="A_FlagAmmo" Content="Ammo" Width="150" ToolTip="Marks the item as ammunition for a ranged weapon."/>
+                                                    </StackPanel>
+                                                    <CheckBox x:Name="A_FlagDeliveryTaskItem" Content="Delivery Task Item" Margin="0,5,0,0" HorizontalAlignment="Left" ToolTip="Marks an item used in delivery tasks, such as a terra mantle or knight axe."/>
+                                                    <CheckBox x:Name="A_FlagImbuementIngredient" Content="Imbuement Ingredient" Margin="0,5,0,0" HorizontalAlignment="Left" ToolTip="Marks a material used for imbuements, such as green dragon leather or a demon horn."/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </GroupBox>
+                                        <GroupBox x:Name="MarketGroup" Header="Market" Margin="0,5,0,0">
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                                    <CheckBox x:Name="A_FlagMarket" Content="Market" Width="100" VerticalAlignment="Center"/>
+                                                    <Label Content="Category:" Width="70" Padding="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <ComboBox x:Name="A_FlagMarketCategory" Width="130" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3">
+                                                        <ComboBoxItem Content="Armors"/>
+                                                        <ComboBoxItem Content="Amulets"/>
+                                                        <ComboBoxItem Content="Boots"/>
+                                                        <ComboBoxItem Content="Containers"/>
+                                                        <ComboBoxItem Content="Decoration"/>
+                                                        <ComboBoxItem Content="Food"/>
+                                                        <ComboBoxItem Content="Helmets Hats"/>
+                                                        <ComboBoxItem Content="Legs"/>
+                                                        <ComboBoxItem Content="Others"/>
+                                                        <ComboBoxItem Content="Potions"/>
+                                                        <ComboBoxItem Content="Rings"/>
+                                                        <ComboBoxItem Content="Runes"/>
+                                                        <ComboBoxItem Content="Shields"/>
+                                                        <ComboBoxItem Content="Tools"/>
+                                                        <ComboBoxItem Content="Valuables"/>
+                                                        <ComboBoxItem Content="Ammunition"/>
+                                                        <ComboBoxItem Content="Axes"/>
+                                                        <ComboBoxItem Content="Clubs"/>
+                                                        <ComboBoxItem Content="Distance Weapons"/>
+                                                        <ComboBoxItem Content="Swords"/>
+                                                        <ComboBoxItem Content="Wands Rods"/>
+                                                        <ComboBoxItem Content="Premium Scrolls"/>
+                                                        <ComboBoxItem Content="Tibia Coins"/>
+                                                        <ComboBoxItem Content="Creature Products"/>
+                                                        <ComboBoxItem Content="Quiver"/>
+                                                        <ComboBoxItem Content="SoulCores"/>
+                                                        <ComboBoxItem Content="FistWeapons"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                                    <Label Content="Trade As:" Width="60" Padding="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <xctk:IntegerUpDown x:Name="A_FlagMarketTrade" Margin="0,0,0,0" Width="80" Minimum="0"/>
+                                                    <Label Content="Show As:" Width="60" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <xctk:IntegerUpDown x:Name="A_FlagMarketShow" Margin="0,0,0,0" Width="90" Minimum="0"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                                    <Label x:Name="MarketProfessionLabel" Content="Profession (deprecated):" Width="180" Padding="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <ComboBox x:Name="LegacyMarketProfession" Width="120" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3" IsReadOnly="True">
+                                                        <ComboBoxItem x:Name="LegacyProfessionAny" Content="Any"/>
+                                                        <ComboBoxItem x:Name="LegacyProfessionKnight" Content="Knight"/>
+                                                        <ComboBoxItem x:Name="LegacyProfessionPaladin" Content="Paladin"/>
+                                                        <ComboBoxItem x:Name="LegacyProfessionSorcerer" Content="Sorcerer"/>
+                                                        <ComboBoxItem x:Name="LegacyProfessionDruid" Content="Druid"/>
+                                                    </ComboBox>
+                                                    <ComboBox x:Name="A_FlagMarketProfession" Width="120" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3" IsReadOnly="True" SelectionChanged="A_FlagMarketProfession_SelectionChanged">
+                                                        <CheckBox x:Name="A_FlagProfessionAny" Content="Any"/>
+                                                        <CheckBox x:Name="A_FlagProfessionNone" Content="None"/>
+                                                        <CheckBox x:Name="A_FlagProfessionKnight" Content="Knight"/>
+                                                        <CheckBox x:Name="A_FlagProfessionPaladin" Content="Paladin"/>
+                                                        <CheckBox x:Name="A_FlagProfessionSorcerer" Content="Sorcerer"/>
+                                                        <CheckBox x:Name="A_FlagProfessionDruid" Content="Druid"/>
+                                                        <CheckBox x:Name="A_FlagProfessionPromoted" Content="Promoted"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                    <Label x:Name="MarketLevelLabel" Content="Min level (deprecated):" Width="180" Padding="0,0,0,0" VerticalAlignment="Center"/>
+                                                    <xctk:IntegerUpDown x:Name="A_FlagMarketlevel" Margin="0,0,0,0" Width="120" Minimum="0"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                                    <Label Content="Name:" Width="65" Padding="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <TextBox x:Name="A_FlagName" Width="235" Style="{StaticResource EditorTextInput}" FontWeight="Medium" VerticalAlignment="Center" Height="20"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                                    <Label Content="Description:" Width="65" Padding="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <TextBox x:Name="A_FlagDescription" Width="235" Style="{StaticResource EditorTextInput}" FontWeight="Medium" VerticalAlignment="Center" Height="20"/>
+                                                </StackPanel>
+                                                <StackPanel x:Name="MarketRequirements">
+                                                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                        <Label Content="Minimum Level:" Width="180" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                        <xctk:IntegerUpDown x:Name="A_FlagMinimumLevel" Margin="0,0,0,0" Width="120" Minimum="0"/>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                                        <Label Content="Restrict Vocation:" Width="180" Padding="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                        <ComboBox x:Name="A_FlagRestrictVocation" Width="120" BorderThickness="1,1,1,1" SelectedIndex="0" Height="40" Padding="6,1,5,3" IsReadOnly="True">
+                                                            <ComboBoxItem>
+                                                                <StackPanel Orientation="Vertical">
+                                                                    <CheckBox x:Name="A_FlagRestrictVocAny" Content="Any"/>
+                                                                    <CheckBox x:Name="A_FlagRestrictVocNone" Content="None"/>
+                                                                    <CheckBox x:Name="A_FlagRestrictVocKnight" Content="Knight"/>
+                                                                    <CheckBox x:Name="A_FlagRestrictVocPaladin" Content="Paladin"/>
+                                                                    <CheckBox x:Name="A_FlagRestrictVocSorcerer" Content="Sorcerer"/>
+                                                                    <CheckBox x:Name="A_FlagRestrictVocDruid" Content="Druid"/>
+                                                                    <CheckBox x:Name="A_FlagRestrictVocMonk" Content="Monk"/>
+                                                                    <CheckBox x:Name="A_FlagRestrictVocPromoted" Content="Promoted"/>
+                                                                </StackPanel>
+                                                            </ComboBoxItem>
+                                                        </ComboBox>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </GroupBox>
+                                        <StackPanel x:Name="ModernEquipmentFlags">
+                                            <GroupBox Header="Weapon" Margin="0,5,0,0">
+                                                <StackPanel>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Label Content="Weapon Type:" Width="110" Padding="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                        <ComboBox x:Name="A_FlagWeaponType" Width="100" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3">
+                                                            <ComboBoxItem Content="No Weapon"/>
+                                                            <ComboBoxItem Content="Sword"/>
+                                                            <ComboBoxItem Content="Axe"/>
+                                                            <ComboBoxItem Content="Club"/>
+                                                            <ComboBoxItem Content="Fist"/>
+                                                            <ComboBoxItem Content="Bow"/>
+                                                            <ComboBoxItem Content="CrossBow"/>
+                                                            <ComboBoxItem Content="Wand/Rod"/>
+                                                            <ComboBoxItem Content="Throw"/>
+                                                        </ComboBox>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                        <CheckBox x:Name="A_FlagDualWielding" Content="Dual Wielding" Margin="0,0,0,0" Width="150"/>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                                        <CheckBox x:Name="A_FlagProficiency" Content="Proficiency" Width="105" VerticalAlignment="Center"/>
+                                                        <Label Content="Proficiency Id:" Width="85" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                        <xctk:IntegerUpDown x:Name="A_FlagProficiencyId" Margin="0,0,0,0" Width="60" Minimum="0"/>
+                                                        <Button Content="Select" Click="SelectProficiency_Click" Margin="5,0,0,0" Padding="6,0" Height="24"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </GroupBox>
+                                            <GroupBox Header="Expiration and charges" Margin="0,5,0,0">
+                                                <StackPanel>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <CheckBox x:Name="A_FlagChangedToExpire" Content="Changed to expire" Width="140" VerticalAlignment="Center"/>
+                                                        <materialDesign:PackIcon Style="{StaticResource FlagHint}"
+                                                            ToolTip="Links this form to the item it changed from.&#x0a;For the active stealth ring (3086), enter the inactive ring ID (3049)."/>
+                                                        <Label Content="Former ID:" VerticalAlignment="Center" Margin="5,0,0,0"/>
+                                                        <xctk:IntegerUpDown x:Name="A_FlagChangedToExpireId" Width="70" Minimum="0"
+                                                            ToolTip="ID of the item before it changed into this form."/>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                        <CheckBox x:Name="A_FlagWearOut" Content="Wearout" Width="140"/>
+                                                        <materialDesign:PackIcon Style="{StaticResource FlagHint}"
+                                                            ToolTip="Tracks remaining charges instead of elapsed time.&#x0a;For example, a fiery spike sword loses charges as it is used."/>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                        <CheckBox x:Name="A_FlagClockExpire" Content="Clock expire" Width="140"/>
+                                                        <materialDesign:PackIcon Style="{StaticResource FlagHint}"
+                                                            ToolTip="Marks an item with a time limit that can run even when it is not equipped.&#x0a;Examples include the shimmer sword and a cup of molten gold."/>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                        <CheckBox x:Name="A_FlagExpire" Content="Expire" Width="140"/>
+                                                        <materialDesign:PackIcon Style="{StaticResource FlagHint}"
+                                                            ToolTip="The remaining time counts down while this form is active.&#x0a;Examples include an equipped stealth ring and a lit magic light wand."/>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                        <CheckBox x:Name="A_FlagExpireStop" Content="Expire stop" Width="140"/>
+                                                        <materialDesign:PackIcon Style="{StaticResource FlagHint}"
+                                                            ToolTip="Pauses the countdown and keeps the remaining time.&#x0a;Examples include an unequipped stealth ring and a switched-off magic light wand."/>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </GroupBox>
                                         </StackPanel>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                            <CheckBox x:Name="A_FlagLenshelp" Content="Lens help" Width="160" Margin="0,-1,0,5" Padding="4,0,0,0"/>
-                                            <Label Content="Type:" Width="40" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <ComboBox x:Name="A_FlagLenshelpId" Width="110" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3">
-                                                <ComboBoxItem Content="Ladders"/>
-                                                <ComboBoxItem Content="Sewer Grates"/>
-                                                <ComboBoxItem Content="Dungeon Floor"/>
-                                                <ComboBoxItem Content="Levers"/>
-                                                <ComboBoxItem Content="Doors"/>
-                                                <ComboBoxItem Content="Special Doors"/>
-                                                <ComboBoxItem Content="Stairs"/>
-                                                <ComboBoxItem Content="Mailboxes"/>
-                                                <ComboBoxItem Content="Depot Boxes"/>
-                                                <ComboBoxItem Content="Dustbins"/>
-                                                <ComboBoxItem Content="Stone Piles"/>
-                                                <ComboBoxItem Content="Signs"/>
-                                                <ComboBoxItem Content="Books and Scrolls"/>
-                                            </ComboBox>
-                                        </StackPanel>
-                                        <CheckBox x:Name="A_FlagFullGround" Content="Full Ground" Margin="0,5,0,0"/>
-                                        <CheckBox x:Name="A_FlagIgnoreLook" Content="Ignore Look" Margin="0,5,0,0"/>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                            <CheckBox x:Name="A_FlagClothes" Content="Clothes" Width="160" Margin="0,-1,0,5" Padding="4,0,0,0"/>
-                                            <Label Content="Slot:" Width="60" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <ComboBox x:Name="A_FlagClothesSlot" Width="90" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3">
-                                                <ComboBoxItem Content="None"/>
-                                                <ComboBoxItem Content="Helmet"/>
-                                                <ComboBoxItem Content="Amulet"/>
-                                                <ComboBoxItem Content="Backpack"/>
-                                                <ComboBoxItem Content="Armor"/>
-                                                <ComboBoxItem Content="Shield"/>
-                                                <ComboBoxItem Content="Weapon"/>
-                                                <ComboBoxItem Content="Legs"/>
-                                                <ComboBoxItem Content="Boots"/>
-                                                <ComboBoxItem Content="Ring"/>
-                                                <ComboBoxItem Content="Arrow"/>
-                                            </ComboBox>
-                                        </StackPanel>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                            <CheckBox x:Name="A_FlagDefaultAction" Content="Default Action" Width="160" Margin="0,0,0,5" Padding="4,0,0,0"/>
-                                            <Label Content="Action:" Width="60" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <ComboBox x:Name="A_FlagDefaultActionType" Width="90" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3">
-                                                <ComboBoxItem Content="None"/>
-                                                <ComboBoxItem Content="Look"/>
-                                                <ComboBoxItem Content="Use"/>
-                                                <ComboBoxItem Content="Open"/>
-                                                <ComboBoxItem Content="Highlight"/>
-                                            </ComboBox>
-                                        </StackPanel>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                            <CheckBox x:Name="A_FlagMarket" Content="Market" Width="160" Margin="0,0,0,5" Padding="4,0,0,0"/>
-                                            <Label Content="Category:" Width="60" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <ComboBox x:Name="A_FlagMarketCategory" Width="90" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3">
-                                                <ComboBoxItem Content="Armors"/>
-                                                <ComboBoxItem Content="Amulets"/>
-                                                <ComboBoxItem Content="Boots"/>
-                                                <ComboBoxItem Content="Containers"/>
-                                                <ComboBoxItem Content="Decoration"/>
-                                                <ComboBoxItem Content="Food"/>
-                                                <ComboBoxItem Content="Helmets Hats"/>
-                                                <ComboBoxItem Content="Legs"/>
-                                                <ComboBoxItem Content="Others"/>
-                                                <ComboBoxItem Content="Potions"/>
-                                                <ComboBoxItem Content="Rings"/>
-                                                <ComboBoxItem Content="Runes"/>
-                                                <ComboBoxItem Content="Shields"/>
-                                                <ComboBoxItem Content="Tools"/>
-                                                <ComboBoxItem Content="Valuables"/>
-                                                <ComboBoxItem Content="Ammunition"/>
-                                                <ComboBoxItem Content="Axes"/>
-                                                <ComboBoxItem Content="Clubs"/>
-                                                <ComboBoxItem Content="Distance Weapons"/>
-                                                <ComboBoxItem Content="Swords"/>
-                                                <ComboBoxItem Content="Wands Rods"/>
-                                                <ComboBoxItem Content="Premium Scrolls"/>
-                                                <ComboBoxItem Content="Tibia Coins"/>
-                                                <ComboBoxItem Content="Creature Products"/>
-                                                <ComboBoxItem Content="Quiver"/>
-                                                <ComboBoxItem Content="SoulCores"/>
-                                                <ComboBoxItem Content="FistWeapons"/>
-                                            </ComboBox>
-                                        </StackPanel>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20">
-                                            <Label Content="Trade As:" Width="60" Padding="0,0,0,0" Margin="20,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagMarketTrade" Margin="0,0,0,0" Width="80" Minimum="0"/>
-                                            <Label Content="Show As:" Width="60" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagMarketShow" Margin="0,0,0,0" Width="90" Minimum="0"/>
-                                        </StackPanel>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20">
-                                            <Label Content="Profession:" Width="60" Padding="0,0,0,0" Margin="20,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <ComboBox x:Name="LegacyMarketProfession" Width="80" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3" IsReadOnly="True">
-                                                <ComboBoxItem x:Name="LegacyProfessionAny" Content="Any"/>
-                                                <ComboBoxItem x:Name="LegacyProfessionKnight" Content="Knight"/>
-                                                <ComboBoxItem x:Name="LegacyProfessionPaladin" Content="Paladin"/>
-                                                <ComboBoxItem x:Name="LegacyProfessionSorcerer" Content="Sorcerer"/>
-                                                <ComboBoxItem x:Name="LegacyProfessionDruid" Content="Druid"/>
-                                            </ComboBox>
-                                            <ComboBox x:Name="A_FlagMarketProfession" Width="80" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3" IsReadOnly="True" SelectionChanged="A_FlagMarketProfession_SelectionChanged">
-                                                <CheckBox x:Name="A_FlagProfessionAny" Content="Any"/>
-                                                <CheckBox x:Name="A_FlagProfessionNone" Content="None"/>
-                                                <CheckBox x:Name="A_FlagProfessionKnight" Content="Knight"/>
-                                                <CheckBox x:Name="A_FlagProfessionPaladin" Content="Paladin"/>
-                                                <CheckBox x:Name="A_FlagProfessionSorcerer" Content="Sorcerer"/>
-                                                <CheckBox x:Name="A_FlagProfessionDruid" Content="Druid"/>
-                                                <CheckBox x:Name="A_FlagProfessionPromoted" Content="Promoted"/>
-                                            </ComboBox>
-                                            <Label Content="Min level:" Width="60" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <xctk:IntegerUpDown x:Name="A_FlagMarketlevel" Margin="0,0,0,0" Width="90" Minimum="0"/>
-                                        </StackPanel>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20">
-                                            <Label Content="Name:" Width="65" Padding="0,0,0,0" Margin="5,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <TextBox x:Name="A_FlagName" Width="240" Style="{StaticResource EditorTextInput}" FontWeight="Medium" VerticalAlignment="Center" Height="20"/>
-                                        </StackPanel>
-                                        <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20">
-                                            <Label Content="Description:" Width="65" Padding="0,0,0,0" Margin="5,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                            <TextBox x:Name="A_FlagDescription" Width="240" Style="{StaticResource EditorTextInput}" FontWeight="Medium" VerticalAlignment="Center" Height="20"/>
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                                            <CheckBox x:Name="A_FlagWrap" Content="Wrap" Width="150"/>
-                                            <CheckBox x:Name="A_FlagUnwrap" Content="Unwrap"/>
-                                        </StackPanel>
-                                        <CheckBox x:Name="A_FlagTopeffect" Content="Top Effect" Margin="0,5,0,0"/>
                                         <CheckBox x:Name="LegacyShowCharges" Content="Show Charges" Margin="0,5,0,0"/>
+                                        <GroupBox Header="Furniture" Margin="0,5,0,0">
+                                            <StackPanel>
+                                                <CheckBox x:Name="A_FlagRotate" Content="Rotate"/>
+                                                <CheckBox x:Name="A_FlagWrap" Content="Wrap" Margin="0,5,0,0"/>
+                                                <CheckBox x:Name="A_FlagUnwrap" Content="Unwrap" Margin="0,5,0,0"/>
+                                                <CheckBox x:Name="A_FlagDecoItemKit" Content="Deco Item Kit" Margin="0,5,0,0"/>
+                                                <CheckBox x:Name="A_FlagShowOffSocket" Content="Podium" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </GroupBox>
                                         <StackPanel x:Name="ModernFlags">
-                                            <CheckBox x:Name="A_FlagDecoItemKit" Content="Deco Item Kit" Margin="0,5,0,0"/>
-                                            <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                                <CheckBox x:Name="A_FlagChangedToExpire" Content="Changed To Expire" Width="180" Margin="0,-1,0,0" Padding="4,0,0,0"/>
-                                                <Label Content="Former Id:" Width="60" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                <xctk:IntegerUpDown x:Name="A_FlagChangedToExpireId" Margin="0,0,0,0" Width="80" Minimum="0"/>
-                                            </StackPanel>
-                                            <CheckBox x:Name="A_FlagCorpse" Content="Corpse" Margin="0,5,0,0"/>
-                                            <CheckBox x:Name="A_FlagPlayerCorpse" Content="Player Corpse" Margin="0,5,0,0"/>
-                                            <CheckBox x:Name="A_FlagShowOffSocket" Content="Podium" Margin="0,5,0,0"/>
-                                            <CheckBox x:Name="A_FlagReportable" Content="Reportable" Margin="0,5,0,0"/>
-                                            <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                                <CheckBox x:Name="A_FlagUpgradeClassification" Content="Upgrade classification" Width="165" Margin="0,-1,0,0" Padding="4,0,0,0"/>
-                                                <Label Content="Classification:" Width="75" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                <xctk:IntegerUpDown x:Name="A_FlagUpgradeClassificationAmount" Margin="0,0,0,0" Width="80"/>
-                                            </StackPanel>
-                                            <CheckBox x:Name="A_FlagWearOut" Content="Wearout" Margin="0,5,0,0"/>
-                                            <CheckBox x:Name="A_FlagClockExpire" Content="Clock expire" Margin="0,5,0,0"/>
-                                            <CheckBox x:Name="A_FlagExpire" Content="Expire" Margin="0,5,0,0"/>
-                                            <CheckBox x:Name="A_FlagExpireStop" Content="Expire stop" Margin="0,5,0,0"/>
-                                            <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                                <CheckBox x:Name="A_FlagCyclopedia" Content="Cyclopedia" Width="180" Margin="0,-1,0,0" Padding="4,0,0,0"/>
-                                                <Label Content="Type:" Width="60" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                <xctk:IntegerUpDown x:Name="A_FlagCyclopediaItem" Margin="0,0,0,0" Width="80"/>
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                                                <CheckBox x:Name="A_FlagNPC" Content="Npc Sale Data" Margin="0,0,0,0" Width="150"/>
-                                                <CheckBox x:Name="A_FlagAmmo" Content="Ammo" Margin="0,0,0,0" Width="150"/>
-                                            </StackPanel>
-                                            <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                                <CheckBox x:Name="A_FlagSkillWheelGem" Content="WheelGem" Width="90" Margin="0,0,0,0" Padding="4,0,0,0"/>
-                                                <Label Content="Quality Id:" Width="60" Padding="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                <xctk:IntegerUpDown x:Name="A_FlagGemQualityId" Margin="0,0,0,0" Width="60" Minimum="0"/>
-                                                <Label Content="Voc Id:" Width="40" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                <xctk:IntegerUpDown x:Name="A_FlagGemVocationId" Margin="0,0,0,0" Width="60" Minimum="0"/>
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                                                <CheckBox x:Name="A_FlagDualWielding" Content="Dual Wielding" Margin="0,0,0,0" Width="150"/>
-                                            </StackPanel>
-                                            <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                                <CheckBox x:Name="A_FlagImbueable" Content="Imbueable" Width="165" Margin="0,-1,0,0" Padding="4,0,0,0"/>
-                                                <Label Content="Slot Count:" Width="75" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                <xctk:IntegerUpDown x:Name="A_FlagImbueableSlotCount" Margin="0,0,0,0" Width="80" Minimum="0"/>
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
-                                                <CheckBox x:Name="A_FlagProficiency" Content="Proficiency" Width="165" Margin="0,-1,0,0" Padding="4,0,0,0"/>
-                                                <Label Content="Proficiency Id:" Width="85" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                <xctk:IntegerUpDown x:Name="A_FlagProficiencyId" Margin="0,0,0,0" Width="70" Minimum="0"/>
-                                                <Button Content="Select" Click="SelectProficiency_Click" Margin="5,0,0,0" Padding="6,0" Height="24"/>
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                                                <Label Content="Minimum Level:" Width="110" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                <xctk:IntegerUpDown x:Name="A_FlagMinimumLevel" Margin="0,0,0,0" Width="100" Minimum="0"/>
-                                            </StackPanel>
-                                            <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
-                                                <Label Content="Weapon Type:" Width="110" Padding="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                <ComboBox x:Name="A_FlagWeaponType" Width="100" BorderThickness="1,1,1,1" SelectedIndex="-1" Padding="6,1,5,3">
-                                                    <ComboBoxItem Content="No Weapon"/>
-                                                    <ComboBoxItem Content="Sword"/>
-                                                    <ComboBoxItem Content="Axe"/>
-                                                    <ComboBoxItem Content="Club"/>
-                                                    <ComboBoxItem Content="Fist"/>
-                                                    <ComboBoxItem Content="Bow"/>
-                                                    <ComboBoxItem Content="CrossBow"/>
-                                                    <ComboBoxItem Content="Wand/Rod"/>
-                                                    <ComboBoxItem Content="Throw"/>
-                                                </ComboBox>
-                                            </StackPanel>
-                                            <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="40" Margin="0,5,0,0">
-                                                <Label Content="Restrict Vocation:" Width="110" Padding="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                <ComboBox x:Name="A_FlagRestrictVocation" Width="100" BorderThickness="1,1,1,1" SelectedIndex="0" Height="40" Padding="6,1,5,3" IsReadOnly="True">
-                                                    <ComboBoxItem>
-                                                        <StackPanel Orientation="Vertical">
-                                                            <CheckBox x:Name="A_FlagRestrictVocAny" Content="Any"/>
-                                                            <CheckBox x:Name="A_FlagRestrictVocNone" Content="None"/>
-                                                            <CheckBox x:Name="A_FlagRestrictVocKnight" Content="Knight"/>
-                                                            <CheckBox x:Name="A_FlagRestrictVocPaladin" Content="Paladin"/>
-                                                            <CheckBox x:Name="A_FlagRestrictVocSorcerer" Content="Sorcerer"/>
-                                                            <CheckBox x:Name="A_FlagRestrictVocDruid" Content="Druid"/>
-                                                            <CheckBox x:Name="A_FlagRestrictVocMonk" Content="Monk"/>
-                                                            <CheckBox x:Name="A_FlagRestrictVocPromoted" Content="Promoted"/>
-                                                        </StackPanel>
-                                                    </ComboBoxItem>
-                                                </ComboBox>
-                                            </StackPanel>
-                                            <DataGrid x:Name="A_FlagNPCData" Style="{StaticResource EditorTable}" Height="153" HorizontalAlignment="Left" Margin="0,5,0,0" AutoGenerateColumns="False" CanUserReorderColumns="False" CanUserResizeColumns="true" CanUserResizeRows="False" FontSize="11">
-                                                <DataGrid.ColumnHeaderStyle>
-                                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource EditorColumnHeader}">
-                                                        <Setter Property="FontSize" Value="10"/>
-                                                    </Style>
-                                                </DataGrid.ColumnHeaderStyle>
-                                                <DataGrid.Columns>
-                                                    <DataGridTextColumn Header="Name" Binding="{Binding Name}"/>
-                                                    <DataGridTextColumn Header="Location" Binding="{Binding Location}"/>
-                                                    <DataGridTextColumn Header="Buy Price" Binding="{Binding BuyPrice}"/>
-                                                    <DataGridTextColumn Header="Sale Price" Binding="{Binding SalePrice}"/>
-                                                    <DataGridTextColumn Header="CurrencyId" Binding="{Binding CurrencyObjectTypeId}"/>
-                                                    <DataGridTextColumn Header="CurrencyName" Binding="{Binding CurrencyQuestFlagDisplayName}"/>
-                                                </DataGrid.Columns>
-                                            </DataGrid>
+                                            <GroupBox Header="Cyclopedia" Margin="0,5,0,0">
+                                                <StackPanel>
+                                                    <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
+                                                        <CheckBox x:Name="A_FlagCyclopedia" Content="Cyclopedia" Width="180" Margin="0,-1,0,0" Padding="4,0,0,0"/>
+                                                        <Label Content="Type:" Width="60" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                        <xctk:IntegerUpDown x:Name="A_FlagCyclopediaItem" Margin="0,0,0,0" Width="80"/>
+                                                    </StackPanel>
+                                                    <StackPanel Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
+                                                        <CheckBox x:Name="A_FlagSkillWheelGem" Content="WheelGem" Width="90" Margin="0,0,0,0" Padding="4,0,0,0"/>
+                                                        <Label Content="Quality Id:" Width="60" Padding="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                        <xctk:IntegerUpDown x:Name="A_FlagGemQualityId" Margin="0,0,0,0" Width="60" Minimum="0"/>
+                                                        <Label Content="Voc Id:" Width="40" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                        <xctk:IntegerUpDown x:Name="A_FlagGemVocationId" Margin="0,0,0,0" Width="60" Minimum="0"/>
+                                                    </StackPanel>
+                                                    <CheckBox x:Name="A_FlagNPC" Content="NPC Sale Data" Margin="0,5,0,0" HorizontalAlignment="Left"/>
+                                                    <DataGrid x:Name="A_FlagNPCData" Style="{StaticResource EditorTable}" Height="153" HorizontalAlignment="Left" Margin="0,5,0,0" AutoGenerateColumns="False" CanUserReorderColumns="False" CanUserResizeColumns="true" CanUserResizeRows="False" FontSize="11">
+                                                        <DataGrid.ColumnHeaderStyle>
+                                                            <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource EditorColumnHeader}">
+                                                                <Setter Property="FontSize" Value="10"/>
+                                                            </Style>
+                                                        </DataGrid.ColumnHeaderStyle>
+                                                        <DataGrid.Columns>
+                                                            <DataGridTextColumn Header="Name" Binding="{Binding Name}"/>
+                                                            <DataGridTextColumn Header="Location" Binding="{Binding Location}"/>
+                                                            <DataGridTextColumn Header="Buy Price" Binding="{Binding BuyPrice}"/>
+                                                            <DataGridTextColumn Header="Sale Price" Binding="{Binding SalePrice}"/>
+                                                            <DataGridTextColumn Header="CurrencyId" Binding="{Binding CurrencyObjectTypeId}"/>
+                                                            <DataGridTextColumn Header="CurrencyName" Binding="{Binding CurrencyQuestFlagDisplayName}"/>
+                                                        </DataGrid.Columns>
+                                                    </DataGrid>
+                                                </StackPanel>
+                                            </GroupBox>
                                         </StackPanel>
                                     </StackPanel>
                                 </WrapPanel>
@@ -968,6 +1099,12 @@
                                             <ToggleButton x:Name="ShowTextureGrid" Style="{StaticResource PreviewToggle}"
                                                           Width="35" Height="35" Click="BoundsPreviewChanged" ToolTip="Show sprite grid">
                                                 <materialDesign:PackIcon Kind="Grid" Width="20" Height="20"/>
+                                            </ToggleButton>
+                                            <ToggleButton x:Name="ShowElevation" Style="{StaticResource PreviewToggle}"
+                                                          Width="35" Height="35" Click="ElevationPreviewChanged"
+                                                          ToolTip="Preview the offset of characters and items on top of this object"
+                                                          AutomationProperties.Name="Preview elevation">
+                                                <materialDesign:PackIcon Kind="ArrowTopLeft" Width="20" Height="20"/>
                                             </ToggleButton>
                                             <ToggleButton x:Name="ShowBoundingBox" Style="{StaticResource PreviewToggle}"
                                                           Width="35" Height="35" Click="BoundsPreviewChanged" ToolTip="Show bounding box">
@@ -1123,6 +1260,16 @@
                                                         <Image x:Name="TexturePreview" IsHitTestVisible="False" Stretch="None"
                                                                RenderOptions.BitmapScalingMode="NearestNeighbor"/>
                                                         <Canvas x:Name="SpriteViewerGrid" Opacity="0" HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True"/>
+                                                        <Canvas x:Name="ElevationPreview" Visibility="Collapsed" IsHitTestVisible="False"
+                                                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                            <Rectangle x:Name="ElevationOrigin" Width="32" Height="32" StrokeDashArray="3,2"
+                                                                       Stroke="{DynamicResource MaterialDesignBody}"/>
+                                                            <Grid x:Name="ElevationMarker" Width="32" Height="32">
+                                                                <Rectangle Stroke="{DynamicResource EditorAccent}" Fill="{DynamicResource EditorAccentTint}"/>
+                                                                <materialDesign:PackIcon Kind="Walk" Width="24" Height="24" HorizontalAlignment="Center"
+                                                                                         VerticalAlignment="Center" Foreground="{DynamicResource MaterialDesignBody}"/>
+                                                            </Grid>
+                                                        </Canvas>
                                                     </Grid>
                                                 </Border>
                                             </ScrollViewer>
@@ -1150,16 +1297,34 @@
                                             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
                                         <StackPanel x:Name="TextureDimensions" HorizontalAlignment="Left" Margin="0,5,0,0" Width="320">
                                         <StackPanel.Resources>
-                                            <Style TargetType="materialDesign:PackIcon">
-                                                <Setter Property="Kind" Value="HelpCircle"/>
-                                                <Setter Property="Width" Value="16"/>
-                                                <Setter Property="Height" Value="16"/>
-                                                <Setter Property="Margin" Value="8,0,0,0"/>
-                                                <Setter Property="VerticalAlignment" Value="Center"/>
-                                                <Setter Property="Foreground" Value="{DynamicResource EditorAccent}"/>
-                                                <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
-                                            </Style>
+                                            <Style TargetType="materialDesign:PackIcon" BasedOn="{StaticResource FlagHint}"/>
                                         </StackPanel.Resources>
+                                        <StackPanel x:Name="ShiftRow" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,10,0,0">
+                                            <CheckBox VerticalAlignment="Top" x:Name="A_FlagShift" Content="Shift" Width="120" Margin="10,0,0,0"/>
+                                            <StackPanel Width="118">
+                                                <StackPanel Orientation="Horizontal" x:Name="A_StandardShiftCoords">
+                                                    <Label Content="X:" Width="15" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <xctk:IntegerUpDown x:Name="A_FlagShiftX" Margin="0,0,0,0" Width="44" Minimum="-32" Maximum="32"/>
+                                                    <Label Content="Y:" Width="15" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <xctk:IntegerUpDown x:Name="A_FlagShiftY" Margin="0,0,0,0" Width="44" Minimum="-32" Maximum="32"/>
+                                                </StackPanel>
+                                                <StackPanel Margin="0,5,0,0" Orientation="Horizontal" x:Name="A_ExtendedShiftCoords">
+                                                    <Label Content="A:" Width="15" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <xctk:IntegerUpDown x:Name="A_FlagShiftA" Margin="0,0,0,0" Width="44" Minimum="-32" Maximum="32"/>
+                                                    <Label Content="B:" Width="15" Padding="0,0,0,0" Margin="0,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <xctk:IntegerUpDown x:Name="A_FlagShiftB" Margin="0,0,0,0" Width="44" Minimum="-32" Maximum="32"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <materialDesign:PackIcon VerticalAlignment="Top" Margin="0,2,0,0"
+                                                ToolTip="Offsets the artwork in pixels relative to the tile grid.&#x0a;Positive X moves it left and positive Y moves it up.&#x0a;Negative X moves it right and negative Y moves it down."/>
+                                        </StackPanel>
+                                        <StackPanel x:Name="HeightRow" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,10,0,0">
+                                            <CheckBox x:Name="A_FlagHeight" Content="Height" Width="120" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                            <Label Content="Elevation:" Width="60" Padding="0" VerticalAlignment="Center"/>
+                                            <xctk:IntegerUpDown x:Name="A_FlagElevation" Width="50" Minimum="0" Maximum="32"/>
+                                            <materialDesign:PackIcon
+                                                ToolTip="Moves characters and items on top of this object left and up by the specified number of pixels.&#x0a;For example, walking over a parcel raises the character by its elevation."/>
+                                        </StackPanel>
                                         <StackPanel x:Name="GroupCountRow" Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,5,0,0">
                                             <Label Content="Groups:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
                                             <xctk:IntegerUpDown x:Name="A_SprGroups" Margin="0,0,0,0" Width="110" Minimum="1" ValueChanged="A_Texture_ValueChanged" />
@@ -1201,11 +1366,6 @@
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Height="20" Margin="0,10,0,0">
                                             <Label Content="Animation:" Width="120" Padding="0,0,0,0" Margin="10,0,0,0" HorizontalAlignment="Left"/>
                                             <xctk:IntegerUpDown x:Name="A_SprAnimation" Margin="0,0,0,0" Width="110" Minimum="1" Maximum="64" ValueChanged="A_Texture_ValueChanged"/>
-                                        </StackPanel>
-                                        <StackPanel x:Name="ModernDimensions">
-                                            <CheckBox x:Name="A_SprOpaque" Content="Is Opaque" HorizontalAlignment="Left" Margin="10,5,0,0"
-                                                      Click="SprOpaque_Click"
-                                                      ToolTip="Enable this when every sprite fills its entire tile with no transparent pixels (magenta)."/>
                                         </StackPanel>
                                     </StackPanel>
                                             </ScrollViewer>
@@ -1249,39 +1409,128 @@
                                             </GroupBox>
                                             </ScrollViewer>
                                         </TabItem>
-                                        <TabItem x:Name="WingsOffsetTab" Header="Wings Offset">
+                                        <TabItem x:Name="ClientFlagsTab" Header="Client flags">
                                             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-                                                <StackPanel x:Name="A_FlagWingsCoords" Width="320" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
-                                                    <CheckBox VerticalAlignment="Top" x:Name="A_FlagWingsOffset" Content="Wings Offset" Width="110" VerticalContentAlignment="Center"/>
-
-                                                    <StackPanel>
+                                                <StackPanel Margin="5,5,5,10">
+                                                    <StackPanel Orientation="Horizontal" x:Name="NoMoveAnimationRow">
+                                                        <CheckBox x:Name="A_FlagNoMoveAnimation" Content="No move animation" Width="170" Foreground="{DynamicResource MaterialDesignBody}"/>
+                                                        <materialDesign:PackIcon Style="{StaticResource FlagHint}"
+                                                            ToolTip="Found on magic wall (2128) and rush wood (2130).&#x0a;If a closing door pushes a player onto a tile occupied by either obstacle,&#x0a;the player may appear there instantly without a walking animation.&#x0a;This behavior is unconfirmed."/>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0" x:Name="AnimateAlwaysRow">
+                                                        <CheckBox x:Name="A_FlagAnimateAlways" Content="Animate always" Width="170" Foreground="{DynamicResource MaterialDesignBody}"/>
+                                                        <materialDesign:PackIcon Style="{StaticResource FlagHint}"
+                                                            ToolTip="Plays the walking animation even when the creature stands still, as for slimes, rotworms and butterflies."/>
+                                                    </StackPanel>
+                                                    <StackPanel x:Name="DontHideRow" Orientation="Horizontal" Margin="0,5,0,0">
+                                                        <CheckBox x:Name="A_FlagDontHide" Content="Don't Hide" Width="170" Foreground="{DynamicResource MaterialDesignBody}"/>
+                                                        <materialDesign:PackIcon Style="{StaticResource FlagHint}"
+                                                            ToolTip="Prevents the entire tile from causing upper floors to disappear when the player walks underneath it.&#x0a;Applies even if the ground or wall is a separate object on the same tile."/>
+                                                    </StackPanel>
+                                                    <StackPanel x:Name="TopEffectRow" Orientation="Horizontal" Margin="0,5,0,0">
+                                                        <CheckBox x:Name="A_FlagTopeffect" Content="Top Effect" Width="170" Foreground="{DynamicResource MaterialDesignBody}"/>
+                                                        <materialDesign:PackIcon Style="{StaticResource FlagHint}"
+                                                            ToolTip="Draws this effect after ordinary effects on the same tile.&#x0a;Examples include critical hits, dodges and weapon attacks."/>
+                                                    </StackPanel>
+                                                    <StackPanel x:Name="LyingObjectRow" Orientation="Horizontal" Margin="0,5,0,0">
+                                                        <CheckBox x:Name="A_FlagLyingObject" Content="Lying Object" Width="170" Foreground="{DynamicResource MaterialDesignBody}"/>
+                                                        <materialDesign:PackIcon Style="{StaticResource FlagHint}"
+                                                            ToolTip="Marks an object lying on the ground, typically the corpse of a slain monster."/>
+                                                    </StackPanel>
+                                                    <StackPanel x:Name="FullGroundRow" Orientation="Horizontal" Margin="0,5,0,0">
+                                                        <CheckBox x:Name="A_FlagFullGround" Content="Full Ground" Width="170" Foreground="{DynamicResource MaterialDesignBody}"/>
+                                                        <materialDesign:PackIcon Style="{StaticResource FlagHint}"
+                                                            ToolTip="Marks this object as ground that covers the entire map tile.&#x0a;The client may skip drawing the floor below it."/>
+                                                    </StackPanel>
+                                                    <StackPanel x:Name="OpaqueRow" Orientation="Horizontal" Margin="0,5,0,0">
+                                                        <CheckBox x:Name="A_SprOpaque" Content="Is Opaque" Width="170" Foreground="{DynamicResource MaterialDesignBody}" Click="SprOpaque_Click"/>
+                                                        <materialDesign:PackIcon Style="{StaticResource FlagHint}"
+                                                            ToolTip="Enable this when every sprite in the selected frame group fills its tile&#x0a;without transparent pixels. This can apply to carpets as well as ground.&#x0a;The client may skip drawing the floor below it."/>
+                                                    </StackPanel>
+                                                    <GroupBox x:Name="ReverseAddons" Header="Reverse addons" Margin="0,10,0,0">
+                                                        <StackPanel>
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <CheckBox x:Name="A_FlagReverseAddonNorth" Content="North" Width="100" Foreground="{DynamicResource MaterialDesignBody}"/>
+                                                                <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="Draw addon 2 before addon 1 when facing north. Enable Combine addons to preview the overlap."/>
+                                                            </StackPanel>
+                                                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                                <CheckBox x:Name="A_FlagReverseAddonEast" Content="East" Width="100" Foreground="{DynamicResource MaterialDesignBody}"/>
+                                                                <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="Draw addon 2 before addon 1 when facing east. Enable Combine addons to preview the overlap."/>
+                                                            </StackPanel>
+                                                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                                <CheckBox x:Name="A_FlagReverseAddonSouth" Content="South" Width="100" Foreground="{DynamicResource MaterialDesignBody}"/>
+                                                                <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="Draw addon 2 before addon 1 when facing south. Enable Combine addons to preview the overlap."/>
+                                                            </StackPanel>
+                                                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                                <CheckBox x:Name="A_FlagReverseAddonWest" Content="West" Width="100" Foreground="{DynamicResource MaterialDesignBody}"/>
+                                                                <materialDesign:PackIcon Style="{StaticResource FlagHint}" ToolTip="Draw addon 2 before addon 1 when facing west. Enable Combine addons to preview the overlap."/>
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                    </GroupBox>
+                                                </StackPanel>
+                                            </ScrollViewer>
+                                        </TabItem>
+                                        <TabItem x:Name="OtClientFlagsTab" Header="OTClient Flags">
+                                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                                <StackPanel Margin="5,0,5,10">
+                                                    <StackPanel.Resources>
+                                                        <Style TargetType="materialDesign:PackIcon" BasedOn="{StaticResource FlagHint}"/>
+                                                    </StackPanel.Resources>
+                                                    <StackPanel x:Name="ModernOtClientFlags">
+                                                        <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                            <CheckBox Foreground="{DynamicResource MaterialDesignBody}" x:Name="A_FlagTransparency" Content="Transparency" Width="110"/>
+                                                            <Label Foreground="{DynamicResource MaterialDesignBody}" Content="Level:" VerticalAlignment="Center"/>
+                                                            <xctk:IntegerUpDown x:Name="A_FlagTransparencyLevel" Width="80" Minimum="0" Maximum="255"/>
+                                                            <materialDesign:PackIcon ToolTip="Deprecated. Sets the alpha channel of the selected object. 0 is fully transparent and 255 is fully opaque."/>
+                                                        </StackPanel>
+                                                        <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                            <CheckBox Foreground="{DynamicResource MaterialDesignBody}" x:Name="A_FlagTopLayerIsBlendLayer" Content="Top layer is blend layer"/>
+                                                            <materialDesign:PackIcon ToolTip="Uses the top layer of an item, effect or missile as a color mask, like the coloring layer on an outfit."/>
+                                                        </StackPanel>
+                                                        <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                            <CheckBox Foreground="{DynamicResource MaterialDesignBody}" x:Name="A_FlagExtendedInformation" Content="Extended information"/>
+                                                            <materialDesign:PackIcon ToolTip="Allows extra information to be sent with an item. You must implement the data format and handling in your server and client."/>
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                    <StackPanel HorizontalAlignment="Left" Margin="0,5,0,0">
                                                         <StackPanel Orientation="Horizontal">
-                                                            <Label Content="North" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                            <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsNorthX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
-                                                            <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsNorthY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                            <CheckBox Foreground="{DynamicResource MaterialDesignBody}" VerticalAlignment="Center" x:Name="A_FlagWingsOffset" Content="Wings Offset" VerticalContentAlignment="Center"/>
+                                                            <materialDesign:PackIcon HorizontalAlignment="Left" ToolTip="Wings Offset (bones) adjusts the attachment point on the outfit and on the wings themselves for each facing direction."/>
                                                         </StackPanel>
-                                                        <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
-                                                            <Label Content="East" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                            <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsEastX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
-                                                            <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsEastY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
-                                                        </StackPanel>
-                                                        <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
-                                                            <Label Content="South" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                            <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsSouthX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
-                                                            <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsSouthY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
-                                                        </StackPanel>
-                                                        <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
-                                                            <Label Content="West" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                            <Label Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsWestX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
-                                                            <Label Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                            <xctk:IntegerUpDown x:Name="A_FlagWingsWestY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+
+                                                        <StackPanel Margin="16,5,0,0">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <Label Foreground="{DynamicResource MaterialDesignBody}" Content="North" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                                <Label Foreground="{DynamicResource MaterialDesignBody}" Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                                <xctk:IntegerUpDown x:Name="A_FlagWingsNorthX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                                <Label Foreground="{DynamicResource MaterialDesignBody}" Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                                <xctk:IntegerUpDown x:Name="A_FlagWingsNorthY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                                <materialDesign:PackIcon ToolTip="Wing attachment point when facing north. X sets the horizontal offset and Y sets the vertical offset."/>
+                                                            </StackPanel>
+                                                            <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
+                                                                <Label Foreground="{DynamicResource MaterialDesignBody}" Content="East" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                                <Label Foreground="{DynamicResource MaterialDesignBody}" Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                                <xctk:IntegerUpDown x:Name="A_FlagWingsEastX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                                <Label Foreground="{DynamicResource MaterialDesignBody}" Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                                <xctk:IntegerUpDown x:Name="A_FlagWingsEastY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                                <materialDesign:PackIcon ToolTip="Wing attachment point when facing east. X sets the horizontal offset and Y sets the vertical offset."/>
+                                                            </StackPanel>
+                                                            <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
+                                                                <Label Foreground="{DynamicResource MaterialDesignBody}" Content="South" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                                <Label Foreground="{DynamicResource MaterialDesignBody}" Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                                <xctk:IntegerUpDown x:Name="A_FlagWingsSouthX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                                <Label Foreground="{DynamicResource MaterialDesignBody}" Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                                <xctk:IntegerUpDown x:Name="A_FlagWingsSouthY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                                <materialDesign:PackIcon ToolTip="Wing attachment point when facing south. X sets the horizontal offset and Y sets the vertical offset."/>
+                                                            </StackPanel>
+                                                            <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
+                                                                <Label Foreground="{DynamicResource MaterialDesignBody}" Content="West" Width="40" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                                <Label Foreground="{DynamicResource MaterialDesignBody}" Content="X:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                                <xctk:IntegerUpDown x:Name="A_FlagWingsWestX" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                                <Label Foreground="{DynamicResource MaterialDesignBody}" Content="Y:" Width="12" Padding="0,0,0,0" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                                <xctk:IntegerUpDown x:Name="A_FlagWingsWestY" Margin="0,0,0,0" Width="50" Minimum="-128" Maximum="128"/>
+                                                                <materialDesign:PackIcon ToolTip="Wing attachment point when facing west. X sets the horizontal offset and Y sets the vertical offset."/>
+                                                            </StackPanel>
                                                         </StackPanel>
                                                     </StackPanel>
                                                 </StackPanel>
@@ -1383,17 +1632,17 @@
                             </Grid>
                         </GroupBox>
                     </TabItem>
-                    <TabItem Header="Other" UseLayoutRounding="True" RenderOptions.BitmapScalingMode="Fant">
+                    <TabItem x:Name="SoundTab" Header="Sound Design" Visibility="Collapsed">
+                        <DockPanel Margin="10" IsVisibleChanged="SoundTab_Selected">
+                            <Button DockPanel.Dock="Top" x:Name="EditSounds" Content="Edit sound groups" Click="Sound_Click" Margin="0,0,0,10"/>
+                            <TextBlock DockPanel.Dock="Top" x:Name="SoundInfo" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                            <ListBox x:Name="SoundGroups" DisplayMemberPath="Label" SelectedValuePath="Id" MouseDoubleClick="Sound_Click"/>
+                        </DockPanel>
+                    </TabItem>
+                    <TabItem x:Name="JsonTab" Header="JSON" UseLayoutRounding="True" RenderOptions.BitmapScalingMode="Fant">
                         <GroupBox Header="Full info" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" >
                             <TextBox x:Name="A_FullInfo" TextWrapping="Wrap" Text="TextBlock" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" IsReadOnly="True"/>
                         </GroupBox>
-                    </TabItem>
-                    <TabItem x:Name="SoundTab" Header="Sound Design" Visibility="Collapsed">
-                        <DockPanel Margin="10" IsVisibleChanged="SoundTab_Selected">
-                            <TextBlock DockPanel.Dock="Top" x:Name="SoundInfo" TextWrapping="Wrap" Margin="0,0,0,10"/>
-                            <Button DockPanel.Dock="Bottom" x:Name="EditSounds" Content="Edit sound groups" Click="Sound_Click" Margin="0,10,0,0"/>
-                            <ListBox x:Name="SoundGroups" DisplayMemberPath="Label" SelectedValuePath="Id" MouseDoubleClick="Sound_Click"/>
-                        </DockPanel>
                     </TabItem>
                 </TabControl>
             </HeaderedContentControl>

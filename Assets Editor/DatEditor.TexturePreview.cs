@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 
 namespace Assets_Editor;
 
@@ -12,6 +13,52 @@ public partial class DatEditor
 {
     private Point texturePanStart;
     private Vector texturePanOffset;
+    private readonly DispatcherTimer elevationPreviewTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+
+    private void ElevationPreviewChanged(object sender, RoutedEventArgs e)
+    {
+        elevationPreviewTimer.Stop();
+        DrawBounds();
+    }
+
+    private void UpdateElevationPreview(bool editingValue)
+    {
+        elevationPreviewTimer.Stop();
+        if (editingValue && ShowElevation.IsChecked != true)
+            elevationPreviewTimer.Start();
+        DrawBounds();
+    }
+
+    private void StopTemporaryElevationPreview()
+    {
+        if (!elevationPreviewTimer.IsEnabled)
+            return;
+        elevationPreviewTimer.Stop();
+        ElevationPreview.Visibility = Visibility.Collapsed;
+    }
+
+    private void PositionElevationPreview(double width, double height, double extraWidth, double extraHeight)
+    {
+        bool temporary = elevationPreviewTimer.IsEnabled;
+        if (!temporary && (ShowElevation.IsChecked != true || A_FlagHeight.IsChecked != true))
+        {
+            ElevationPreview.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        // The bottom-right tile anchors the object before its own Shift is applied.
+        int offset = A_FlagElevation.Value ?? 0;
+        double x = width - 32;
+        double y = height - 32;
+        ElevationPreview.Width = width + 2 * offset;
+        ElevationPreview.Height = height + 2 * offset;
+        ElevationPreview.Margin = new Thickness(0, 0, extraWidth, extraHeight);
+        Canvas.SetLeft(ElevationOrigin, x + offset);
+        Canvas.SetTop(ElevationOrigin, y + offset);
+        Canvas.SetLeft(ElevationMarker, x);
+        Canvas.SetTop(ElevationMarker, y);
+        ElevationPreview.Visibility = Visibility.Visible;
+    }
 
     private void TextureSurface_MouseDown(object sender, MouseButtonEventArgs e)
     {
@@ -76,6 +123,7 @@ public partial class DatEditor
         int rows = previewRows / tilesY;
         if (grid.Children.Count != columns * rows * tilesX * tilesY)
         {
+            ElevationPreview.Visibility = Visibility.Collapsed;
             TexturePreview.Source = null;
             return;
         }
@@ -190,16 +238,29 @@ public partial class DatEditor
             }
             context.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, width + extraWidth, height + extraHeight));
         }
+        // Keep the grid at the tile origin. The sprite, bounds and drop targets move together.
+        int shiftX = A_FlagShift.IsChecked == true ? A_FlagShiftX.Value ?? 0 : 0;
+        int shiftY = A_FlagShift.IsChecked == true ? A_FlagShiftY.Value ?? 0 : 0;
+        if (A_FlagShift.IsChecked == true && IsLegacy && loadedVersion.GetFlagInfo("Displaced")?.Version == 1)
+            shiftX = shiftY = 8;
+        int paddingX = Math.Abs(shiftX);
+        int paddingY = Math.Abs(shiftY);
         drawing.Freeze();
         bool repeat = RepeatTexture.IsChecked == true || RepeatTextureCompact.IsChecked == true;
         grid.Width = width;
         grid.Height = height;
-        grid.Margin = new Thickness(0, 0, extraWidth, extraHeight);
-        if (repeat || ShowTextureGrid.IsChecked == true)
+        PositionElevationPreview(width, height, extraWidth, extraHeight);
+        grid.Margin = new Thickness(paddingX - shiftX, paddingY - shiftY,
+            extraWidth + paddingX + shiftX, extraHeight + paddingY + shiftY);
+        if (repeat || ShowTextureGrid.IsChecked == true || shiftX != 0 || shiftY != 0)
         {
             var repeated = new DrawingGroup();
             using (var context = repeated.Open())
             {
+                context.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0,
+                    width * (repeat ? 3 : 1) + extraWidth + 2 * paddingX,
+                    height * (repeat ? 3 : 1) + extraHeight + 2 * paddingY));
+                context.PushTransform(new TranslateTransform(paddingX - shiftX, paddingY - shiftY));
                 if (repeat)
                 {
                     for (int y = 0; y < 3; y++)
@@ -216,13 +277,17 @@ public partial class DatEditor
                     context.PushTransform(new TranslateTransform(width, height));
                 }
                 context.DrawDrawing(drawing);
-                if (ShowTextureGrid.IsChecked == true)
-                {
-                    var gridPen = new Pen(new SolidColorBrush(Color.FromArgb(180, 0, 220, 255)), 1);
-                    context.DrawGeometry(null, gridPen, gridLines);
-                }
                 if (repeat)
                     context.Pop();
+                context.Pop();
+                if (ShowTextureGrid.IsChecked == true)
+                {
+                    context.PushTransform(new TranslateTransform(paddingX + (repeat ? width : 0),
+                        paddingY + (repeat ? height : 0)));
+                    var gridPen = new Pen(new SolidColorBrush(Color.FromArgb(180, 0, 220, 255)), 1);
+                    context.DrawGeometry(null, gridPen, gridLines);
+                    context.Pop();
+                }
             }
             drawing = repeated;
         }

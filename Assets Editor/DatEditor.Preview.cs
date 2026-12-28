@@ -177,7 +177,7 @@ namespace Assets_Editor
                         }
                         else if (outfit && (blend || firstAddon < addon))
                         {
-                            image = ComposeOutfitTile(info, Index, layer, firstAddon, addon, blend);
+                            image = ComposeOutfitTile(info, Index, layer, firstAddon, addon, blend, ReverseAddonOrder(direction));
                         }
                         else if (!tiles.TryGetValue(spriteId, out image))
                         {
@@ -198,7 +198,20 @@ namespace Assets_Editor
         private BitmapSource PreviewTile(uint id) => id == EmptyDraftSlot
             ? EmptyDraftImage : Utils.ToPreviewSource(GetPreviewSpriteStream(id));
 
-        private BitmapSource ComposeOutfitTile(SpriteInfo info, Func<int, int, int> index, int layer, int firstAddon, int lastAddon, bool blend)
+        private bool ReverseAddonOrder(int direction) => IsModern && (direction switch
+        {
+            0 => A_FlagReverseAddonNorth.IsChecked == true,
+            1 => A_FlagReverseAddonEast.IsChecked == true,
+            2 => A_FlagReverseAddonSouth.IsChecked == true,
+            3 => A_FlagReverseAddonWest.IsChecked == true,
+            _ => false
+        });
+
+        private static int AddonAt(int position, int lastAddon, bool reverse) =>
+            reverse && position > 0 ? lastAddon + 1 - position : position;
+
+        private BitmapSource ComposeOutfitTile(SpriteInfo info, Func<int, int, int> index, int layer,
+            int firstAddon, int lastAddon, bool blend, bool reverse)
         {
             System.Drawing.Bitmap GetLayer(int addon)
             {
@@ -218,8 +231,9 @@ namespace Assets_Editor
             using var preview = GetLayer(firstAddon);
             using (var graphics = System.Drawing.Graphics.FromImage(preview))
             {
-                for (int addon = firstAddon + 1; addon <= lastAddon; addon++)
+                for (int position = firstAddon + 1; position <= lastAddon; position++)
                 {
+                    int addon = AddonAt(position, lastAddon, reverse);
                     using var overlay = GetLayer(addon);
                     graphics.DrawImageUnscaled(overlay, 0, 0);
                 }

@@ -132,7 +132,9 @@ message AppearanceFlags {
     repeated VOCATION restrict_to_vocation = 62;
     optional uint32 minimum_level = 63;
     optional WEAPON_TYPE weapon_type = 64;
-    reserved 65 to 69;
+    optional bool is_delivery_task_item = 65;
+    optional bool is_imbuement_ingredient = 66;
+    reserved 67 to 69;
     optional bool hook_south = 70;
     optional bool hook_east = 71;
     optional AppearanceFlagTransparencyLevel transparencylevel = 72;
@@ -142,6 +144,8 @@ message AppearanceFlags {
 
     // otc / custom flags
     optional AppearanceFlagWingsOffset wingsOffset = 100;
+    optional bool top_layer_is_blend_layer = 101;
+    optional bool extended_information = 102;
 }
 
 message AppearanceFlagBank {
