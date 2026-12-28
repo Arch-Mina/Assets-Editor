@@ -358,7 +358,6 @@ namespace Assets_Editor
                 FillObjectGaps(ObjectMenu.SelectedIndex);
                 UpdateShowList(ObjectMenu.SelectedIndex, item.Id);
             }
-            AnimateSelectedListItem(item);
             A_FullInfo.Text = loadedAppearance.ToString();
             ResetDraftHistory();
             StatusBar.ShowMessage("Saved Current Object.");

@@ -11,7 +11,7 @@ namespace Assets_Editor
 {
     public partial class DatEditor
     {
-        private readonly ObjectThumbnails thumbnails = new();
+        private readonly ObjectThumbnails thumbnails = new() { CacheFirstFrames = true };
         private readonly ObjectThumbnails spriteThumbnails = new();
         private void SprListView_ScrollChanged(object sender, ScrollChangedEventArgs e)
         {

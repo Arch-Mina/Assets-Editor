@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Threading;
 using MaterialDesignThemes.Wpf;
 
 namespace Assets_Editor;
@@ -152,6 +153,37 @@ public partial class DatEditor
 {
     private readonly Dictionary<ListView, (ViewBase View, Style Style, ItemsPanelTemplate Panel)> listViews = [];
     private AssetListView? dragList;
+    private readonly DispatcherTimer hoverTimer = new(DispatcherPriority.Background)
+    {
+        Interval = TimeSpan.FromMilliseconds(150)
+    };
+    private ShowList? hoveredObject;
+    private bool animateOnHover;
+    private bool HoverOnly => animateOnHover && ObjListView.View == null;
+
+    private void UpdateObjectHover(ShowList? item)
+    {
+        if (item == hoveredObject)
+            return;
+
+        bool wasAnimating = hoveredObject != null && !hoverTimer.IsEnabled;
+        hoverTimer.Stop();
+        var previous = hoveredObject;
+        hoveredObject = item;
+        if (wasAnimating && previous != null)
+            AnimateSelectedListItem(previous);
+        if (item != null)
+            hoverTimer.Start();
+    }
+
+    private void OnObjectHover(object? sender, EventArgs e)
+    {
+        hoverTimer.Stop();
+        if (HoverOnly && hoveredObject != null && hoveredObject == AssetAt(Mouse.DirectlyOver))
+            AnimateSelectedListItem(hoveredObject);
+        else
+            hoveredObject = null;
+    }
     private ShowList? pressedItem;
     private Point pressedAt;
     private uint[] draggedIds = [];
@@ -190,6 +222,17 @@ public partial class DatEditor
 
     private void RestoreAssetView(HeaderedContentControl pane, ListView list)
     {
+        if (list == ObjListView)
+        {
+            animateOnHover = panes.Single(p => p.View == pane).Layout.AnimateOnHover;
+            hoverTimer.Tick += OnObjectHover;
+            list.PreviewMouseMove += (_, e) =>
+            {
+                if (HoverOnly)
+                    UpdateObjectHover(AssetAt(e.OriginalSource));
+            };
+            list.MouseLeave += (_, _) => UpdateObjectHover(null);
+        }
         if (panes.Single(p => p.View == pane).Layout.TileView)
             SetAssetView(list, true);
         pane.Loaded += (_, _) => UpdateViewIcon(pane, list);
@@ -210,6 +253,8 @@ public partial class DatEditor
     {
         var pane = (HeaderedContentControl)((Button)sender).TemplatedParent;
         var list = pane == ObjectsPane ? ObjListView : SprListView;
+        if (list == ObjListView)
+            UpdateObjectHover(null);
         (list == ObjListView ? thumbnails : spriteThumbnails).Clear();
         bool tiles = list.View != null;
         SetAssetView(list, tiles);
@@ -246,7 +291,7 @@ public partial class DatEditor
         RefreshSpriteThumbnails();
     }
 
-    private static ShowList? AssetAt(object source) =>
+    private static ShowList? AssetAt(object? source) =>
         Utils.FindAncestorOrSelf<ListViewItem>(source as DependencyObject)?.Content as ShowList;
 
     private void OpenAssetMenu(object sender, MouseButtonEventArgs e)
@@ -276,6 +321,20 @@ public partial class DatEditor
         menu.Items.Add(new Separator());
         if (list == ObjListView)
         {
+            if (list.View == null)
+            {
+                var hover = new MenuItem { Header = "Animate on hover only", IsCheckable = true, IsChecked = animateOnHover };
+                hover.Click += (_, _) =>
+                {
+                    animateOnHover = hover.IsChecked;
+                    panes.Single(p => p.View == ObjectsPane).Layout.AnimateOnHover = animateOnHover;
+                    UpdateObjectHover(null);
+                    thumbnails.Suspend();
+                    thumbnails.Refresh(ObjListView, AnimateSelectedListItem);
+                };
+                menu.Items.Add(hover);
+                menu.Items.Add(new Separator());
+            }
             AddButton(ObjectClone);
             AddButton(CopyFlags);
             AddButton(PasteFlags);

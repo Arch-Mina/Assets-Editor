@@ -53,7 +53,6 @@ namespace Assets_Editor
                     group.Add(appearance);
                 }
                 item.Exported = existing == null;
-                AnimateSelectedListItem(item);
             }
             AddExportObjectCounter.Badge = exportObjects.Outfit.Count + exportObjects.Object.Count +
                 exportObjects.Effect.Count + exportObjects.Missile.Count;
@@ -98,8 +97,8 @@ namespace Assets_Editor
             AddExportObjectCounter.Badge = 0;
             exportSprCounter = 0;
             exportObjects = new Appearances();
-            thumbnails.Clear();
-            thumbnails.Refresh(ObjListView, AnimateSelectedListItem);
+            foreach (ShowList item in ObjListView.Items)
+                item.Exported = false;
         }
     }
 }

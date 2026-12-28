@@ -349,7 +349,10 @@ public partial class DatEditor
         thumbnails.Clear();
         spriteThumbnails.Clear();
         lock (previewSheets)
+        {
             previewSheets.Clear();
+            previewOrder.Clear();
+        }
         MainWindow.appearances = state.Objects.Clone();
         MainWindow.catalog = [.. state.Catalog];
         MainWindow.SprLists = state.Sprites;

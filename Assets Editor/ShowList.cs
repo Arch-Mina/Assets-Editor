@@ -128,11 +128,11 @@ namespace Assets_Editor
                 Image = Images[0];
         }
 
-        internal void ClearThumbnail()
+        internal void ClearThumbnail(ImageSource? firstFrame = null)
         {
             animationTimer?.Stop();
             Images?.Clear();
-            Image = null;
+            Image = firstFrame;
         }
 
         private void ResetAnimation()

@@ -10,7 +10,10 @@ namespace Assets_Editor;
 public partial class DatEditor
 {
     // Share decompression across both panels, including simultaneous requests for one sheet.
-    private readonly Dictionary<MainWindow.Catalog, (string File, Lazy<BitmapSource> Image)> previewSheets = [];
+    private const int MaxPreviewSheets = 128;
+    private readonly LinkedList<MainWindow.Catalog> previewOrder = new();
+    private readonly Dictionary<MainWindow.Catalog, (string File, Lazy<BitmapSource> Image,
+        LinkedListNode<MainWindow.Catalog> Node)> previewSheets = [];
 
     private static bool ScaleInView(System.Windows.Controls.ListView list) =>
         list.View == null && (RenderCapability.Tier >> 16) >= 2;
@@ -83,10 +86,23 @@ public partial class DatEditor
         Lazy<BitmapSource> image;
         lock (previewSheets)
         {
-            if (!previewSheets.TryGetValue(sheet, out var cached) || cached.File != sheet.File)
+            if (previewSheets.TryGetValue(sheet, out var cached))
             {
-                if (previewSheets.Count >= 32)
-                    previewSheets.Remove(previewSheets.Keys.First());
+                previewOrder.Remove(cached.Node);
+                previewOrder.AddLast(cached.Node);
+            }
+            else
+            {
+                if (previewSheets.Count >= MaxPreviewSheets)
+                {
+                    previewSheets.Remove(previewOrder.First!.Value);
+                    previewOrder.RemoveFirst();
+                }
+                cached.Node = previewOrder.AddLast(sheet);
+            }
+
+            if (cached.Image == null || cached.File != sheet.File)
+            {
                 cached = (sheet.File, new Lazy<BitmapSource>(() =>
                 {
                     lock (sheet)
@@ -94,7 +110,7 @@ public partial class DatEditor
                         using var bitmap = sheet.LoadSpriteSheet();
                         return Utils.ToPreviewSource(bitmap);
                     }
-                }));
+                }), cached.Node);
                 previewSheets[sheet] = cached;
             }
             image = cached.Image;
