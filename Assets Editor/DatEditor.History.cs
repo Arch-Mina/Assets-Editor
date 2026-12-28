@@ -191,8 +191,12 @@ public partial class DatEditor
                 if (removed.Length + added.Length > 0)
                     changes.Add(new ObjectChange(index, removed, added));
             }
-            var oldCatalog = catalog.Except(MainWindow.catalog).ToArray();
-            var newCatalog = MainWindow.catalog.Except(catalog).ToArray();
+            // Compare stable snapshots. In-place sheet changes are tracked separately by TrackSheet.
+            var currentCatalog = MainWindow.catalog.ToArray();
+            var beforeCatalog = new HashSet<MainWindow.Catalog>(catalog, ReferenceEqualityComparer.Instance);
+            var afterCatalog = new HashSet<MainWindow.Catalog>(currentCatalog, ReferenceEqualityComparer.Instance);
+            var oldCatalog = catalog.Where(sheet => !afterCatalog.Contains(sheet)).ToArray();
+            var newCatalog = currentCatalog.Where(sheet => !beforeCatalog.Contains(sheet)).ToArray();
             if (changes.Count == 0 && sprites.Count == 0 && sheets.Count == 0 && oldCatalog.Length + newCatalog.Length == 0)
                 return;
 

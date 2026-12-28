@@ -16,7 +16,7 @@ import threading
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import asset_api
 import asset_grok_build
-from asset_mcp import AssetServer, NAMES, encode
+from asset_mcp import AssetServer, MCP_LIMIT, NAMES, encode
 
 
 INSTRUCTIONS = (
@@ -914,7 +914,7 @@ class Chat:
 
 async def run():
     server = AssetServer(emit)
-    listener = await asyncio.start_server(server.serve, "127.0.0.1", 0, limit=1 << 20)
+    listener = await asyncio.start_server(server.serve, "127.0.0.1", 0, limit=MCP_LIMIT)
     port = listener.sockets[0].getsockname()[1]
     emit("ready")
     loop = asyncio.get_running_loop()

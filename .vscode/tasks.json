@@ -1,0 +1,35 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Assets Editor: Build (Debug)",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["build", "AssetsEditor.csproj", "--configuration", "Debug", "--nologo"],
+            "options": { "cwd": "${workspaceFolder}/Assets Editor" },
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "Assets Editor: Build (Release)",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["build", "AssetsEditor.csproj", "--configuration", "Release", "--nologo"],
+            "options": { "cwd": "${workspaceFolder}/Assets Editor" },
+            "group": "build",
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "Assets Editor: Run with log (no debugger)",
+            "dependsOn": "Assets Editor: Build (Debug)",
+            "type": "process",
+            "command": "pwsh",
+            "args": [
+                "-NoProfile", "-File", "${workspaceFolder}/.vscode/run-editor.ps1"
+            ],
+            "options": { "cwd": "${workspaceFolder}/Assets Editor/bin/Debug/net10.0-windows7.0" },
+            "problemMatcher": [],
+            "presentation": { "panel": "dedicated", "reveal": "always" }
+        }
+    ]
+}

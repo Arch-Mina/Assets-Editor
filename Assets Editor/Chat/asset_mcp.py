@@ -12,6 +12,8 @@ import socket
 import sys
 import threading
 
+MCP_LIMIT = 8 << 20
+
 
 def object_schema(properties, required=()):
     return {"type": "object", "properties": properties, "required": list(required),
@@ -366,6 +368,85 @@ class AssetServer:
             writer.close()
 
 
+async def internal_relay(port, token):
+    """Keep the client's stdio session alive across local socket failures."""
+    loop = asyncio.get_running_loop()
+    incoming = asyncio.Queue()
+
+    def upload():
+        for line in sys.stdin.buffer:
+            loop.call_soon_threadsafe(incoming.put_nowait, line)
+        loop.call_soon_threadsafe(incoming.put_nowait, None)
+
+    def output(data):
+        sys.stdout.buffer.write(data)
+        sys.stdout.buffer.flush()
+
+    def fail(key, message):
+        output(encode({"jsonrpc": "2.0", "id": key, "error": {"code": -32000, "message": message}}))
+
+    threading.Thread(target=upload, daemon=True).start()
+    initialization = None
+    pending = set()
+    writer = response = None
+    request = asyncio.create_task(incoming.get())
+    try:
+        while True:
+            ready, _ = await asyncio.wait([request, response] if response else [request],
+                                          return_when=asyncio.FIRST_COMPLETED)
+            try:
+                if response in ready:
+                    data = response.result()
+                    if not data:
+                        raise ConnectionError
+                    pending.discard(json.loads(data).get("id"))
+                    output(data)
+                    response = asyncio.create_task(reader.readline())
+                if request not in ready:
+                    continue
+                line = request.result()
+                if line is None:
+                    return
+                request = asyncio.create_task(incoming.get())
+                message = json.loads(line)
+                key = message.get("id")
+                if len(line.rstrip(b"\r\n")) > MCP_LIMIT:
+                    if key is not None:
+                        fail(key, "MCP request exceeds 8 MiB. Split the operation into smaller batches.")
+                    continue
+                if key is not None:
+                    pending.add(key)
+                if writer is None:
+                    reader, writer = await asyncio.wait_for(
+                        asyncio.open_connection("127.0.0.1", port, limit=64 << 20), 5)
+                    writer.write(token + b"\n")
+                    if initialization and message.get("method") != "initialize":
+                        writer.write(initialization)
+                        await writer.drain()
+                        reply = await asyncio.wait_for(reader.readline(), 5)
+                        if not reply or "result" not in json.loads(reply):
+                            raise ConnectionError
+                    response = asyncio.create_task(reader.readline())
+                if message.get("method") == "initialize":
+                    initialization = line
+                writer.write(line)
+                await writer.drain()
+            except (OSError, ValueError, asyncio.TimeoutError):
+                if response:
+                    response.cancel()
+                    response = None
+                if writer:
+                    writer.close()
+                    writer = None
+                for key in pending:
+                    fail(key, "Editor connection lost. The next call reconnects automatically. "
+                              "Check the current asset before retrying an edit.")
+                pending.clear()
+    finally:
+        if writer:
+            writer.close()
+
+
 def relay():
     """Codex and other MCP clients start this process with a private editor endpoint."""
     if "ASSETS_MCP_DIRECTORY" in os.environ:
@@ -379,6 +460,7 @@ def relay():
         port = int(endpoint.read_text(encoding="ascii"))
     else:
         port = int(os.environ["ASSETS_MCP_PORT"])
+        return asyncio.run(internal_relay(port, os.environ["ASSETS_MCP_TOKEN"].encode("ascii")))
     with socket.create_connection(("127.0.0.1", port), 5) as connection:
         connection.settimeout(None)
         connection.sendall(os.environ["ASSETS_MCP_TOKEN"].encode("ascii") + b"\n")

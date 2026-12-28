@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -10,7 +11,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Assets Editor" / "Chat"))
 import asset_chat
-from asset_mcp import AssetServer, encode
+from asset_mcp import AssetServer, MCP_LIMIT, encode
 
 
 class ChatTests(unittest.IsolatedAsyncioTestCase):
@@ -40,6 +41,56 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.receive())["result"]["protocolVersion"], "2025-03-26")
         self.send("tools/list")
         return {t["name"] for t in (await self.receive())["result"]["tools"]}
+
+    async def test_relay_recovers_without_replaying_edit(self):
+        connections = []
+
+        async def disconnect_on_edit(reader, writer):
+            connections.append(writer)
+            if len(connections) == 1:
+                await reader.readline()
+                init = json.loads(await reader.readline())
+                writer.write(encode(dict(jsonrpc="2.0", id=init["id"], result={})))
+                await writer.drain()
+                edit = json.loads(await reader.readline())
+                self.assertEqual(edit["params"]["name"], "paint_sprites")
+                writer.transport.abort()
+            else:
+                await self.server.serve(reader, writer)
+
+        listener = await asyncio.start_server(disconnect_on_edit, "127.0.0.1", 0, limit=MCP_LIMIT)
+        self.addCleanup(listener.close)
+        process = await asyncio.create_subprocess_exec(
+            sys.executable, "-I", "-B", str(Path(asset_chat.__file__).with_name("asset_mcp.py")),
+            env=dict(os.environ, ASSETS_MCP_PORT=str(listener.sockets[0].getsockname()[1]),
+                     ASSETS_MCP_TOKEN=self.server.internal),
+            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
+
+        async def call(key, method, **params):
+            process.stdin.write(encode(dict(jsonrpc="2.0", id=key, method=method, params=params)))
+            await process.stdin.drain()
+            reply = json.loads(await asyncio.wait_for(process.stdout.readline(), 5))
+            self.assertEqual(reply["id"], key)
+            return reply
+
+        try:
+            await call(1, "initialize", protocolVersion="2025-03-26")
+            self.assertIn("error", await call(2, "tools/call", name="paint_sprites"))
+            self.assertIn("tools", (await call(3, "tools/list"))["result"])
+            self.assertTrue(self.events.empty())
+            self.assertEqual(len(connections), 2)
+            oversized = await call(4, "tools/call", name="paint_sprites", arguments={"data": "x" * MCP_LIMIT})
+            self.assertIn("8 MiB", oversized["error"]["message"])
+            read = asyncio.create_task(call(5, "tools/call", name="editor_context",
+                                            arguments={"data": "x" * (1 << 20)}))
+            event, ticket = await asyncio.wait_for(self.events.get(), 5)
+            self.assertEqual((event, ticket["name"]), ("tool", "editor_context"))
+            self.server.reply(dict(id=ticket["id"], result={"revision": 70}))
+            self.assertIn("result", await read)
+            self.assertEqual(len(connections), 2)
+        finally:
+            process.stdin.close()
+            await process.wait()
 
     async def test_internal(self):
         await self.connect(self.server.internal)
