@@ -1160,7 +1160,7 @@
                                                         <materialDesign:PackIcon x:Name="SprAnimationIcon" Kind="Play" Width="22" Height="22"/>
                                                     </Button>
                                                 </Grid>
-                                            <StackPanel HorizontalAlignment="Center" Margin="0,6,0,0" Visibility="{Binding Visibility, ElementName=OutfitOptions}">
+                                            <StackPanel x:Name="OutfitOptions" HorizontalAlignment="Center" Margin="0,6,0,0">
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                                                 <StackPanel x:Name="GroupSelector" Orientation="Horizontal" Width="200" VerticalAlignment="Center">
                                                     <Label Content="Group:" Width="58" HorizontalAlignment="Left" VerticalAlignment="Center"/>
@@ -1177,7 +1177,7 @@
                                                 <CheckBox x:Name="SprMount" Content="Mount" Height="20" Click="SprMount_Click" HorizontalAlignment="Left" Margin="0" VerticalAlignment="Center" />
                                                 </StackPanel>
                                             </StackPanel>
-                                            <StackPanel x:Name="OutfitOptions" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0">
+                                            <StackPanel x:Name="BlendOptions" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0" Visibility="Collapsed">
                                                 <StackPanel.Resources>
                                                     <Style TargetType="ToggleButton" BasedOn="{StaticResource PreviewToggle}">
                                                         <Setter Property="Width" Value="30"/>
@@ -1187,13 +1187,24 @@
                                                     </Style>
                                                 </StackPanel.Resources>
                                                 <ToggleButton x:Name="SprCombineAddons" Checked="SprOutfitChanged" Unchecked="SprOutfitChanged"
+                                                              Visibility="{Binding Visibility, ElementName=OutfitOptions}"
                                                               ToolTip="Combine addons from 0 through the selected addon">
                                                     <materialDesign:PackIcon Kind="Layers" Width="20" Height="20"/>
                                                 </ToggleButton>
                                                 <ToggleButton x:Name="SprBlendLayers" ToolTip="Preview colored layers"
+                                                              Visibility="{Binding Visibility, ElementName=OutfitOptions}"
                                                               Checked="SprOutfitChanged" Unchecked="SprOutfitChanged">
                                                     <materialDesign:PackIcon Width="20" Height="20" Kind="LinkVariant"/>
                                                 </ToggleButton>
+                                                <ToggleButton x:Name="ObjectBlendPreview" ToolTip="Preview colored layers"
+                                                              Checked="PreviewLayersChanged" Unchecked="PreviewLayersChanged">
+                                                    <materialDesign:PackIcon Width="20" Height="20" Kind="LinkVariant"/>
+                                                </ToggleButton>
+                                                <Button x:Name="ShowBlendMask" Style="{StaticResource MaterialDesignIconButton}"
+                                                        Width="30" Height="30" Padding="0" Click="ShowBlendMask_Click"
+                                                        ToolTip="Show the top layer color mask" AutomationProperties.Name="Show blend mask">
+                                                    <materialDesign:PackIcon Kind="Layers" Width="20" Height="20"/>
+                                                </Button>
                                             <xctk:ColorPicker x:Name="SprLayerHeadPicker" VerticalAlignment="Center" DisplayColorTooltip="False" ShowDropDownButton="False" ShowStandardColors="False" ShowTabHeaders="False" MaxDropDownWidth="420" SelectedColor="Gray" Width="23" SelectedColorChanged="SprLayerPicker_SelectedColorChanged"/>
                                             <xctk:ColorPicker x:Name="SprLayerBodyPicker" VerticalAlignment="Center" DisplayColorTooltip="False" ShowDropDownButton="False" ShowStandardColors="False" ShowTabHeaders="False" MaxDropDownWidth="420" SelectedColor="Gray" Width="23" SelectedColorChanged="SprLayerPicker_SelectedColorChanged"/>
                                             <xctk:ColorPicker x:Name="SprLayerLegsPicker" VerticalAlignment="Center" DisplayColorTooltip="False" ShowDropDownButton="False" ShowStandardColors="False" ShowTabHeaders="False" MaxDropDownWidth="420" SelectedColor="Gray" Width="23" SelectedColorChanged="SprLayerPicker_SelectedColorChanged"/>
@@ -1203,7 +1214,7 @@
                                                     VerticalAlignment="Center" Margin="0" Click="Randomize_Click">
                                                 <materialDesign:PackIcon Kind="DiceMultiple" Width="20" Height="20"/>
                                             </Button>
-                                            <Button ToolTip="Copy Xml" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ContentCopy}" Width="35" Height="30" VerticalAlignment="Center" Margin="0" Click="OutfitXml"/>
+                                            <Button ToolTip="Copy Xml" Style="{StaticResource MaterialDesignIconButton}" Content="{materialDesign:PackIcon ContentCopy}" Width="35" Height="30" VerticalAlignment="Center" Margin="0" Click="OutfitXml" Visibility="{Binding Visibility, ElementName=OutfitOptions}"/>
                                             </StackPanel>
                                             </StackPanel>
                                         </ScrollViewer>
@@ -1478,7 +1489,7 @@
                                                     </StackPanel.Resources>
                                                     <StackPanel x:Name="ModernOtClientFlags">
                                                         <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                                                            <CheckBox Foreground="{DynamicResource MaterialDesignBody}" x:Name="A_FlagTransparency" Content="Transparency" Width="110"/>
+                                                            <CheckBox Foreground="{DynamicResource MaterialDesignBody}" x:Name="A_FlagTransparency" Content="Transparency (deprecated)" VerticalAlignment="Center"/>
                                                             <Label Foreground="{DynamicResource MaterialDesignBody}" Content="Level:" VerticalAlignment="Center"/>
                                                             <xctk:IntegerUpDown x:Name="A_FlagTransparencyLevel" Width="80" Minimum="0" Maximum="255"/>
                                                             <materialDesign:PackIcon ToolTip="Deprecated. Sets the alpha channel of the selected object. 0 is fully transparent and 255 is fully opaque."/>

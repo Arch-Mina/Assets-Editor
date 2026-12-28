@@ -60,19 +60,43 @@ namespace Assets_Editor
 
         private void SprLayerPicker_SelectedColorChanged(object sender, RoutedPropertyChangedEventArgs<Color?> e)
         {
-            if (isPageLoaded)
+            if (isPageLoaded && !IsOutfitsMenuOpened())
+                InternalUpdateThingPreview();
+            else if (isPageLoaded)
                 ForceSliderChange();
+        }
+
+        private void UpdateBlendOptions()
+        {
+            bool outfit = IsOutfitsMenuOpened();
+            bool mask = !outfit && IsModern && A_FlagTopLayerIsBlendLayer.IsChecked == true;
+            BlendOptions.Visibility = outfit || mask ? Visibility.Visible : Visibility.Collapsed;
+            ObjectBlendPreview.Visibility = ShowBlendMask.Visibility = mask ? Visibility.Visible : Visibility.Collapsed;
+            ObjectBlendPreview.IsEnabled = ShowBlendMask.IsEnabled = mask && PreviewLayer.Maximum > 1;
+            bool colored = ObjectBlendPreview.IsEnabled && ObjectBlendPreview.IsChecked == true;
+            SprAllLayers.IsEnabled = PreviewLayer.Maximum > 1 && !colored;
+            PreviewLayer.IsEnabled = SprAllLayers.IsEnabled && SprAllLayers.IsChecked != true;
+        }
+
+        private void ShowBlendMask_Click(object sender, RoutedEventArgs e)
+        {
+            ObjectBlendPreview.IsChecked = false;
+            SprAllLayers.IsChecked = false;
+            PreviewLayer.Value = PreviewLayer.Maximum;
         }
 
         private void PreviewLayersChanged(object sender, RoutedEventArgs e)
         {
-            PreviewLayer.IsEnabled = SprAllLayers.IsEnabled && SprAllLayers.IsChecked != true;
+            UpdateBlendOptions();
             InternalUpdateThingPreview();
         }
 
+        private bool IsObjectBlendActive => !IsOutfitsMenuOpened() && ObjectBlendPreview.IsEnabled &&
+            ObjectBlendPreview.IsChecked == true;
+
         private bool IsLayerPreviewActive => IsOutfitsMenuOpened()
             ? SprBlendLayers.IsEnabled && SprBlendLayers.IsChecked == true
-            : SprAllLayers.IsEnabled && SprAllLayers.IsChecked == true;
+            : IsObjectBlendActive || SprAllLayers.IsEnabled && SprAllLayers.IsChecked == true;
 
         private void PreviewIndexChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
         {
@@ -163,7 +187,11 @@ namespace Assets_Editor
                         int index = Index(layer, patternY);
                         uint spriteId = info.SpriteId[index];
                         BitmapSource image;
-                        if (!outfit && combined)
+                        if (IsObjectBlendActive)
+                        {
+                            image = ComposeObjectBlend(info, Index, patternY, layers);
+                        }
+                        else if (!outfit && combined)
                         {
                             var images = new BitmapSource[layers];
                             for (int i = 0; i < layers; i++)
@@ -210,6 +238,39 @@ namespace Assets_Editor
         private static int AddonAt(int position, int lastAddon, bool reverse) =>
             reverse && position > 0 ? lastAddon + 1 - position : position;
 
+        private void ColorizePreview(System.Drawing.Bitmap mask, System.Drawing.Bitmap bitmap, bool preserveAlpha = false)
+        {
+            Utils.ColorizeOutfit(mask, bitmap, SprLayerHeadPicker.SelectedColor ?? Colors.Gray,
+                SprLayerBodyPicker.SelectedColor ?? Colors.Gray, SprLayerLegsPicker.SelectedColor ?? Colors.Gray,
+                SprLayerFeetPicker.SelectedColor ?? Colors.Gray, preserveAlpha);
+        }
+
+        private BitmapSource ComposeObjectBlend(SpriteInfo info, Func<int, int, int> index, int pattern, int layers)
+        {
+            uint maskId = info.SpriteId[index(layers - 1, pattern)];
+            using var mask = maskId == EmptyDraftSlot ? null : new System.Drawing.Bitmap(GetPreviewSpriteStream(maskId));
+            if (mask == null)
+            {
+                var images = new BitmapSource[layers - 1];
+                for (int i = 0; i < images.Length; i++)
+                    images[i] = PreviewTile(info.SpriteId[index(i, pattern)]);
+                return ComposeLayers(images);
+            }
+            using var bitmap = new System.Drawing.Bitmap(mask.Width, mask.Height);
+            using (var graphics = System.Drawing.Graphics.FromImage(bitmap))
+            {
+                for (int i = 0; i < layers - 1; i++)
+                {
+                    uint id = info.SpriteId[index(i, pattern)];
+                    if (id == EmptyDraftSlot) continue;
+                    using var layer = new System.Drawing.Bitmap(GetPreviewSpriteStream(id));
+                    graphics.DrawImageUnscaled(layer, bitmap.Width - layer.Width, bitmap.Height - layer.Height);
+                }
+            }
+            ColorizePreview(mask, bitmap, preserveAlpha: true);
+            return Utils.ToPreviewSource(bitmap);
+        }
+
         private BitmapSource ComposeOutfitTile(SpriteInfo info, Func<int, int, int> index, int layer,
             int firstAddon, int lastAddon, bool blend, bool reverse)
         {
@@ -221,9 +282,7 @@ namespace Assets_Editor
                 if (blend && info.SpriteId[index(1, addon)] != EmptyDraftSlot)
                 {
                     using var mask = new System.Drawing.Bitmap(GetPreviewSpriteStream(info.SpriteId[index(1, addon)]));
-                    Utils.ColorizeOutfit(mask, bitmap, SprLayerHeadPicker.SelectedColor.Value,
-                        SprLayerBodyPicker.SelectedColor.Value, SprLayerLegsPicker.SelectedColor.Value,
-                        SprLayerFeetPicker.SelectedColor.Value);
+                    ColorizePreview(mask, bitmap);
                 }
                 return bitmap;
             }

@@ -179,6 +179,7 @@ namespace Assets_Editor
                 ResetDraftHistory();
                 SpriteViewerGrid.Children.Clear();
                 TexturePreview.Source = null;
+                BlendOptions.Visibility = Visibility.Collapsed;
                 return;
             }
 

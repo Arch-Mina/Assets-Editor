@@ -135,6 +135,11 @@ public partial class DatEditor
             updatingDependentFlags = false;
         }
         RecordDraft("properties");
+        if (e.OriginalSource == A_FlagTopLayerIsBlendLayer && !IsOutfitsMenuOpened())
+        {
+            UpdateBlendOptions();
+            InternalUpdateThingPreview();
+        }
         if (e.OriginalSource == A_FlagElevation || e.OriginalSource == A_FlagHeight)
             UpdateElevationPreview(e.OriginalSource == A_FlagElevation);
         if (e.OriginalSource == A_FlagShift || e.OriginalSource == A_FlagShiftX || e.OriginalSource == A_FlagShiftY)
