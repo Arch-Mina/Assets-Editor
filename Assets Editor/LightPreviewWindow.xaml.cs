@@ -1,9 +1,27 @@
+using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace Assets_Editor;
+
+public sealed record LightFavorite(int Level, int ColorId)
+{
+    [Newtonsoft.Json.JsonIgnore]
+    public SolidColorBrush Swatch
+    {
+        get
+        {
+            var color = Utils.Get8Bit(ColorId);
+            color.A = 255;
+            return new SolidColorBrush(color);
+        }
+    }
+
+    [Newtonsoft.Json.JsonIgnore]
+    public string Label => $"{ColorId} | level {Level}";
+}
 
 public partial class DatEditor
 {
@@ -56,6 +74,7 @@ public partial class LightPreviewWindow : Window
 {
     private readonly ItemGroupScene scene = new();
     private readonly DatEditor editor;
+    private readonly ObservableCollection<LightFavorite> favorites;
 
     internal LightPreviewWindow(DatEditor owner, BitmapSource sprite)
     {
@@ -68,6 +87,12 @@ public partial class LightPreviewWindow : Window
         scene.SetCenterSprite(sprite, shifted ? owner.A_FlagShiftX.Value ?? 0 : 0,
             shifted ? owner.A_FlagShiftY.Value ?? 0 : 0);
         SceneImage.Source = scene.Image;
+        MainWindow.SettingsList.LightFavorites ??= [];
+        favorites = MainWindow.SettingsList.LightFavorites;
+        for (int i = favorites.Count - 1; i >= 0; i--)
+            if (favorites[i] is not { Level: >= 0 and <= 10, ColorId: >= 0 and <= 215 })
+                favorites.RemoveAt(i);
+        Favorites.ItemsSource = favorites;
         editor = owner;
         UpdateLighting();
     }
@@ -86,11 +111,51 @@ public partial class LightPreviewWindow : Window
     private void UpdateLighting()
     {
         ApplyButton.IsEnabled = Level.Value.HasValue && ColorId.Value.HasValue;
+        AddFavorite.IsEnabled = ApplyButton.IsEnabled && !favorites.Contains(new LightFavorite(Level.Value.Value, ColorId.Value.Value));
         if (!ApplyButton.IsEnabled) return;
         var color = Palette.AvailableColors[ColorId.Value.Value].Color.Value;
         Palette.SelectedColor = color;
         scene.SetLight(Daylight.Value, Level.Value.Value, color);
         scene.Draw(editor);
+    }
+
+    private void FavoriteSelected(object sender, SelectionChangedEventArgs e)
+    {
+        RemoveFavorite.IsEnabled = Favorites.SelectedItem is LightFavorite;
+        if (Favorites.SelectedItem is not LightFavorite favorite) return;
+        Level.Value = favorite.Level;
+        ColorId.Value = favorite.ColorId;
+    }
+
+    private void AddFavorite_Click(object sender, RoutedEventArgs e)
+    {
+        if (!AddFavorite.IsEnabled) return;
+        var favorite = new LightFavorite(Level.Value.Value, ColorId.Value.Value);
+        favorites.Add(favorite);
+        if (!SaveFavorites())
+            favorites.Remove(favorite);
+        else
+            Favorites.SelectedItem = favorite;
+        UpdateLighting();
+    }
+
+    private void RemoveFavorite_Click(object sender, RoutedEventArgs e)
+    {
+        if (Favorites.SelectedItem is not LightFavorite favorite) return;
+        int index = Favorites.SelectedIndex;
+        favorites.RemoveAt(index);
+        if (!SaveFavorites())
+        {
+            favorites.Insert(index, favorite);
+            Favorites.SelectedItem = favorite;
+        }
+        UpdateLighting();
+    }
+
+    private bool SaveFavorites()
+    {
+        MainWindow.SettingsList.LightFavorites = favorites;
+        return MainWindow.TrySaveEditorSettings();
     }
 
     private void Apply_Click(object sender, RoutedEventArgs e) => DialogResult = true;

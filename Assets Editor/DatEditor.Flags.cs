@@ -23,6 +23,7 @@ namespace Assets_Editor
                 MainWindow.Log("Missing flags for appearance id " + CurrentObjectAppearance.Id);
             }
             int count = ObjListView.SelectedItems.Count;
+            FillObjectIds.IsEnabled = count <= 1;
             Tab1.Header = count > 1 ? $"AppearanceFlags (bulk edit: {count} objects selected)" : $"AppearanceFlags (id: {CurrentObjectAppearance.Id})";
             GetTopOrder(flags).IsChecked = true;
             A_FlagGroundSpeed.Value = (int)(flags.Bank?.Waypoints ?? 0);
@@ -258,6 +259,33 @@ namespace Assets_Editor
             else if (A_FlagLightColor.Value == 0)
                 A_FlagLightColorPicker.SelectedColor = Colors.Black;
             Utils.SafeSetColor(A_FlagLightColor.Value, A_FlagLightColorPicker);
+        }
+
+        private void FillObjectIds_Click(object sender, RoutedEventArgs e)
+        {
+            if (!isObjectLoaded || ObjListView.SelectedItems.Count > 1)
+                return;
+
+            int id = (int)CurrentObjectAppearance.Id;
+            updatingDependentFlags = true;
+            try
+            {
+                A_FlagMarket.IsChecked = true;
+                if (A_FlagMarketCategory.SelectedIndex < 0)
+                    A_FlagMarketCategory.SelectedIndex = (int)ITEM_CATEGORY.Others - 1;
+                A_FlagMarketTrade.Value = id;
+                A_FlagMarketShow.Value = id;
+                if (IsModern)
+                {
+                    A_FlagCyclopedia.IsChecked = true;
+                    A_FlagCyclopediaItem.Value = id;
+                }
+            }
+            finally
+            {
+                updatingDependentFlags = false;
+            }
+            RecordDraft("fill object IDs");
         }
 
         private void A_FlagMarketProfession_SelectionChanged(object sender, SelectionChangedEventArgs e)

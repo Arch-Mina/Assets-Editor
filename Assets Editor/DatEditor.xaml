@@ -899,6 +899,9 @@
                                                         </ComboBox>
                                                     </StackPanel>
                                                 </StackPanel>
+                                                <Button x:Name="FillObjectIds" Margin="0,8,0,0" HorizontalAlignment="Stretch"
+                                                        Content="Auto-fill Market and Cyclopedia IDs" Click="FillObjectIds_Click"
+                                                        ToolTip="Enable Market and Cyclopedia and copy the current object ID to Trade As, Show As and Cyclopedia Type."/>
                                             </StackPanel>
                                         </GroupBox>
                                         <StackPanel x:Name="ModernEquipmentFlags">

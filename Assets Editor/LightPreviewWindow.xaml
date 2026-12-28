@@ -3,9 +3,30 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
         xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit"
-        Title="Object light" Width="870" Height="740" MinWidth="490" MinHeight="390"
+        Title="Object light" Width="1070" Height="740" MinWidth="620" MinHeight="390"
         Style="{StaticResource EditorWindow}" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <DockPanel Margin="14">
+        <GroupBox Header="Favorites" DockPanel.Dock="Right" Width="188" Margin="12,0,0,0">
+            <DockPanel>
+                <UniformGrid DockPanel.Dock="Bottom" Columns="2" Margin="0,8,0,0">
+                    <Button x:Name="AddFavorite" Content="Add" Click="AddFavorite_Click" Padding="4,0" Margin="0,0,3,0"/>
+                    <Button x:Name="RemoveFavorite" Content="Remove" Click="RemoveFavorite_Click"
+                            Style="{StaticResource MaterialDesignOutlinedButton}" Padding="4,0" Margin="3,0,0,0" IsEnabled="False"/>
+                </UniformGrid>
+                <ListBox x:Name="Favorites" SelectionChanged="FavoriteSelected" HorizontalContentAlignment="Stretch">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Margin="2,4">
+                                <Border Width="22" Height="22" BorderBrush="{DynamicResource MaterialDesignDivider}"
+                                        BorderThickness="1" CornerRadius="3" Margin="0,0,8,0" Background="{Binding Swatch}"/>
+                                <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource MaterialDesignBody}"
+                                           Text="{Binding Label}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </GroupBox>
         <WrapPanel DockPanel.Dock="Top" HorizontalAlignment="Center" Margin="0,0,0,10">
             <StackPanel Orientation="Horizontal" Margin="8,4">
                 <md:PackIcon Kind="WeatherSunny" VerticalAlignment="Center"/>

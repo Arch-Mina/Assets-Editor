@@ -68,6 +68,9 @@ namespace Assets_Editor
             ShowFlag((FrameworkElement)A_FlagClothes.Parent, "Clothes");
             ShowFlag((FrameworkElement)A_FlagDefaultAction.Parent, "DefaultAction");
             ShowFlag(MarketGroup, "Market");
+            ShowFlag(FillObjectIds, "Market");
+            FillObjectIds.Content = "Auto-fill Market IDs";
+            FillObjectIds.ToolTip = "Enable Market and copy the current object ID to Trade As and Show As.";
             MarketProfessionLabel.Content = "Profession:";
             MarketLevelLabel.Content = "Min level:";
             ShowFlag(A_FlagWrap, "Wrappable");

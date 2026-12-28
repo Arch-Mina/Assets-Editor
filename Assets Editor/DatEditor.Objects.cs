@@ -174,6 +174,7 @@ namespace Assets_Editor
                 RefreshFrameList();
                 TemplateSourceChanged?.Invoke(this, EventArgs.Empty);
                 Tab1.Header = "AppearanceFlags (id: none)";
+                FillObjectIds.IsEnabled = false;
                 loadedAppearance = null;
                 isObjectLoaded = false;
                 ResetDraftHistory();
