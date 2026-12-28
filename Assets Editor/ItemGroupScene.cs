@@ -42,11 +42,16 @@ internal sealed class ItemGroupScene
     {
         player = null;
         if (appearance == null) return;
-        var source = editor.RenderCreature(appearance.FrameGroup[0], outfit);
+        var source = editor.RenderCreature(appearance.FrameGroup[0], outfit, appearance.Flags);
         if (source == null) return;
+        SetCenterSprite(source, appearance.Flags?.Shift?.X ?? 0, appearance.Flags?.Shift?.Y ?? 0);
+    }
+
+    public void SetCenterSprite(BitmapSource source, int shiftX, int shiftY)
+    {
         player = ConvertSprite(source);
-        playerLeft = (Columns / 2 + 1) * Tile - player.Width - (appearance.Flags?.Shift?.X ?? 0);
-        playerTop = (Rows / 2 + 1) * Tile - player.Height - (appearance.Flags?.Shift?.Y ?? 0);
+        playerLeft = (Columns / 2 + 1) * Tile - player.Width - shiftX;
+        playerTop = (Rows / 2 + 1) * Tile - player.Height - shiftY;
     }
 
     private sealed class Placement(Appearance item, int x, int y)

@@ -44,12 +44,14 @@ public partial class TemplateEditor : Window
     private void BuildFields()
     {
         StackPanel? group = null;
+        CheckBox? wrap = null;
+        CheckBox? unwrap = null;
         foreach (var field in editor.TemplateFields())
         {
             var source = field.Control;
             string key = source.Name;
             string label = Regex.Replace(key.Replace("A_Flag", ""), "(?<=[a-z])(?=[A-Z])", " ");
-            if (source is CheckBox check)
+            if (source is System.Windows.Controls.Primitives.ToggleButton check)
             {
                 var toggle = new CheckBox
                 {
@@ -64,6 +66,10 @@ public partial class TemplateEditor : Window
                 toggle.Indeterminate += editor.UpdateFlagCheckBox;
                 toggle.Checked += editor.UpdateFlagCheckBox;
                 toggle.Unchecked += editor.UpdateFlagCheckBox;
+                if (source == editor.A_FlagWrap)
+                    wrap = toggle;
+                if (source == editor.A_FlagUnwrap)
+                    unwrap = toggle;
                 group = new StackPanel { Margin = new Thickness(5, 2, 8, 5) };
                 FlagPanel.Children.Add(group);
                 group.Children.Add(toggle);
@@ -102,6 +108,12 @@ public partial class TemplateEditor : Window
             row.Children.Add(input);
             fields.Add(field with { Control = input });
         }
+
+        if (wrap != null && unwrap != null)
+        {
+            wrap.Checked += (_, _) => { if (unwrap.IsChecked == true) unwrap.IsChecked = false; };
+            unwrap.Checked += (_, _) => { if (wrap.IsChecked == true) wrap.IsChecked = false; };
+        }
     }
 
     private void TemplateList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -113,7 +125,7 @@ public partial class TemplateEditor : Window
         {
             object? value = null;
             if (selected != null && selected.Values.TryGetValue(field.Control.Name, out int stored))
-                value = field.Control is CheckBox ? (object)(stored != 0) : stored;
+                value = field.Control is CheckBox or RadioButton ? (object)(stored != 0) : stored;
             field.Show(value);
         }
         npcRows.Clear();

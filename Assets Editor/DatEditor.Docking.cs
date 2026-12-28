@@ -142,10 +142,13 @@ namespace Assets_Editor
             }
             MainWindow.SettingsList.EditorLayout = panes.ToDictionary(p => p.View.Name, p => p.Layout);
             MainWindow.SettingsList.TemplatesVisible = !panes.Single(p => p.View == TemplatesPane).Layout.Hidden;
-            if (!RestoreBounds.IsEmpty)
+            var bounds = beforeFullScreen ?? RestoreBounds;
+            if (!bounds.IsEmpty)
             {
-                MainWindow.SettingsList.EditorBounds = RestoreBounds;
-                if (WindowState != WindowState.Minimized)
+                MainWindow.SettingsList.EditorBounds = bounds;
+                if (beforeFullScreen.HasValue)
+                    MainWindow.SettingsList.EditorMaximized = wasMaximized;
+                else if (WindowState != WindowState.Minimized)
                     MainWindow.SettingsList.EditorMaximized = WindowState == WindowState.Maximized;
             }
             MainWindow.SaveEditorSettings();
@@ -217,7 +220,9 @@ namespace Assets_Editor
         {
             Dispatcher.InvokeAsync(() =>
             {
-                if (IsVisible && WindowState == WindowState.Normal)
+                if (IsVisible && beforeFullScreen.HasValue)
+                    FitFullScreen(Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle));
+                else if (IsVisible && WindowState == WindowState.Normal)
                     PositionWindow(this, new Rect(Left, Top, ActualWidth, ActualHeight));
             }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }

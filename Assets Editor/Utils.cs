@@ -378,7 +378,7 @@ public static class Utils
         }
     }
 
-    public static void ColorizeOutfit(Bitmap imageTemplate, Bitmap imageOutfit, MediaColor head, MediaColor body, MediaColor legs, MediaColor feet) {
+    public static void ColorizeOutfit(Bitmap imageTemplate, Bitmap imageOutfit, MediaColor head, MediaColor body, MediaColor legs, MediaColor feet, bool preserveAlpha = false) {
         for (int i = 0; i < imageTemplate.Height; i++) {
             for (int j = 0; j < imageTemplate.Width; j++) {
                 DrawingColor templatePixel = imageTemplate.GetPixel(j, i);
@@ -410,7 +410,7 @@ public static class Utils
                     continue; // if nothing changed, skip the change of pixel
                 }
 
-                imageOutfit.SetPixel(j, i, DrawingColor.FromArgb(ro, go, bo));
+                imageOutfit.SetPixel(j, i, DrawingColor.FromArgb(preserveAlpha ? outfitPixel.A : 255, ro, go, bo));
             }
         }
     }

@@ -6,6 +6,7 @@ using System.Windows;
 using Assets_Editor.StaticAssets;
 using Google.Protobuf;
 using FrameGroup = Tibia.Protobuf.Appearances.FrameGroup;
+using AppearanceFlags = Tibia.Protobuf.Appearances.AppearanceFlags;
 using Catalog = Assets_Editor.MainWindow.Catalog;
 
 namespace Assets_Editor;
@@ -78,7 +79,8 @@ public partial class DatEditor
         thumbnails.Remove(preview);
         bool item = outfit.HasItemId;
         uint id = item ? outfit.ItemId : outfit.LookType;
-        var group = GroupAt(item ? 1 : 0).Group.FirstOrDefault(a => a.Id == id)?.FrameGroup.FirstOrDefault();
+        var appearance = GroupAt(item ? 1 : 0).Group.FirstOrDefault(a => a.Id == id);
+        var group = appearance?.FrameGroup.FirstOrDefault();
         if (group?.SpriteInfo == null)
             return;
         if (item)
@@ -87,10 +89,11 @@ public partial class DatEditor
             return;
         }
         var snapshot = outfit.Clone();
-        thumbnails.Load(preview, 1, _ => RenderCreature(group, snapshot));
+        var flags = appearance!.Flags;
+        thumbnails.Load(preview, 1, _ => RenderCreature(group, snapshot, flags));
     }
 
-    internal System.Windows.Media.Imaging.BitmapSource? RenderCreature(FrameGroup group, Outfit outfit)
+    internal System.Windows.Media.Imaging.BitmapSource? RenderCreature(FrameGroup group, Outfit outfit, AppearanceFlags? flags)
     {
         var info = group.SpriteInfo;
         int direction = Math.Clamp((int)info.PatternWidth - 1, 0, 2);
@@ -124,8 +127,17 @@ public partial class DatEditor
         using var result = Tile(0, 0);
         if (result == null)
             return null;
-        for (int addon = 0; addon < Math.Min(3, (int)info.PatternHeight); addon++)
+        bool reverse = direction switch
         {
+            0 => flags?.ReverseAddonsNorth == true,
+            1 => flags?.ReverseAddonsEast == true,
+            2 => flags?.ReverseAddonsSouth == true,
+            _ => false
+        };
+        int lastAddon = Math.Min(3, (int)info.PatternHeight) - 1;
+        for (int position = 0; position <= lastAddon; position++)
+        {
+            int addon = AddonAt(position, lastAddon, reverse);
             if (addon > 0 && (outfit.Addons & (1u << (addon - 1))) == 0)
                 continue;
             using var overlay = addon == 0 ? null : Tile(0, addon);

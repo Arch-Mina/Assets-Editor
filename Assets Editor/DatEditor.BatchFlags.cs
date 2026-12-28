@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using Tibia.Protobuf.Appearances;
 using Xceed.Wpf.Toolkit;
 using TextBox = System.Windows.Controls.TextBox;
@@ -14,7 +15,7 @@ public partial class DatEditor
     {
         public object? Value => Control switch
         {
-            CheckBox check => check.IsChecked,
+            ToggleButton check => check.IsChecked,
             IntegerUpDown number => number.Value,
             ComboBox choice => choice.SelectedIndex,
             TextBox text => text.Text,
@@ -25,7 +26,7 @@ public partial class DatEditor
         {
             switch (Control)
             {
-                case CheckBox check:
+                case ToggleButton check:
                     check.IsChecked = (bool?)value;
                     break;
                 case IntegerUpDown number:
@@ -41,6 +42,39 @@ public partial class DatEditor
         }
     }
 
+    private RadioButton GetTopOrder(AppearanceFlags flags)
+    {
+        if (flags.Bank != null) return A_FlagGround;
+        if (flags.Clip) return A_FlagClip;
+        if (flags.Bottom) return A_FlagBottom;
+        if (flags.Top) return A_FlagTop;
+        return A_FlagNoTopOrder;
+    }
+
+    private void SetTopOrder(AppearanceFlags flags, RadioButton choice)
+    {
+        flags.Bank = choice == A_FlagGround ? flags.Bank ?? new() : null;
+        if (choice == A_FlagClip) flags.Clip = true;
+        else flags.ClearClip();
+        if (choice == A_FlagBottom) flags.Bottom = true;
+        else flags.ClearBottom();
+        if (choice == A_FlagTop) flags.Top = true;
+        else flags.ClearTop();
+    }
+
+    private RadioButton GetWriteMode(AppearanceFlags flags)
+    {
+        if (flags.WriteOnce != null) return A_FlagWriteOnce;
+        if (flags.Write != null) return A_FlagWrite;
+        return A_FlagNoWrite;
+    }
+
+    private void SetWriteMode(AppearanceFlags flags, RadioButton choice)
+    {
+        flags.Write = choice == A_FlagWrite ? flags.Write ?? new() : null;
+        flags.WriteOnce = choice == A_FlagWriteOnce ? flags.WriteOnce ?? new() : null;
+    }
+
     private List<FlagField>? batchFields;
     private object?[]? batchBaseline;
     private AppearanceFlagNPC[] batchNpcBaseline = [];
@@ -48,7 +82,7 @@ public partial class DatEditor
     private List<FlagField> CreateBatchFields()
     {
         var fields = new List<FlagField>();
-        void Toggle(CheckBox control, Func<AppearanceFlags, bool> read, Action<AppearanceFlags, bool> write)
+        void Toggle(ToggleButton control, Func<AppearanceFlags, bool> read, Action<AppearanceFlags, bool> write)
         {
             fields.Add(new(control, a => read(a.Flags), (a, value) => write(a.Flags, (bool)value)));
         }
@@ -75,22 +109,46 @@ public partial class DatEditor
 
         fields.Add(new(A_FlagName, a => a.Name, (a, value) => a.Name = (string)value));
         fields.Add(new(A_FlagDescription, a => a.Description, (a, value) => a.Description = (string)value));
-        Toggle(A_FlagClip, f => f.Clip, (f, value) => { if (value) f.Clip = true; else f.ClearClip(); });
-        Toggle(A_FlagBottom, f => f.Bottom, (f, value) => { if (value) f.Bottom = true; else f.ClearBottom(); });
-        Toggle(A_FlagTop, f => f.Top, (f, value) => { if (value) f.Top = true; else f.ClearTop(); });
-        Toggle(A_FlagContainer, f => f.Container, (f, value) => { if (value) f.Container = true; else f.ClearContainer(); });
+        Toggle(A_FlagContainer, f => f.Container, (f, value) =>
+        {
+            if (value)
+            {
+                f.Container = true;
+                f.ClearLiquidpool();
+                f.ClearLiquidcontainer();
+            }
+            else f.ClearContainer();
+        });
         Toggle(A_FlagCumulative, f => f.Cumulative, (f, value) => { if (value) f.Cumulative = true; else f.ClearCumulative(); });
         Toggle(A_FlagUsable, f => f.Usable, (f, value) => { if (value) f.Usable = true; else f.ClearUsable(); });
         Toggle(A_FlagForceuse, f => f.Forceuse, (f, value) => { if (value) f.Forceuse = true; else f.ClearForceuse(); });
         Toggle(A_FlagMultiuse, f => f.Multiuse, (f, value) => { if (value) f.Multiuse = true; else f.ClearMultiuse(); });
-        Toggle(A_FlagLiquidpool, f => f.Liquidpool, (f, value) => { if (value) f.Liquidpool = true; else f.ClearLiquidpool(); });
+        Toggle(A_FlagLiquidpool, f => f.Liquidpool, (f, value) =>
+        {
+            if (value)
+            {
+                f.Liquidpool = true;
+                f.ClearContainer();
+                f.ClearLiquidcontainer();
+            }
+            else f.ClearLiquidpool();
+        });
         Toggle(A_FlagUnpass, f => f.Unpass, (f, value) => { if (value) f.Unpass = true; else f.ClearUnpass(); });
         Toggle(A_FlagUnmove, f => f.Unmove, (f, value) => { if (value) f.Unmove = true; else f.ClearUnmove(); });
         Toggle(A_FlagUnsight, f => f.Unsight, (f, value) => { if (value) f.Unsight = true; else f.ClearUnsight(); });
         Toggle(A_FlagAvoid, f => f.Avoid, (f, value) => { if (value) f.Avoid = true; else f.ClearAvoid(); });
         Toggle(A_FlagNoMoveAnimation, f => f.NoMovementAnimation, (f, value) => { if (value) f.NoMovementAnimation = true; else f.ClearNoMovementAnimation(); });
         Toggle(A_FlagTake, f => f.Take, (f, value) => { if (value) f.Take = true; else f.ClearTake(); });
-        Toggle(A_FlagLiquidcontainer, f => f.Liquidcontainer, (f, value) => { if (value) f.Liquidcontainer = true; else f.ClearLiquidcontainer(); });
+        Toggle(A_FlagLiquidcontainer, f => f.Liquidcontainer, (f, value) =>
+        {
+            if (value)
+            {
+                f.Liquidcontainer = true;
+                f.ClearContainer();
+                f.ClearLiquidpool();
+            }
+            else f.ClearLiquidcontainer();
+        });
         Toggle(A_FlagHang, f => f.Hang, (f, value) => { if (value) f.Hang = true; else f.ClearHang(); });
         Toggle(A_FlagRotate, f => f.Rotate, (f, value) => { if (value) f.Rotate = true; else f.ClearRotate(); });
         Toggle(A_FlagDontHide, f => f.DontHide, (f, value) => { if (value) f.DontHide = true; else f.ClearDontHide(); });
@@ -99,16 +157,51 @@ public partial class DatEditor
         Toggle(A_FlagAnimateAlways, f => f.AnimateAlways, (f, value) => { if (value) f.AnimateAlways = true; else f.ClearAnimateAlways(); });
         Toggle(A_FlagFullGround, f => f.Fullbank, (f, value) => { if (value) f.Fullbank = true; else f.ClearFullbank(); });
         Toggle(A_FlagIgnoreLook, f => f.IgnoreLook, (f, value) => { if (value) f.IgnoreLook = true; else f.ClearIgnoreLook(); });
-        Toggle(A_FlagWrap, f => f.Wrap, (f, value) => { if (value) f.Wrap = true; else f.ClearWrap(); });
-        Toggle(A_FlagUnwrap, f => f.Unwrap, (f, value) => { if (value) f.Unwrap = true; else f.ClearUnwrap(); });
+        Toggle(A_FlagWrap, f => f.Wrap, (f, value) =>
+        {
+            if (value)
+            {
+                f.Wrap = true;
+                f.ClearUnwrap();
+            }
+            else f.ClearWrap();
+        });
+        Toggle(A_FlagUnwrap, f => f.Unwrap, (f, value) =>
+        {
+            if (value)
+            {
+                f.Unwrap = true;
+                f.ClearWrap();
+            }
+            else f.ClearUnwrap();
+        });
         Toggle(A_FlagTopeffect, f => f.Topeffect, (f, value) => { if (value) f.Topeffect = true; else f.ClearTopeffect(); });
-        Toggle(A_FlagGround, f => f.Bank != null, (f, value) => f.Bank = value ? f.Bank ?? new() : null);
+        foreach (var choice in new[] { A_FlagNoTopOrder, A_FlagGround, A_FlagClip, A_FlagBottom, A_FlagTop })
+        {
+            Toggle(choice, flags => GetTopOrder(flags) == choice, (flags, selected) =>
+            {
+                if (selected) SetTopOrder(flags, choice);
+                else if (GetTopOrder(flags) == choice) SetTopOrder(flags, A_FlagNoTopOrder);
+            });
+        }
         Number(A_FlagGroundSpeed, f => f.Bank?.HasWaypoints == true ? (int)f.Bank.Waypoints : null,
             (f, value) => { if (f.Bank != null) f.Bank.Waypoints = (uint)value; });
-        Toggle(A_FlagWrite, f => f.Write != null, (f, value) => f.Write = value ? f.Write ?? new() : null);
+        Toggle(A_FlagNoWrite, f => GetWriteMode(f) == A_FlagNoWrite, (f, value) =>
+        {
+            if (value) SetWriteMode(f, A_FlagNoWrite);
+        });
+        Toggle(A_FlagWrite, f => GetWriteMode(f) == A_FlagWrite, (f, value) =>
+        {
+            if (value) SetWriteMode(f, A_FlagWrite);
+            else f.Write = null;
+        });
         Number(A_FlagMaxTextLength, f => f.Write?.HasMaxTextLength == true ? (int)f.Write.MaxTextLength : null,
             (f, value) => { if (f.Write != null) f.Write.MaxTextLength = (uint)value; });
-        Toggle(A_FlagWriteOnce, f => f.WriteOnce != null, (f, value) => f.WriteOnce = value ? f.WriteOnce ?? new() : null);
+        Toggle(A_FlagWriteOnce, f => GetWriteMode(f) == A_FlagWriteOnce, (f, value) =>
+        {
+            if (value) SetWriteMode(f, A_FlagWriteOnce);
+            else f.WriteOnce = null;
+        });
         Number(A_FlagMaxTextLengthOnce, f => f.WriteOnce?.HasMaxTextLengthOnce == true ? (int)f.WriteOnce.MaxTextLengthOnce : null,
             (f, value) => { if (f.WriteOnce != null) f.WriteOnce.MaxTextLengthOnce = (uint)value; });
         Toggle(A_FlagLight, f => f.Light != null, (f, value) => f.Light = value ? f.Light ?? new() : null);
@@ -193,6 +286,16 @@ public partial class DatEditor
         Toggle(A_FlagExpire, f => f.Expire, (f, value) => { if (value) f.Expire = true; else f.ClearExpire(); });
         Toggle(A_FlagExpireStop, f => f.Expirestop, (f, value) => { if (value) f.Expirestop = true; else f.ClearExpirestop(); });
         Toggle(A_FlagDualWielding, f => f.DualWielding, (f, value) => { if (value) f.DualWielding = true; else f.ClearDualWielding(); });
+        Toggle(A_FlagDeliveryTaskItem, f => f.IsDeliveryTaskItem, (f, value) =>
+        {
+            if (value) f.IsDeliveryTaskItem = true;
+            else f.ClearIsDeliveryTaskItem();
+        });
+        Toggle(A_FlagImbuementIngredient, f => f.IsImbuementIngredient, (f, value) =>
+        {
+            if (value) f.IsImbuementIngredient = true;
+            else f.ClearIsImbuementIngredient();
+        });
         Toggle(A_FlagHook, f => f.Hook != null, (f, value) => f.Hook = value ? f.Hook ?? new() : null);
         Number(A_FlagHookType, f => f.Hook?.HasDirection == true ? (int)f.Hook.Direction - 1 : null,
             (f, value) => { if (f.Hook != null) f.Hook.Direction = (HOOK_TYPE)(value + 1); });
@@ -205,6 +308,16 @@ public partial class DatEditor
         Toggle(A_FlagUpgradeClassification, f => f.Upgradeclassification != null, (f, value) => f.Upgradeclassification = value ? f.Upgradeclassification ?? new() : null);
         Number(A_FlagUpgradeClassificationAmount, f => f.Upgradeclassification?.HasUpgradeClassification == true ? (int)f.Upgradeclassification.UpgradeClassification : null,
             (f, value) => { if (f.Upgradeclassification != null) f.Upgradeclassification.UpgradeClassification = (uint)value; });
+        Toggle(A_FlagTopLayerIsBlendLayer, f => f.TopLayerIsBlendLayer, (f, value) =>
+        {
+            if (value) f.TopLayerIsBlendLayer = true;
+            else f.ClearTopLayerIsBlendLayer();
+        });
+        Toggle(A_FlagExtendedInformation, f => f.ExtendedInformation, (f, value) =>
+        {
+            if (value) f.ExtendedInformation = true;
+            else f.ClearExtendedInformation();
+        });
         Toggle(A_FlagTransparency, f => f.Transparencylevel != null, (f, value) => f.Transparencylevel = value ? f.Transparencylevel ?? new() : null);
         Number(A_FlagTransparencyLevel, f => f.Transparencylevel?.HasLevel == true ? (int)f.Transparencylevel.Level : null,
             (f, value) => { if (f.Transparencylevel != null) f.Transparencylevel.Level = (uint)value; });
@@ -269,7 +382,7 @@ public partial class DatEditor
                 value = current;
                 first = false;
             }
-            field.Show(value);
+            field.Show(field.Control is RadioButton && value == null ? false : value);
         }
 
         if (IsModern && selected.Any(a => !a.Flags.Npcsaledata.SequenceEqual(NpcDataList)))

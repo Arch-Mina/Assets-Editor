@@ -149,6 +149,7 @@ public partial class MainWindow : Window
         public bool EditorMaximized { get; set; }
         public double SoundListWidth { get; set; } = 286;
         public double SoundItemsWidth { get; set; } = 260;
+        public ObservableCollection<LightFavorite> LightFavorites { get; set; } = [];
         public bool TemplatesVisible { get; set; }
         public bool MoveOnConversion { get; set; }
         public List<FlagTemplate> AssetTemplates { get; set; } = [];

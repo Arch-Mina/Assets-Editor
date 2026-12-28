@@ -106,7 +106,7 @@ public partial class DatEditor
         {
             if (!template.Values.TryGetValue(field.Control.Name, out int value))
                 continue;
-            if (field.Control is CheckBox)
+            if (field.Control is CheckBox or RadioButton)
                 changes.Add((field, value != 0));
             else
                 changes.Add((field, value));

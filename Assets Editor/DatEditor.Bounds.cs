@@ -63,6 +63,7 @@ public partial class DatEditor
             return;
         if (!isObjectLoaded || SpriteViewerGrid.Children.Count == 0)
         {
+            ElevationPreview.Visibility = Visibility.Collapsed;
             TexturePreview.Source = null;
             return;
         }
