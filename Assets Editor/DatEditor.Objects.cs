@@ -432,20 +432,23 @@ namespace Assets_Editor
             }
         }
 
+        private Appearance CreateVacantObject(uint id) => IsLegacy
+            ? CreateObject(id)
+            : new Appearance { Id = id, AppearanceType = AppearanceTypeFor(ObjectMenu.SelectedIndex) };
+
         private void RemoveObjects(HashSet<uint> selected)
         {
             var (group, items) = ObjectGroup;
             var removed = new HashSet<uint>();
             // Only truncate a contiguous suffix. Keep the IDs of all other records.
             uint lastId = group.Max(item => item.Id);
-            var type = AppearanceTypeFor(ObjectMenu.SelectedIndex);
             for (int i = group.Count - 1; i >= 0; i--)
             {
                 uint id = group[i].Id;
                 if (!selected.Contains(id))
                     continue;
                 if (id != lastId)
-                    group[i] = IsLegacy ? CreateObject(id) : new Appearance { Id = id, AppearanceType = type };
+                    group[i] = CreateVacantObject(id);
                 else
                 {
                     removed.Add(id);

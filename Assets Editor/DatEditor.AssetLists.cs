@@ -460,10 +460,19 @@ public partial class DatEditor
         if (list == SprListView && (!spriteSwapEnabled || item.Id == 0 || draggedIds[0] == 0))
             return -1;
         int index = list.ItemContainerGenerator.IndexFromContainer(container);
-        if (index < 0 || index > list.Items.Count - draggedIds.Length)
+        if (index < 0)
             return -1;
-        var last = (ShowList)list.Items[index + draggedIds.Length - 1];
-        return last.Id == item.Id + draggedIds.Length - 1 ? index : -1;
+        int available = list.Items.Count - index;
+        int visible = Math.Min(available, draggedIds.Length);
+        var last = (ShowList)list.Items[index + visible - 1];
+        long endId = (long)item.Id + draggedIds.Length - 1;
+        if (last.Id != (long)item.Id + visible - 1)
+            return -1;
+        if (visible < draggedIds.Length &&
+            (list != ObjListView || endId > (IsLegacy ? ushort.MaxValue : uint.MaxValue) ||
+             list.Items.Count != ObjectGroup.Group.Count))
+            return -1;
+        return index;
     }
 
     private void AssetDragOver(object sender, DragEventArgs e)
@@ -488,7 +497,7 @@ public partial class DatEditor
         ClearOutline();
         if (index < 0)
             return;
-        for (int i = 0; i < draggedIds.Length; i++)
+        for (int i = 0; i < Math.Min(draggedIds.Length, dragList.Items.Count - index); i++)
         {
             if (dragList.ItemContainerGenerator.ContainerFromIndex(index + i) is not ListViewItem row)
                 break;
@@ -556,7 +565,11 @@ public partial class DatEditor
 
     private void SwapObjects(Dictionary<uint, uint> moves)
     {
-        var group = ObjectGroup.Group;
+        var (group, items) = ObjectGroup;
+        uint lastId = ((ShowList)ObjListView.Items[ObjListView.Items.Count - 1]).Id;
+        uint endId = moves.Keys.Max();
+        for (long id = (long)lastId + 1; id <= endId; id++)
+            group.Add(CreateVacantObject((uint)id));
         var indices = group.Select((item, index) => (item.Id, index)).Where(pair => moves.ContainsKey(pair.Id))
             .ToDictionary(pair => pair.Id, pair => pair.index);
         var originals = indices.ToDictionary(pair => pair.Key, pair => group[pair.Value]);
@@ -567,6 +580,8 @@ public partial class DatEditor
             item.Id = to;
             group[indices[to]] = item;
         }
+        for (long id = (long)lastId + 1; id <= endId; id++)
+            items.Add(new ShowList { Id = (uint)id });
         if (projectEdit != null)
             projectEdit.ObjectMoves = moves;
         foreach (var item in ExportGroup)
