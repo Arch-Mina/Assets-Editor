@@ -8,13 +8,29 @@
         <TextBlock x:Name="AgentName" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3,0,10"/>
         <TextBlock Text="Project" Opacity=".75"/>
         <TextBlock x:Name="ProjectName" TextWrapping="Wrap" Margin="0,3,0,14"/>
-        <RadioButton x:Name="ReadOnly" Content="Read only" GroupName="Access" IsChecked="True"/>
-        <RadioButton x:Name="ReadWrite" Content="Read and write" GroupName="Access" Margin="0,8,0,0"/>
-        <TextBlock Text="Each change requires your approval." TextWrapping="Wrap" Opacity=".75" Margin="0,6,0,12"/>
-        <CheckBox x:Name="Remember" Content="Remember this agent for this project"/>
+        <StackPanel x:Name="ConnectionOptions">
+            <RadioButton x:Name="ReadOnly" Content="Read only" GroupName="Access" IsChecked="True"/>
+            <RadioButton x:Name="ReadWrite" Content="Read and write" GroupName="Access" Margin="0,8,0,0"/>
+            <TextBlock Text="Each change requires your approval." TextWrapping="Wrap" Opacity=".75" Margin="0,6,0,12"/>
+            <CheckBox x:Name="Remember" Content="Remember this agent for this project"/>
+        </StackPanel>
+        <StackPanel x:Name="HistoryOptions" Visibility="Collapsed">
+            <TextBlock Text="Approve only if you explicitly asked this agent to search Asset Chat history."
+                       TextWrapping="Wrap" FontWeight="SemiBold"/>
+            <TextBlock Text="User request quoted by the agent" Opacity=".75" Margin="0,12,0,4"/>
+            <ScrollViewer MaxHeight="110" VerticalScrollBarVisibility="Auto">
+                <TextBlock x:Name="UserRequest" TextWrapping="Wrap"/>
+            </ScrollViewer>
+            <TextBlock Text="Search phrase" Opacity=".75" Margin="0,12,0,4"/>
+            <TextBlock x:Name="SearchPhrase" TextWrapping="Wrap"/>
+            <TextBlock Text="Conversation" Opacity=".75" Margin="0,12,0,4"/>
+            <ComboBox x:Name="Conversations" MaxDropDownHeight="220"/>
+            <TextBlock Text="One search shares up to 8 excerpts from the selected conversation."
+                       TextWrapping="Wrap" Margin="0,8,0,0"/>
+        </StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
             <Button Content="Deny" Click="Deny" Margin="0,0,8,0"/>
-            <Button Content="Allow" Click="Allow"/>
+            <Button x:Name="AllowButton" Content="Allow" Click="Allow"/>
         </StackPanel>
     </StackPanel>
 </Window>

@@ -150,10 +150,10 @@ public partial class AssetChat
 
     private void SetAccount(string provider, string text)
     {
-        if (provider == "codex") CodexStatus.Text = text;
+        if (provider == "codex") CodexStatus.Caption = text;
         else if (provider == "copilot")
         {
-            CopilotStatus.Text = text;
+            CopilotStatus.Caption = text;
             CopilotLogin.IsEnabled = ready && ChatBridge.IsSdkInstalled(false) && !pendingKeys.ContainsKey(provider);
             CopilotLogin.Visibility = signedIn.Contains(provider) ? Visibility.Collapsed : Visibility.Visible;
             CopilotUseToken.IsEnabled = CopilotLogin.IsEnabled;

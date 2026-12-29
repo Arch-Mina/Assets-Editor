@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -10,7 +11,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Assets Editor" / "Chat"))
 import asset_chat
-from asset_mcp import AssetServer, encode
+from asset_mcp import AssetServer, MCP_LIMIT, encode
 
 
 class ChatTests(unittest.IsolatedAsyncioTestCase):
@@ -41,11 +42,65 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
         self.send("tools/list")
         return {t["name"] for t in (await self.receive())["result"]["tools"]}
 
+    async def test_relay_recovers_without_replaying_edit(self):
+        connections = []
+
+        async def disconnect_on_edit(reader, writer):
+            connections.append(writer)
+            if len(connections) == 1:
+                await reader.readline()
+                init = json.loads(await reader.readline())
+                writer.write(encode(dict(jsonrpc="2.0", id=init["id"], result={})))
+                await writer.drain()
+                edit = json.loads(await reader.readline())
+                self.assertEqual(edit["params"]["name"], "paint_sprites")
+                writer.transport.abort()
+            else:
+                await self.server.serve(reader, writer)
+
+        listener = await asyncio.start_server(disconnect_on_edit, "127.0.0.1", 0, limit=MCP_LIMIT)
+        self.addCleanup(listener.close)
+        process = await asyncio.create_subprocess_exec(
+            sys.executable, "-I", "-B", str(Path(asset_chat.__file__).with_name("asset_mcp.py")),
+            env=dict(os.environ, ASSETS_MCP_PORT=str(listener.sockets[0].getsockname()[1]),
+                     ASSETS_MCP_TOKEN=self.server.internal),
+            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
+
+        async def call(key, method, **params):
+            process.stdin.write(encode(dict(jsonrpc="2.0", id=key, method=method, params=params)))
+            await process.stdin.drain()
+            reply = json.loads(await asyncio.wait_for(process.stdout.readline(), 5))
+            self.assertEqual(reply["id"], key)
+            return reply
+
+        try:
+            await call(1, "initialize", protocolVersion="2025-03-26")
+            self.assertIn("error", await call(2, "tools/call", name="paint_sprites"))
+            self.assertIn("tools", (await call(3, "tools/list"))["result"])
+            self.assertTrue(self.events.empty())
+            self.assertEqual(len(connections), 2)
+            oversized = await call(4, "tools/call", name="paint_sprites", arguments={"data": "x" * MCP_LIMIT})
+            self.assertIn("8 MiB", oversized["error"]["message"])
+            read = asyncio.create_task(call(5, "tools/call", name="editor_context",
+                                            arguments={"data": "x" * (1 << 20)}))
+            event, ticket = await asyncio.wait_for(self.events.get(), 5)
+            self.assertEqual((event, ticket["name"]), ("tool", "editor_context"))
+            self.server.reply(dict(id=ticket["id"], result={"revision": 70}))
+            self.assertIn("result", await read)
+            self.assertEqual(len(connections), 2)
+        finally:
+            process.stdin.close()
+            await process.wait()
+
     async def test_internal(self):
         await self.connect(self.server.internal)
         self.send("tools/list")
         self.assertIn("error", await self.receive())
-        self.assertIn("update_appearance", await self.initialize())
+        tools = await self.initialize()
+        self.assertIn("update_appearance", tools)
+        self.assertIn("search_conversation", tools)
+        self.assertIn("read_conversation_message", tools)
+        self.assertNotIn("request_chat_history", tools)
         self.send("tools/call", name="preview_sprite", arguments={"id": 0})
         event, ticket = await asyncio.wait_for(self.events.get(), 2)
         self.assertEqual((event, ticket["arguments"], ticket["external"]), ("tool", {"id": 0}, False))
@@ -85,7 +140,19 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("editor_context", tools)
         self.assertIn("paint_sprites", tools)
         self.assertIn("edit_object", tools)
-        for restricted in ("read_attachment",):
+        self.assertIn("request_chat_history", tools)
+        self.assertEqual((await self.events.get())[0], "mcp_cancel")
+        self.assertEqual((await self.events.get())[0], "guest")
+        self.send("tools/call", name="request_chat_history", arguments={"query": "mask"})
+        self.assertIn("error", await self.receive())
+        arguments = {"query": "mask", "userRequest": "Search Asset Chat history for the mask."}
+        for reply in ({"error": "Denied"}, {"result": {"matches": []}}, {"error": "Denied"}):
+            self.send("tools/call", name="request_chat_history", arguments=arguments)
+            event, ticket = await asyncio.wait_for(self.events.get(), 2)
+            self.assertEqual((event, ticket["external"], ticket["arguments"]), ("tool", True, arguments))
+            self.server.reply(dict(id=ticket["id"], **reply))
+            self.assertEqual((await self.receive())["result"]["isError"], "error" in reply)
+        for restricted in ("read_attachment", "search_conversation", "read_conversation_message"):
             self.assertNotIn(restricted, tools)
             self.send("tools/call", name=restricted)
             self.assertIn("error", await self.receive())
@@ -110,6 +177,7 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
             self.send("tools/list")
             tools = {t["name"] for t in (await self.receive())["result"]["tools"]}
             self.assertNotIn("paint_sprites", tools)
+            self.assertIn("request_chat_history", tools)
             self.send("tools/call", name="paint_sprites")
             self.assertIn("error", await self.receive())
             self.server.close()
@@ -158,6 +226,60 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
         _, request = await asyncio.wait_for(self.events.get(), 2)
         self.server.decide(request["id"], {"allow": True})
         self.assertIn("result", await self.receive())
+
+    async def test_codex_compacts_only_when_needed(self):
+        chat = asset_chat.Chat(self.server, 5000, ".")
+        chat.models["codex"] = [{"model": "demo"}]
+        chat.thread = "test"
+        chat.codex_conversation = "conversation"
+        chat.turn_provider = "codex"
+        chat.busy = True
+        message = dict(model="demo", session="test", text="test", effort="high", conversation="conversation")
+        calls = []
+
+        async def rpc(method, params):
+            calls.append(method)
+            if method == "thread/compact/start":
+                chat.notify("turn/started", {"threadId": "test", "turn": {"id": "compact"}})
+                chat.notify("turn/completed", {"threadId": "test", "turn": {"id": "compact", "status": "completed"}})
+            return {"turn": {"id": "turn"}}
+
+        chat.request = rpc
+        with patch.object(asset_chat, "emit") as emit, patch.object(chat, "finish"):
+            for turn in range(7):
+                chat.busy = True
+                chat.turn_provider = "codex"
+                chat.notify("thread/tokenUsage/updated", {"threadId": "test", "tokenUsage": {
+                    "modelContextWindow": 1000, "last": {"totalTokens": 799 if turn == 5 else 800},
+                    "total": {"inputTokens": 10000, "outputTokens": 1000}}})
+                await chat.start_turn(message)
+                self.assertEqual(calls, ["turn/start"] * turn +
+                                 (["thread/compact/start"] if turn == 6 else []) + ["turn/start"])
+                self.assertTrue(chat.busy)
+                chat.notify("turn/completed", {"threadId": "test", "turn": {"id": "turn", "status": "completed"}})
+            emit.assert_any_call("activity", phase="compacted")
+            chat.busy = True
+            chat.turn_provider = "codex"
+            await chat.start_turn(message)
+            self.assertEqual(calls.count("thread/compact/start"), 1)
+            chat.turns_since_compaction["test"] = 5
+            chat.notify("item/completed", {"threadId": "test", "item": {"type": "contextCompaction"}})
+            self.assertEqual(chat.turns_since_compaction["test"], 0)
+            self.assertNotIn("test", chat.context_usage)
+
+            async def reject_compaction(method, params):
+                if method == "thread/compact/start":
+                    raise RuntimeError("Unsupported method")
+                return await rpc(method, params)
+
+            chat.request = reject_compaction
+            chat.context_usage["test"] = 0.9
+            chat.turns_since_compaction["test"] = 5
+            calls.clear()
+            await chat.start_turn(message)
+            self.assertEqual(calls, ["turn/start"])
+            emit.assert_any_call("activity", phase="compactFailed")
+            self.assertEqual(chat.turns_since_compaction["test"], 0)
 
     async def test_codex_turn(self):
         chat = asset_chat.Chat(self.server, 5000, ".")

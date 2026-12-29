@@ -1,0 +1,16 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Assets Editor: C# debugger (F5)",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "Assets Editor: Build (Debug)",
+            "cwd": "${workspaceFolder}/Assets Editor/bin/Debug/net10.0-windows7.0",
+            "program": "${workspaceFolder}/Assets Editor/bin/Debug/net10.0-windows7.0/Assets Editor.dll",
+            "console": "integratedTerminal",
+            "justMyCode": false,
+            "stopAtEntry": true
+        }
+    ]
+}
