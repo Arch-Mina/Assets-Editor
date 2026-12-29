@@ -130,15 +130,21 @@ public partial class DatEditor
         int revision = projectRevision;
         void Validate()
         {
-            if (IsLegacy || hasPropertyChanges || compilingOnClose || projectEdit != null ||
-                !MainContent.IsHitTestVisible || revision != projectRevision || revision != (int?)args["revision"] ||
-                !ReferenceEquals(ChatObject(category, id), original) || !snapshot.Equals(original) ||
-                OwnedWindows.OfType<SprEditor>().Any(w => w.HasUnsavedSheet) ||
-                OwnedWindows.OfType<SpriteStudioWindow>().Any(w => w.HasUnsavedWork))
+            ValidateChatRevision(args);
+            if (revision != projectRevision || !ReferenceEquals(ChatObject(category, id), original) || !snapshot.Equals(original))
                 throw new InvalidOperationException("Save open drafts and inspect the modern appearance again.");
         }
         Validate();
         return (original, Validate);
+    }
+
+    private void ValidateChatRevision(JObject args)
+    {
+        if (IsLegacy || hasPropertyChanges || compilingOnClose || projectEdit != null ||
+            !MainContent.IsHitTestVisible || projectRevision != (int?)args["revision"] ||
+            OwnedWindows.OfType<SprEditor>().Any(w => w.HasUnsavedSheet) ||
+            OwnedWindows.OfType<SpriteStudioWindow>().Any(w => w.HasUnsavedWork))
+            throw new InvalidOperationException("Save open drafts and inspect the modern appearance again.");
     }
 
     private object CommitChatGraphics(int category, Tibia.Protobuf.Appearances.Appearance original,

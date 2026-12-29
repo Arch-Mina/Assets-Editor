@@ -37,6 +37,19 @@ def tool(name, description, properties=None, required=()):
 
 TOOLS = [
     tool("editor_context", "Current client format, counts, selection, draft and revision."),
+    tool("run_lua", "Run isolated Lua on saved appearances. editor contains editor_context. "
+         "g_things.getItems(), getOutfits(), getEffects(), getMissiles() return arrays of IDs. "
+         "Use g_things.getItemById(id), getOutfitById, getEffectById or getMissileById for a copy "
+         "in inspect_appearance JSON format, or nil. Example: return g_things.getItemById(451).name. "
+         "Print or return a scalar or JSON-compatible table. No filesystem, network or live edits.",
+         {"code": TEXT}, ["code"]),
+    tool("edit_lua", "Batch edit modern appearances in one undo step. Runs code once per saved appearance "
+         "in category, or only for the optional ids. Global target is the appearance in inspect_appearance "
+         "JSON format. Return nil to skip or a patch with name, description, flags or frameGroups. "
+         "Example: if target.id >= 1000 then return {name = 'Item ' .. target.id} end. "
+         "Get revision from editor_context. Use run_lua to preview data.",
+         {"category": CATEGORY, "ids": {"type": "array", "items": ID}, "revision": ID, "code": TEXT},
+         ["category", "revision", "code"]),
     tool("search_appearances", "Search saved objects by name fragment, ID, sprite or proficiency. Pages of 50.",
          {"category": CATEGORY, "query": TEXT, "sprite": ID, "proficiency": ID, "offset": ID}),
     tool("inspect_appearance", "Read flags and frame groups. Set draft for the open unsaved object.",
@@ -103,7 +116,7 @@ HISTORY_REQUEST = tool(
      "query": {"type": "string", "minLength": 1, "maxLength": 256}},
     ["userRequest", "query"])
 PUBLIC_TOOLS = [tool for tool in TOOLS if tool["name"] not in PRIVATE_TOOLS] + [HISTORY_REQUEST]
-WRITE_TOOLS = {"edit_object", "paint_sprites", "recolor_sprites", "update_appearance"}
+WRITE_TOOLS = {"edit_lua", "edit_object", "paint_sprites", "recolor_sprites", "update_appearance"}
 READ_TOOLS = [tool for tool in PUBLIC_TOOLS if tool["name"] not in WRITE_TOOLS]
 VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 

@@ -16,6 +16,34 @@ public partial class DatEditor
         int category = ChatCategory(args);
         uint id = ChatId(args);
         var (original, validate) = ChatTarget(args, category, id);
+        var (updated, changes) = BuildChatEdit(args, category, original);
+        bool duplicate = (bool?)args["duplicate"] == true;
+        if (duplicate)
+        {
+            updated.Id = checked(GroupAt(category).Group.Max(x => x.Id) + 1);
+            Utils.OnAppearanceCloned(original, ref updated);
+            changes.Insert(0, $"Duplicate as #{updated.Id}");
+        }
+        if (original.Equals(updated)) throw new ArgumentException("Nothing changed.");
+        return ($"Edit {ChatCategories[category]} #{id}\n" + string.Join("\n", changes), () =>
+        {
+            validate();
+            if (duplicate)
+            {
+                using var edit = BeginProjectEdit("Asset Chat · duplicate", allGroups: true);
+                var (group, items) = GroupAt(category);
+                group.Add(updated);
+                items.Add(new ShowList { Id = updated.Id });
+                if (category == ObjectMenu.SelectedIndex) UpdateShowList(category, loadedAppearance?.Id);
+            }
+            else if (!ApplyScriptChanges(new() { [original] = updated }, "Asset Chat · edit object"))
+                throw new InvalidOperationException("Could not edit object.");
+            return new { applied = true, id = updated.Id, revision = projectRevision };
+        });
+    }
+
+    private (Appearance Updated, List<string> Changes) BuildChatEdit(JObject args, int category, Appearance original)
+    {
         var updated = original.Clone();
         var changes = new List<string>();
         var parser = JsonParser.Default;
@@ -76,29 +104,7 @@ public partial class DatEditor
             updated.Description = (string)description;
             changes.Add($"Description → {updated.Description}");
         }
-        bool duplicate = (bool?)args["duplicate"] == true;
-        if (duplicate)
-        {
-            updated.Id = checked(GroupAt(category).Group.Max(x => x.Id) + 1);
-            Utils.OnAppearanceCloned(original, ref updated);
-            changes.Insert(0, $"Duplicate as #{updated.Id}");
-        }
-        if (original.Equals(updated)) throw new ArgumentException("Nothing changed.");
-        return ($"Edit {ChatCategories[category]} #{id}\n" + string.Join("\n", changes), () =>
-        {
-            validate();
-            if (duplicate)
-            {
-                using var edit = BeginProjectEdit("Asset Chat · duplicate", allGroups: true);
-                var (group, items) = GroupAt(category);
-                group.Add(updated);
-                items.Add(new ShowList { Id = updated.Id });
-                if (category == ObjectMenu.SelectedIndex) UpdateShowList(category, loadedAppearance?.Id);
-            }
-            else if (!ApplyScriptChanges(new() { [original] = updated }, "Asset Chat · edit object"))
-                throw new InvalidOperationException("Could not edit object.");
-            return new { applied = true, id = updated.Id, revision = projectRevision };
-        });
+        return (updated, changes);
     }
 
     internal (string Review, Func<object> Apply) ChatPaint(JObject args, Func<string, BitmapSource> attachment)

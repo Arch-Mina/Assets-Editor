@@ -218,14 +218,15 @@ public partial class AssetChat
             }
             if (external && tool is "read_attachment" or "search_conversation" or "read_conversation_message")
                 throw new InvalidOperationException("Private conversation data.");
-            if (external && tool is "paint_sprites" or "edit_object" or "update_appearance" or "recolor_sprites")
+            bool write = tool is "edit_lua" or "paint_sprites" or "edit_object" or "update_appearance" or "recolor_sprites";
+            if (external && write)
             {
                 if (busy) throw new InvalidOperationException("Wait for the active turn to finish.");
             }
             if (!external && (!busy || stopping)) throw new InvalidOperationException("No active turn.");
             string summary = args.ToString(Formatting.None);
             if (!external) Step($"{tool}  {(summary.Length > 220 ? summary[..220] + "…" : summary)}");
-            if (tool is "update_appearance" or "recolor_sprites" or "paint_sprites" or "edit_object")
+            if (write)
             {
                 if (pendingId != null) throw new InvalidOperationException("Await the previous approval first.");
                 var proposal = tool switch
@@ -238,18 +239,19 @@ public partial class AssetChat
                             ?? throw new ArgumentException("Unknown image attachment.");
                         return Decode(history.Read(file));
                     }),
+                    "edit_lua" => editor.ChatLuaBatch(args),
                     "edit_object" => editor.ChatEditObject(args),
                     "recolor_sprites" => editor.ChatRecolor(args),
                     _ => editor.ChatProposal(args)
                 };
-                bool structural = tool == "edit_object" &&
+                bool structural = tool == "edit_lua" || tool == "edit_object" &&
                     ((bool?)args["duplicate"] == true || args["frameGroups"] != null);
                 if (!external && (ApprovalMode.SelectedIndex == 2 ||
                     (ApprovalMode.SelectedIndex == 1 && !structural)))
                 {
                     var applied = proposal.Apply();
                     bridge.Send(new { command = "reply", id, result = applied });
-                    Step($"Automatically processed {tool} · {args["category"]} #{args["id"]}");
+                    Step($"Automatically processed {tool} · {args["category"]}" + (tool == "edit_lua" ? "" : $" #{args["id"]}"));
                     return;
                 }
                 externalReview = external;
@@ -265,6 +267,7 @@ public partial class AssetChat
             }
             object result = tool switch
             {
+                "run_lua" => editor.ChatLua(args),
                 "read_attachment" => ReadAttachment(args),
                 "search_conversation" => current.Search(history, (string)args["query"],
                     (int?)args["before"] ?? current.Index.Count + 1, (bool?)args["includeSteps"] == true, request),
