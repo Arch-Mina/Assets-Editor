@@ -61,6 +61,9 @@
         </Setter>
     </Style>
     <Style x:Key="TileItem" TargetType="ListViewItem" BasedOn="{StaticResource AssetListItem}">
+        <!-- AssetTilePanel realizes only intersecting rows. Use IsVisible so UI Automation
+             skips the failing FromClip transform calculation on recycled tiles. -->
+        <Setter Property="AutomationProperties.IsOffscreenBehavior" Value="Default"/>
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
     </Style>
     <Style x:Key="TilePreview" TargetType="Image">

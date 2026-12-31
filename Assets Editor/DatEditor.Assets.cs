@@ -138,11 +138,27 @@ namespace Assets_Editor
 
             WriteCatalog(MainWindow._assetsPath, MainWindow.catalog);
             using (var output = File.Create(MainWindow._datPath))
-                MainWindow.appearances.WriteTo(output);
+                WriteModernAppearances(MainWindow.appearances, output);
             soundSummary?.Save();
             compiledRevision = projectRevision;
             StatusBar.ShowMessage($"Compiled.");
             return true;
+        }
+
+        internal static void WriteModernAppearances(Appearances appearances, Stream output)
+        {
+            // The editor fills gaps with editable placeholders. Only omit them from the saved file.
+            var saved = appearances.Clone();
+            var items = saved.Object.Where(item =>
+                item.FrameGroup.Count != 0 ||
+                item.Flags?.CalculateSize() > 0 ||
+                item.Name.Length != 0 ||
+                item.Description.Length != 0 ||
+                item.SpriteData.Count != 0).ToArray();
+
+            saved.Object.Clear();
+            saved.Object.AddRange(items);
+            saved.WriteTo(output);
         }
 
         internal static void WriteCatalog(string directory, List<MainWindow.Catalog> catalog)

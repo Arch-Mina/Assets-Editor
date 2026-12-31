@@ -107,7 +107,7 @@ public partial class DatEditor
                 });
         }
 
-        fields.Add(new(A_FlagName, a => a.Name, (a, value) => a.Name = (string)value));
+        fields.Add(new(A_FlagName, GetFlagName, (a, value) => SetFlagName(a, (string)value)));
         fields.Add(new(A_FlagDescription, a => a.Description, (a, value) => a.Description = (string)value));
         Toggle(A_FlagContainer, f => f.Container, (f, value) =>
         {

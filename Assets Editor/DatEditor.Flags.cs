@@ -75,7 +75,7 @@ namespace Assets_Editor
             A_FlagMarketTrade.Value = (flags.Market != null && flags.Market.HasTradeAsObjectId) ? (int)flags.Market.TradeAsObjectId : 0;
             A_FlagMarketShow.Value = (flags.Market != null && flags.Market.HasShowAsObjectId) ? (int)flags.Market.ShowAsObjectId : 0;
             A_FlagMarketlevel.Value = (flags.Market != null && flags.Market.HasMinimumLevel) ? (int)flags.Market.MinimumLevel : 0;
-            A_FlagName.Text = CurrentObjectAppearance.HasName ? CurrentObjectAppearance.Name : null;
+            A_FlagName.Text = GetFlagName(CurrentObjectAppearance);
             A_FlagDescription.Text = CurrentObjectAppearance.HasDescription ? CurrentObjectAppearance.Description : null;
             A_FlagWrap.IsChecked = flags.Wrap;
             A_FlagUnwrap.IsChecked = flags.Unwrap;
@@ -392,11 +392,23 @@ namespace Assets_Editor
             return true;
         }
 
+        private static string GetFlagName(Appearance appearance)
+        {
+            return appearance.HasName
+                ? appearance.Name
+                : appearance.Flags?.Market?.Name ?? "";
+        }
+
+        private static void SetFlagName(Appearance appearance, string name)
+        {
+            if (name != GetFlagName(appearance))
+                appearance.Name = name;
+        }
+
         private void SaveCommonFlags(Appearance target)
         {
             var flags = target.Flags;
-            if (target.HasName || !string.IsNullOrWhiteSpace(A_FlagName.Text))
-                target.Name = A_FlagName.Text;
+            SetFlagName(target, A_FlagName.Text);
 
             if (target.HasDescription || !string.IsNullOrWhiteSpace(A_FlagDescription.Text))
                 target.Description = A_FlagDescription.Text;
@@ -598,6 +610,7 @@ namespace Assets_Editor
 
             if (A_FlagMarket.IsChecked == true && (!IsLegacy || loadedVersion.HasFlag("Market")))
             {
+                var previousMarket = flags.Market;
                 flags.Market = new AppearanceFlagMarket
                 {
                     Category = (ITEM_CATEGORY)(A_FlagMarketCategory.SelectedIndex + 1),
@@ -605,6 +618,8 @@ namespace Assets_Editor
                     ShowAsObjectId = (uint)A_FlagMarketShow.Value,
                     MinimumLevel = (uint)A_FlagMarketlevel.Value,
                 };
+                if (previousMarket?.HasName == true)
+                    flags.Market.Name = previousMarket.Name;
                 if (IsLegacy)
                     flags.Market.Vocation = (VOCATION)LegacyMarketProfession.SelectedIndex;
                 else

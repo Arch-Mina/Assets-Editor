@@ -15,6 +15,35 @@ public sealed class AssetTilePanel : VirtualizingPanel, IScrollInfo
     private int columns = 1;
     private int firstIndex;
 
+    // A stuck WPF ItemsPresenter can skip its entire subtree during precompute
+    // and rendering. Check from above first, as a direct hit test on the panel
+    // recomputes its own bounds and can hide the failure.
+    internal AssetTilePanel? EnsurePresenter(ListView list)
+    {
+        if (!IsVisible || !IsArrangeValid || InternalChildren.Count == 0 ||
+            VisualTreeHelper.GetParent(this) is not ItemsPresenter presenter)
+            return this;
+
+        var point = new Point(ActualWidth / columns / 2, Math.Min(ActualHeight, tileHeight) / 2);
+        if (VisualTreeHelper.HitTest(presenter, TranslatePoint(point, presenter)) != null ||
+            VisualTreeHelper.HitTest(this, point) == null)
+            return this;
+
+        // The panel has a tile at this point, but its presenter cannot reach it.
+        // Recreate the visual tree without replacing the collection or selection.
+        double offset = VerticalOffset;
+        list.SetCurrentValue(Control.TemplateProperty, null);
+        list.InvalidateProperty(Control.TemplateProperty);
+        list.UpdateLayout();
+        var restored = Utils.FindVisualChild<AssetTilePanel>(list);
+        if (restored != null)
+        {
+            restored.SetVerticalOffset(offset);
+            list.UpdateLayout();
+        }
+        return restored;
+    }
+
     protected override Size MeasureOverride(Size availableSize)
     {
         var owner = ItemsControl.GetItemsOwner(this);

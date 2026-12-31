@@ -84,8 +84,10 @@ namespace Assets_Editor
             // Read realized rows after layout, including partially visible rows.
             pending = list.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
             {
-                pending = null;
                 var panel = Utils.FindVisualChild<VirtualizingPanel>(list);
+                if (panel is AssetTilePanel tiles)
+                    panel = tiles.EnsurePresenter(list);
+                pending = null;
                 if (panel == null)
                 {
                     Suspend();
