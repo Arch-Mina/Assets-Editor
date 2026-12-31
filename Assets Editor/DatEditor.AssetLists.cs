@@ -187,7 +187,8 @@ public partial class DatEditor
     private ShowList? pressedItem;
     private Point pressedAt;
     private uint[] draggedIds = [];
-    private readonly List<DropFrame> outlined = [];
+    private readonly List<(AdornerLayer Layer, DropFrame Frame)> outlined = [];
+    private Point? dragPosition;
     private bool deferredClick;
     private long nextScroll;
     private bool spriteSwapEnabled;
@@ -217,6 +218,7 @@ public partial class DatEditor
         list.PreviewMouseMove += AssetMouseMove;
         list.PreviewDragOver += AssetDragOver;
         list.PreviewDragLeave += (_, _) => ClearOutline();
+        list.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(AssetDragScrollChanged));
         list.PreviewDrop += AssetDrop;
     }
 
@@ -451,10 +453,11 @@ public partial class DatEditor
         }
     }
 
-    private int TargetIndex(ListView list, DragEventArgs e)
+    private int TargetIndex(ListView list, Point position)
     {
         if (draggedIds.Length == 0 ||
-            ItemsControl.ContainerFromElement(list, e.OriginalSource as DependencyObject) is not ListViewItem container ||
+            list.InputHitTest(position) is not DependencyObject hit ||
+            ItemsControl.ContainerFromElement(list, hit) is not ListViewItem container ||
             container.Content is not ShowList item)
             return -1;
         if (list == SprListView && (!spriteSwapEnabled || item.Id == 0 || draggedIds[0] == 0))
@@ -480,7 +483,8 @@ public partial class DatEditor
         if (sender != dragList || dragList == null)
             return;
         e.Handled = true;
-        double y = e.GetPosition(dragList).Y;
+        var position = e.GetPosition(dragList);
+        double y = position.Y;
         if ((y < 18 || y > dragList.ActualHeight - 18) && Environment.TickCount64 >= nextScroll)
         {
             var scroll = Utils.FindVisualChild<ScrollViewer>(dragList);
@@ -490,28 +494,55 @@ public partial class DatEditor
                 scroll?.LineDown();
             nextScroll = Environment.TickCount64 + 130;
         }
-        int index = TargetIndex(dragList, e);
+        int index = UpdateOutline(dragList, position);
         e.Effects = index < 0 ? DragDropEffects.None : DragDropEffects.Move;
-        if (index >= 0 && outlined.FirstOrDefault()?.AdornedElement == dragList.ItemContainerGenerator.ContainerFromIndex(index))
-            return;
-        ClearOutline();
-        if (index < 0)
-            return;
-        for (int i = 0; i < Math.Min(draggedIds.Length, dragList.Items.Count - index); i++)
+    }
+
+    private void AssetDragScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        // Scrolling can recycle the row under a stationary pointer between DragOver events.
+        if (dragList != null && sender == dragList && dragPosition is Point position)
+            UpdateOutline(dragList, position);
+    }
+
+    private int UpdateOutline(ListView list, Point position)
+    {
+        dragPosition = position;
+        int index = TargetIndex(list, position);
+        int limit = index < 0 ? 0 : Math.Min(draggedIds.Length, list.Items.Count - index);
+        int count = 0;
+        while (count < limit && list.ItemContainerGenerator.ContainerFromIndex(index + count) is ListViewItem row)
         {
-            if (dragList.ItemContainerGenerator.ContainerFromIndex(index + i) is not ListViewItem row)
-                break;
-            var frame = new DropFrame(row) { IsHitTestVisible = false };
-            outlined.Add(frame);
-            AdornerLayer.GetAdornerLayer(row)?.Add(frame);
+            if (count >= outlined.Count || outlined[count].Frame.AdornedElement != row)
+            {
+                TrimOutline(count);
+                if (AdornerLayer.GetAdornerLayer(row) is not { } layer)
+                    break;
+                var frame = new DropFrame(row) { IsHitTestVisible = false };
+                layer.Add(frame);
+                outlined.Add((layer, frame));
+            }
+            count++;
         }
+        TrimOutline(count);
+        return index;
     }
 
     private void ClearOutline()
     {
-        foreach (var frame in outlined)
-            AdornerLayer.GetAdornerLayer(frame.AdornedElement)?.Remove(frame);
-        outlined.Clear();
+        dragPosition = null;
+        TrimOutline(0);
+    }
+
+    private void TrimOutline(int count)
+    {
+        // A recycled row may have left its original adorner layer already.
+        while (outlined.Count > count)
+        {
+            var (layer, frame) = outlined[^1];
+            outlined.RemoveAt(outlined.Count - 1);
+            layer.Remove(frame);
+        }
     }
 
     private sealed class DropFrame(UIElement row) : Adorner(row)
@@ -531,7 +562,7 @@ public partial class DatEditor
         ClearOutline();
         e.Handled = true;
         e.Effects = DragDropEffects.None;
-        int index = TargetIndex(dragList, e);
+        int index = TargetIndex(dragList, e.GetPosition(dragList));
         if (index < 0)
             return;
         var first = (ShowList)dragList.Items[index];

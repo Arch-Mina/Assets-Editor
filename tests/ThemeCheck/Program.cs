@@ -133,12 +133,83 @@ internal static class Program
         }
     }
 
+    private static void CheckTileRecovery(DatEditor dat, ThemeLibrary library)
+    {
+        var image = new DrawingImage(new GeometryDrawing(Brushes.Magenta, null,
+            new RectangleGeometry(new Rect(0, 0, 32, 32))));
+        var list = new AssetListView
+        {
+            Style = (Style)dat.FindResource(typeof(ListView)),
+            ItemsPanel = (ItemsPanelTemplate)dat.FindResource("TilePanel"),
+            ItemContainerStyle = (Style)dat.FindResource("TileItem"),
+            ItemTemplate = (DataTemplate)dat.FindResource("TileTemplate"),
+            ItemsSource = Enumerable.Range(100, 2000).Select(i => new ShowList { Id = (uint)i, Image = image }).ToList(),
+            SelectionMode = SelectionMode.Extended
+        };
+        VirtualizingPanel.SetVirtualizationMode(list, VirtualizationMode.Recycling);
+        ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
+        var window = new Window { Content = list, Width = 480, Height = 350,
+            ShowInTaskbar = false, ShowActivated = false, Left = -5000, Top = -5000 };
+        window.Show();
+        var thumbnails = new ObjectThumbnails();
+        void Refresh()
+        {
+            list.UpdateLayout();
+            thumbnails.Refresh(list, _ => { });
+            list.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        }
+        Refresh();
+        list.SelectRange(1, 2);
+        var panel = Utils.FindVisualChild<AssetTilePanel>(list);
+        var presenter = (ItemsPresenter)VisualTreeHelper.GetParent(panel);
+        var point = new Point(32, 41);
+        Check(VisualTreeHelper.HitTest(presenter, point) != null, "Initial tile");
+        foreach (var theme in library.Themes.Take(2).Append(new EditorTheme("Tiles", true)))
+        {
+            theme.Apply();
+            foreach (double offset in new[] { 0, 81, 82, panel.ExtentHeight, 1591 })
+            {
+                panel.SetVerticalOffset(offset);
+                Refresh();
+                Check(Utils.FindVisualChild<AssetTilePanel>(list) == panel, "Normal scrolling keeps the panel");
+            }
+        }
+
+        static bool HasArtwork(ItemsPresenter target)
+        {
+            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(64, 64, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(target);
+            var pixels = new int[64 * 64];
+            bitmap.CopyPixels(pixels, 64 * 4, 0);
+            return pixels.Contains(unchecked((int)0xffff00ff));
+        }
+
+        // Simulate the stuck WPF rendering guard seen in the live editor.
+        var enter = typeof(Visual).GetMethod("Enter", System.Reflection.BindingFlags.NonPublic |
+            System.Reflection.BindingFlags.Instance);
+        Check((bool)enter.Invoke(presenter, null), "Enter presenter");
+        list.Items.Refresh();
+        panel.SetVerticalOffset(4100);
+        list.UpdateLayout();
+        Check(VisualTreeHelper.HitTest(presenter, point) == null, "Recycled tiles unreachable");
+        Check(!HasArtwork(presenter), "Stuck presenter skips tile artwork");
+        Refresh();
+        var restored = Utils.FindVisualChild<AssetTilePanel>(list);
+        var parent = (ItemsPresenter)VisualTreeHelper.GetParent(restored);
+        Check(parent != presenter && VisualTreeHelper.HitTest(parent, point) != null, "Restored tile");
+        Check(HasArtwork(parent), "Restored tile artwork");
+        Check(restored.VerticalOffset == 4100 && list.SelectedIndex == 1 && list.SelectedItems.Count == 2,
+            "Preserve scroll and selection");
+        window.Close();
+    }
+
     private static void CheckEditorControls(ThemeLibrary library)
     {
         Environment.CurrentDirectory = AppContext.BaseDirectory;
         MainWindow.appearances = new Appearances();
         MainWindow._assetsPath = Guid.NewGuid().ToString();
         var dat = new DatEditor(MainWindow.appearances);
+        CheckTileRecovery(dat, library);
         var frame = (Grid)dat.FrameList.ItemTemplate.LoadContent();
         var frameWindow = new Window { Content = frame };
         var durations = frame.Children.OfType<IntegerUpDown>().ToArray();
